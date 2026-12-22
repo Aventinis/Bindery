@@ -14,28 +14,38 @@ namespace Bindery.App.Features.Scan;
 /// </summary>
 public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 {
-    /// <summary>Query parameter carrying the id of the book to scan.</summary>
-    public const string BookIdParameter = "bookId";
-
     private const int RecentCaptureCount = 10;
 
     private readonly IScanCamera _camera;
     private readonly ICaptureService _captureService;
     private readonly IBookRepository _bookRepository;
+    private readonly ICaptureRepository _captureRepository;
     private readonly ILogger<ScanViewModel> _logger;
-    private Guid _bookId;
+    private ScanTarget _target = ScanTarget.FromQuery(new Dictionary<string, object>());
+    private bool _targetModeApplied;
+    private bool _isFinished;
 
     public ScanViewModel(
         IScanCamera camera,
         ICaptureService captureService,
         IBookRepository bookRepository,
+        ICaptureRepository captureRepository,
         ILogger<ScanViewModel> logger)
     {
         _camera = camera;
         _captureService = captureService;
         _bookRepository = bookRepository;
+        _captureRepository = captureRepository;
         _logger = logger;
     }
+
+    /// <summary>Raised after a retaken capture was stored; the screen then returns to where it came from.</summary>
+    public event EventHandler? ReplaceCompleted;
+
+    public Guid BookId => _target.BookId;
+
+    /// <summary>Whether photos are appended; retake/delete of the last capture only make sense then.</summary>
+    public bool IsAppending => _target.Kind == ScanTargetKind.Append;
 
     public ObservableCollection<RecentCaptureItem> RecentCaptures { get; } = [];
 
@@ -84,6 +94,12 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 
     public bool HasError => ErrorMessage is not null;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTargetHint))]
+    public partial string? TargetHint { get; private set; }
+
+    public bool HasTargetHint => TargetHint is not null;
+
     public string CounterText => string.Format(AppResources.Culture, AppResources.ScanCounterFormat, CaptureCount, PageCount);
 
     public string ModeText => Mode == CaptureMode.DoublePage ? AppResources.ScanModeDouble : AppResources.ScanModeSingle;
@@ -97,16 +113,16 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         _ => AppResources.ScanFlashOff,
     };
 
-    public bool CanCapture => IsCameraReady && !IsBusy;
+    public bool CanCapture => IsCameraReady && !IsBusy && !_isFinished;
 
-    public bool CanEditLast => !IsBusy && CaptureCount > 0;
+    public bool CanEditLast => IsAppending && !IsBusy && CaptureCount > 0;
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (query.TryGetValue(BookIdParameter, out var value) && Guid.TryParse(value?.ToString(), out var bookId))
-        {
-            _bookId = bookId;
-        }
+        _target = ScanTarget.FromQuery(query);
+        _targetModeApplied = false;
+        _isFinished = false;
+        OnPropertyChanged(nameof(IsAppending));
     }
 
     /// <summary>Asks for the camera permission, opens the camera and loads the book's progress.</summary>
@@ -119,6 +135,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         // every view model alive.
         _camera.ReadyChanged -= OnCameraReadyChanged;
         _camera.ReadyChanged += OnCameraReadyChanged;
+        await ApplyTargetModeAsync(cancellationToken);
         await LoadAsync(cancellationToken);
 
         var status = await Permissions.RequestAsync<Permissions.Camera>();
@@ -202,23 +219,41 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 
     private bool CanRetake()
     {
-        return CanCapture && CaptureCount > 0;
+        return IsAppending && CanCapture && CaptureCount > 0;
     }
 
     private async Task TakePhotoAsync(CancellationToken cancellationToken)
     {
-        await _captureService.CaptureAsync(_bookId, Mode, cancellationToken);
+        switch (_target.Kind)
+        {
+            case ScanTargetKind.Insert:
+                await _captureService.InsertCaptureAsync(_target.BookId, _target.InsertPosition, Mode, cancellationToken);
+                _target.AdvanceInsertPosition();
+                break;
+
+            case ScanTargetKind.Replace:
+                await _captureService.ReplaceCaptureAsync(_target.ReplacedCaptureId, Mode, cancellationToken);
+
+                // The replaced capture is gone; a second photo here would have nothing to replace.
+                _isFinished = true;
+                ReplaceCompleted?.Invoke(this, EventArgs.Empty);
+                break;
+
+            default:
+                await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
+                break;
+        }
     }
 
     private async Task ReplaceLastAsync(CancellationToken cancellationToken)
     {
-        await _captureService.DeleteLastCaptureAsync(_bookId, cancellationToken);
-        await _captureService.CaptureAsync(_bookId, Mode, cancellationToken);
+        await _captureService.DeleteLastCaptureAsync(_target.BookId, cancellationToken);
+        await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
     }
 
     private async Task RemoveLastAsync(CancellationToken cancellationToken)
     {
-        await _captureService.DeleteLastCaptureAsync(_bookId, cancellationToken);
+        await _captureService.DeleteLastCaptureAsync(_target.BookId, cancellationToken);
     }
 
     /// <summary>Runs one capture operation at a time and refreshes the progress afterwards.</summary>
@@ -247,16 +282,44 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     {
         try
         {
-            var book = await _bookRepository.GetAsync(_bookId, cancellationToken);
+            var book = await _bookRepository.GetAsync(_target.BookId, cancellationToken);
             BookTitle = book?.Title ?? string.Empty;
 
-            var summary = await _captureService.GetSummaryAsync(_bookId, RecentCaptureCount, cancellationToken);
+            var summary = await _captureService.GetSummaryAsync(_target.BookId, RecentCaptureCount, cancellationToken);
             ShowSummary(summary);
+            TargetHint = FormatTargetHint();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "Loading the scan progress failed.");
         }
+    }
+
+    /// <summary>A retake starts in the mode of the capture it replaces; done once per navigation.</summary>
+    private async Task ApplyTargetModeAsync(CancellationToken cancellationToken)
+    {
+        if (_targetModeApplied || _target.Kind != ScanTargetKind.Replace)
+        {
+            return;
+        }
+
+        _targetModeApplied = true;
+        var replaced = await _captureRepository.GetAsync(_target.ReplacedCaptureId, cancellationToken);
+
+        if (replaced is not null)
+        {
+            Mode = replaced.Mode;
+        }
+    }
+
+    private string? FormatTargetHint()
+    {
+        return _target.Kind switch
+        {
+            ScanTargetKind.Insert => string.Format(AppResources.Culture, AppResources.ScanInsertHint, _target.InsertPosition + 1),
+            ScanTargetKind.Replace => AppResources.ScanReplaceHint,
+            _ => null,
+        };
     }
 
     private void ShowSummary(ScanSummary summary)

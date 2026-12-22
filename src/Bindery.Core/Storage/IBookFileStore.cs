@@ -32,6 +32,12 @@ public interface IBookFileStore
     /// <summary>Returns the path of an existing file of an entity, or <see langword="null"/>.</summary>
     string? FindFile(Guid bookId, BookFileKind kind, Guid fileId);
 
+    /// <summary>
+    /// Returns all existing files of one kind of a book by entity id, reading the directory only once.
+    /// Temporary files and files not named after an id are left out.
+    /// </summary>
+    IReadOnlyDictionary<Guid, string> GetFiles(Guid bookId, BookFileKind kind);
+
     /// <summary>Deletes all files of an entity (any extension, including leftover temporary files).</summary>
     void DeleteFiles(Guid bookId, BookFileKind kind, Guid fileId);
 

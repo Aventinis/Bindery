@@ -130,4 +130,29 @@ public sealed class BookFileStoreTests : IDisposable
         using var content = TestData.Image();
         await Files.WriteFileAsync(_bookId, kind, fileId, extension, content, Ct);
     }
+
+    [Fact]
+    public async Task GetFiles_ReturnsFilesByIdWithoutTemporaryOrForeignFiles()
+    {
+        var other = Guid.NewGuid();
+        using var first = TestData.Image();
+        using var second = TestData.Image();
+        var firstPath = await Files.WriteFileAsync(_bookId, BookFileKind.Thumbnail, _fileId, ".jpg", first, Ct);
+        var secondPath = await Files.WriteFileAsync(_bookId, BookFileKind.Thumbnail, other, ".png", second, Ct);
+        var directory = Files.GetDirectory(_bookId, BookFileKind.Thumbnail);
+        await File.WriteAllTextAsync(Path.Combine(directory, Guid.NewGuid() + ".jpg.tmp"), "partial", Ct);
+        await File.WriteAllTextAsync(Path.Combine(directory, "notes.txt"), "foreign", Ct);
+
+        var result = Files.GetFiles(_bookId, BookFileKind.Thumbnail);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal(firstPath, result[_fileId]);
+        Assert.Equal(secondPath, result[other]);
+    }
+
+    [Fact]
+    public void GetFiles_IsEmptyWhenDirectoryDoesNotExist()
+    {
+        Assert.Empty(Files.GetFiles(_bookId, BookFileKind.Page));
+    }
 }

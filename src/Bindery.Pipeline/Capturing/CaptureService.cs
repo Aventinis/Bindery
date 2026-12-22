@@ -17,26 +17,64 @@ internal sealed partial class CaptureService(
     /// <summary>Longer edge of preview images in pixels.</summary>
     public const int ThumbnailMaxEdge = 400;
 
+    /// <summary>Prefix of the staging files the camera writes into the temporary directory.</summary>
+    public const string StagingFilePrefix = "bindery-capture-";
+
     private const string ThumbnailExtension = ".jpg";
     private const int FileBufferSize = 81920;
 
-    public async Task<CaptureThumbnail> CaptureAsync(Guid bookId, CaptureMode mode, CancellationToken cancellationToken = default)
+    private bool _staleStagingFilesRemoved;
+
+    public Task<CaptureThumbnail> CaptureAsync(Guid bookId, CaptureMode mode, CancellationToken cancellationToken = default)
     {
-        // The camera writes the photo to a staging file; the repository then streams it into the book.
-        var stagingPath = Path.Combine(Path.GetTempPath(), $"bindery-capture-{Guid.NewGuid():N}.jpg");
+        return TakeAndStoreAsync(StoreAppended, cancellationToken);
 
-        try
+        Task<ScanCapture> StoreAppended(Stream image)
         {
-            await camera.CaptureToFileAsync(stagingPath, cancellationToken);
-            var capture = await StoreAsync(bookId, mode, stagingPath, cancellationToken);
-            var thumbnailPath = await EnsureThumbnailAsync(capture, cancellationToken);
+            return captures.AppendAsync(bookId, mode, image, cancellationToken);
+        }
+    }
 
-            return new CaptureThumbnail(capture, thumbnailPath);
-        }
-        finally
+    public Task<CaptureThumbnail> InsertCaptureAsync(
+        Guid bookId,
+        int position,
+        CaptureMode mode,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(position);
+
+        return TakeAndStoreAsync(StoreInserted, cancellationToken);
+
+        Task<ScanCapture> StoreInserted(Stream image)
         {
-            File.Delete(stagingPath);
+            return captures.InsertAsync(bookId, position, mode, image, cancellationToken);
         }
+    }
+
+    public async Task<CaptureThumbnail> ReplaceCaptureAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default)
+    {
+        var old = await captures.GetAsync(captureId, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+
+        // The new photo takes the old position (the old capture moves back by one) before the old one is
+        // deleted, so no moment exists without a photo of this page.
+        var replacement = await TakeAndStoreAsync(StoreAtOldPosition, cancellationToken);
+        await captures.DeleteAsync(old.Id, CancellationToken.None);
+
+        return replacement with { Capture = replacement.Capture with { Position = old.Position } };
+
+        Task<ScanCapture> StoreAtOldPosition(Stream image)
+        {
+            return captures.InsertAsync(old.BookId, old.Position, mode, image, cancellationToken);
+        }
+    }
+
+    public async Task<IReadOnlyList<CaptureThumbnail>> GetCapturesAsync(Guid bookId, CancellationToken cancellationToken = default)
+    {
+        var all = await captures.GetByBookAsync(bookId, cancellationToken);
+        var previews = files.GetFiles(bookId, BookFileKind.Thumbnail);
+
+        return [.. all.Select(capture => new CaptureThumbnail(capture, previews.GetValueOrDefault(capture.Id)))];
     }
 
     public async Task<ScanSummary> GetSummaryAsync(Guid bookId, int recentCount, CancellationToken cancellationToken = default)
@@ -67,25 +105,14 @@ internal sealed partial class CaptureService(
         return await captures.DeleteAsync(all[^1].Id, cancellationToken);
     }
 
-    private async Task<ScanCapture> StoreAsync(Guid bookId, CaptureMode mode, string stagingPath, CancellationToken cancellationToken)
-    {
-        await using var image = new FileStream(
-            stagingPath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            FileBufferSize,
-            FileOptions.Asynchronous | FileOptions.SequentialScan);
-
-        return await captures.AppendAsync(bookId, mode, image, cancellationToken);
-    }
-
     /// <summary>
     /// Returns the preview of a capture, creating it if it is missing. A failure only costs the preview,
     /// never the capture; the next call tries again.
     /// </summary>
-    private async Task<string?> EnsureThumbnailAsync(ScanCapture capture, CancellationToken cancellationToken)
+    public async Task<string?> EnsureThumbnailAsync(ScanCapture capture, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(capture);
+
         var existing = files.FindFile(capture.BookId, BookFileKind.Thumbnail, capture.Id);
 
         if (existing is not null)
@@ -122,6 +149,69 @@ internal sealed partial class CaptureService(
         }
     }
 
+    /// <summary>
+    /// Lets the camera write a photo to a staging file, stores it with <paramref name="store"/> and creates
+    /// its preview. The staging file is always removed.
+    /// </summary>
+    private async Task<CaptureThumbnail> TakeAndStoreAsync(Func<Stream, Task<ScanCapture>> store, CancellationToken cancellationToken)
+    {
+        RemoveStaleStagingFiles();
+
+        var stagingPath = Path.Combine(Path.GetTempPath(), $"{StagingFilePrefix}{Guid.NewGuid():N}.jpg");
+
+        try
+        {
+            await camera.CaptureToFileAsync(stagingPath, cancellationToken);
+            var capture = await StoreAsync(stagingPath, store);
+            var thumbnailPath = await EnsureThumbnailAsync(capture, cancellationToken);
+
+            return new CaptureThumbnail(capture, thumbnailPath);
+        }
+        finally
+        {
+            File.Delete(stagingPath);
+        }
+    }
+
+    private static async Task<ScanCapture> StoreAsync(string stagingPath, Func<Stream, Task<ScanCapture>> store)
+    {
+        await using var image = new FileStream(
+            stagingPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            FileBufferSize,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+        return await store(image);
+    }
+
+    /// <summary>
+    /// Photos are taken one at a time, so staging files that exist before this service's first photo were
+    /// left by a process that was killed while taking one.
+    /// </summary>
+    private void RemoveStaleStagingFiles()
+    {
+        if (_staleStagingFilesRemoved)
+        {
+            return;
+        }
+
+        _staleStagingFilesRemoved = true;
+
+        foreach (var path in Directory.EnumerateFiles(Path.GetTempPath(), StagingFilePrefix + "*"))
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException exception)
+            {
+                LogStagingCleanupFailed(exception, path);
+            }
+        }
+    }
+
     private static int CountPages(ScanCapture capture)
     {
         return capture.Mode == CaptureMode.DoublePage ? 2 : 1;
@@ -132,4 +222,7 @@ internal sealed partial class CaptureService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Creating the preview of capture {CaptureId} failed.")]
     private partial void LogThumbnailFailed(Exception exception, Guid captureId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Removing the stale staging file {Path} failed.")]
+    private partial void LogStagingCleanupFailed(Exception exception, string path);
 }

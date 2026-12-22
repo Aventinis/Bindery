@@ -24,7 +24,7 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
     private const int FocusResetSeconds = 5;
 
     private ProcessCameraProvider? _provider;
-    private PreviewView? _previewView;
+    private readonly List<PreviewView> _previewViews = [];
     private CameraXCamera? _camera;
     private ImageCapture? _imageCapture;
     private DeviceOrientationListener? _orientationListener;
@@ -88,38 +88,36 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
         }
     }
 
+    /// <summary>
+    /// The preview the camera shows in: the most recently attached one, which belongs to the page on
+    /// top of the navigation stack. Pages further down keep their previews attached while hidden.
+    /// </summary>
+    private PreviewView? CurrentPreview => _previewViews.Count > 0 ? _previewViews[^1] : null;
+
     /// <summary>Called by the preview handler when its view is created.</summary>
     internal void AttachPreview(PreviewView previewView)
     {
-        _previewView = previewView;
+        var previous = CurrentPreview;
 
-        try
-        {
-            Bind();
-        }
-        catch (Exception exception)
-        {
-            LogBindFailed(exception);
-        }
+        _previewViews.Remove(previewView);
+        _previewViews.Add(previewView);
+        RebindIfPreviewChanged(previous);
     }
 
     /// <summary>Called by the preview handler when its view goes away.</summary>
     internal void DetachPreview(PreviewView previewView)
     {
-        if (_previewView != previewView)
-        {
-            return;
-        }
+        var previous = CurrentPreview;
 
-        Unbind();
-        _previewView = null;
+        _previewViews.Remove(previewView);
+        RebindIfPreviewChanged(previous);
     }
 
     /// <summary>Focuses and meters on a point of the preview, given in its pixel coordinates.</summary>
     internal void FocusAt(float x, float y)
     {
         var control = _camera?.CameraControl;
-        var point = _previewView?.MeteringPointFactory?.CreatePoint(x, y);
+        var point = CurrentPreview?.MeteringPointFactory?.CreatePoint(x, y);
 
         if (control is null || point is null)
         {
@@ -131,9 +129,31 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
         control.StartFocusAndMetering(builder.Build()!);
     }
 
+    private void RebindIfPreviewChanged(PreviewView? previous)
+    {
+        if (CurrentPreview == previous)
+        {
+            return;
+        }
+
+        // The camera may still draw into the preview of a page that is now hidden or gone.
+        Unbind();
+
+        try
+        {
+            Bind();
+        }
+        catch (Exception exception)
+        {
+            LogBindFailed(exception);
+        }
+    }
+
     private void Bind()
     {
-        if (!_started || _provider is null || _previewView is null || IsReady)
+        var previewView = CurrentPreview;
+
+        if (!_started || _provider is null || previewView is null || IsReady)
         {
             return;
         }
@@ -147,7 +167,7 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
             ?? throw new InvalidOperationException("The device has no back camera.");
         var preview = CreatePreview();
         var imageCapture = CreateImageCapture();
-        preview.SetSurfaceProvider(ContextCompat.GetMainExecutor(_previewView.Context!), _previewView.SurfaceProvider);
+        preview.SetSurfaceProvider(ContextCompat.GetMainExecutor(previewView.Context!), previewView.SurfaceProvider);
 
         _provider.UnbindAll();
         _camera = _provider.BindToLifecycle(owner, selector, preview, imageCapture);

@@ -124,7 +124,7 @@ src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, Chapter + enums
-    Storage/             repository interfaces, IBookFileStore, EntityNotFoundException
+    Storage/             repository interfaces, IBookFileStore, IStorageMaintenance, EntityNotFoundException
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
     Imaging/             IThumbnailRenderer
@@ -132,23 +132,27 @@ src/
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface
     Files/               BookFileStore
+    Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
     Thumbnails/          SkiaThumbnailRenderer: downscaled decode + EXIF orientation
                          (planned: gutter detection, split, deskew, crop)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
-    Capturing/           CaptureService: camera → capture row + image → thumbnail
+    Capturing/           CaptureService: camera → capture row + image → thumbnail; append, insert, replace
                          (planned: persistent per-page processing queue, resumable)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
-    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, later Reader, …)
+    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
+                         Scan: ScanTarget = append / insert at a position / replace one capture (query parameters)
+                         Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples
     Controls/            custom MAUI controls (CameraPreview)
-    Services/            MAUI-specific implementations of Core interfaces  (planned)
+    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
       Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera()
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
+      Logging/           logcat logger (tag "Bindery") + AddAndroidLog()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
     Resources/Raw/       raw assets, later reader web assets (TypeScript build output)
@@ -196,6 +200,10 @@ Further rules:
   rows; delete rows first, then files. A crash may leave orphaned files, never rows without files.
   Files of an entity are named `{id}{extension}`.
 - **Repositories own consistency** of their entity's rows and files; callers never delete files directly.
+- **Leftovers are cleaned up at start.** `IStorageMaintenance.CleanUpAsync(appStart)` deletes orphaned
+  files, `*.tmp` files and directories of deleted books – only files written before the app started, so
+  it never races with a capture in progress. Never rely on it for normal deletes.
+- A capture's pages depend on its mode: changing the mode deletes its pages; the pipeline recreates them.
 - Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
 
 ## Commands
@@ -219,7 +227,7 @@ dotnet test eng/Bindery.Libraries.slnf                      # libraries + tests 
 dotnet test --project tests/Bindery.Architecture.Tests  # a single test project
 dotnet build src/Bindery.App -f net10.0-android         # Android build
 dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected device/emulator
-adb logcat | grep -i bindery                            # device logs
+adb logcat -s Bindery                                   # app logs (Debug and up in debug builds)
 
 dotnet format --verify-no-changes                       # code style check
 ```
