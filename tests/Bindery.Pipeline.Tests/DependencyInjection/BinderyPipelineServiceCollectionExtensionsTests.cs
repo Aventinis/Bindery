@@ -1,4 +1,10 @@
+using Bindery.Core.Imaging;
+using Bindery.Core.Scanning;
+using Bindery.Core.Storage;
+using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bindery.Pipeline.Tests.DependencyInjection;
 
@@ -15,14 +21,14 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddBinderyPipeline_ProducesValidServiceProvider()
+    public void AddBinderyPipeline_ProducesValidServiceProviderWithItsDependencies()
     {
-        var services = new ServiceCollection().AddBinderyPipeline();
+        var services = AddDependencies(new ServiceCollection()).AddBinderyPipeline();
         var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
 
         using var provider = services.BuildServiceProvider(options);
 
-        Assert.NotNull(provider);
+        Assert.NotNull(provider.GetService<ICaptureService>());
     }
 
     [Fact]
@@ -31,5 +37,18 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         IServiceCollection services = null!;
 
         Assert.Throws<ArgumentNullException>(() => services.AddBinderyPipeline());
+    }
+
+    private static IServiceCollection AddDependencies(IServiceCollection services)
+    {
+        var files = new DirectoryBookFileStore();
+
+        services.AddSingleton<IScanCamera, FakeScanCamera>();
+        services.AddSingleton<IBookFileStore>(files);
+        services.AddSingleton<ICaptureRepository>(new InMemoryCaptureRepository(files));
+        services.AddSingleton<IThumbnailRenderer, FakeThumbnailRenderer>();
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+
+        return services;
     }
 }

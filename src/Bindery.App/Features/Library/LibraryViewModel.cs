@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bindery.App.Resources.Strings;
 using Bindery.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,12 +27,25 @@ public sealed partial class LibraryViewModel(
 
             foreach (var book in books)
             {
-                Books.Add(new BookListItem(book.Title));
+                Books.Add(new BookListItem(book.Id, book.Title));
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogError(exception, "Loading the library failed.");
         }
+    }
+
+    /// <summary>
+    /// Creates a book with <paramref name="title"/> (or a default title if it is empty) and returns its id.
+    /// </summary>
+    public async Task<Guid> CreateBookAsync(string? title, CancellationToken cancellationToken = default)
+    {
+        var effectiveTitle = string.IsNullOrWhiteSpace(title)
+            ? AppResources.LibraryNewBookDefaultTitle
+            : title.Trim();
+        var book = await bookRepository.CreateAsync(effectiveTitle, cancellationToken);
+
+        return book.Id;
     }
 }

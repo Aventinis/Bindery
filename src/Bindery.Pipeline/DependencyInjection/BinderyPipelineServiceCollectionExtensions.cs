@@ -1,3 +1,6 @@
+using Bindery.Core.Scanning;
+using Bindery.Pipeline.Capturing;
+
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
@@ -6,13 +9,16 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class BinderyPipelineServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds all services of <c>Bindery.Pipeline</c> to the service collection.
+    /// Adds all services of <c>Bindery.Pipeline</c> to the service collection. They rely on the storage
+    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>) and a platform <c>IScanCamera</c>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddBinderyPipeline(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<ICaptureService, CaptureService>();
 
         return services;
     }

@@ -22,6 +22,66 @@
     <value>No books yet</value>
   </data>
   <data name="LibraryEmptyHint" xml:space="preserve">
-    <value>Your scanned books will appear here.</value>
+    <value>Tap "New book" to scan your first book.</value>
+  </data>
+  <data name="LibraryNewBook" xml:space="preserve">
+    <value>New book</value>
+  </data>
+  <data name="LibraryNewBookMessage" xml:space="preserve">
+    <value>Title of the book</value>
+  </data>
+  <data name="LibraryNewBookDefaultTitle" xml:space="preserve">
+    <value>Untitled book</value>
+  </data>
+  <data name="DialogCreate" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ScanCounterFormat" xml:space="preserve">
+    <value>{0} photos · {1} pages</value>
+  </data>
+  <data name="ScanModeDouble" xml:space="preserve">
+    <value>Double page</value>
+  </data>
+  <data name="ScanModeSingle" xml:space="preserve">
+    <value>Single page</value>
+  </data>
+  <data name="ScanTorchOn" xml:space="preserve">
+    <value>Light on</value>
+  </data>
+  <data name="ScanTorchOff" xml:space="preserve">
+    <value>Light off</value>
+  </data>
+  <data name="ScanFlashOff" xml:space="preserve">
+    <value>Flash off</value>
+  </data>
+  <data name="ScanFlashAuto" xml:space="preserve">
+    <value>Flash auto</value>
+  </data>
+  <data name="ScanFlashOn" xml:space="preserve">
+    <value>Flash on</value>
+  </data>
+  <data name="ScanCapture" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="ScanRetake" xml:space="preserve">
+    <value>Retake</value>
+  </data>
+  <data name="ScanDeleteLast" xml:space="preserve">
+    <value>Delete last</value>
+  </data>
+  <data name="ScanPermissionDenied" xml:space="preserve">
+    <value>Bindery needs the camera to scan pages. Allow camera access in the app settings.</value>
+  </data>
+  <data name="ScanOpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="ScanCaptureFailed" xml:space="preserve">
+    <value>The photo could not be saved. Please try again.</value>
+  </data>
+  <data name="ScanCameraFailed" xml:space="preserve">
+    <value>The camera could not be started.</value>
   </data>
 </root>

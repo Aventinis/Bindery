@@ -50,9 +50,11 @@ instructions conflict with them, these rules win.
    **Never** stay under the limit by compressing code: no unreadable one-liners or chained lambdas, no
    multiple statements per line, no removed blank lines or braces, no violations of the style rules below.
 4. **Modular by design.** See [Modularity](#modularity).
-5. **Respect security scans.** Dependabot alerts are enabled for this repository.
-   - At the start of every task, check open alerts:
-     `gh api "repos/Aventinis/Bindery/dependabot/alerts?state=open" --jq '.[] | [.number, .security_advisory.severity, .dependency.package.name, .security_advisory.summary] | @tsv'`.
+5. **Respect security scans.** Dependabot alerts and CodeQL code scanning are enabled for this repository.
+   - At the start of every task, check open alerts of both:
+     `gh api "repos/Aventinis/Bindery/dependabot/alerts?state=open" --jq '.[] | [.number, .security_advisory.severity, .dependency.package.name, .security_advisory.summary] | @tsv'`
+     and
+     `gh api "repos/Aventinis/Bindery/code-scanning/alerts?state=open" --jq '.[] | [.number, .rule.severity, .rule.id, .most_recent_instance.location.path] | @tsv'`.
      Report open alerts to the user; fix them in a separate `fix/` branch unless they belong to the
      current change.
    - Never add or keep a package version with a known vulnerability. After adding or updating packages,
@@ -72,14 +74,14 @@ instructions conflict with them, these rules win.
 |--------------------|-----------------------------------------------------------------------|
 | Language/framework | C# / .NET 10 (LTS), .NET MAUI 10, initially only `net10.0-android` (min. Android 10 / API 29) |
 | UI pattern         | MVVM with `CommunityToolkit.Mvvm`, DI via `MauiProgram`, Shell navigation |
-| Camera             | `CommunityToolkit.Maui.Camera`; native CameraX implementation under `Platforms/Android` if needed |
+| Camera             | Native CameraX (`Xamarin.AndroidX.Camera.*` 1.6) under `Platforms/Android/Camera` – writes photos straight to disk and supports tap-to-focus, which `CommunityToolkit.Maui.Camera` does not |
 | OCR                | Google ML Kit Text Recognition v2 with the *bundled* Latin model, behind `IOcrEngine` – see [ADR 0001](docs/decisions/0001-ocr-engine.md) |
 | Image processing   | SkiaSharp (cropping, rotation, grayscale, gutter detection)           |
 | Persistence        | SQLite via `Microsoft.Data.Sqlite` (hand-written SQL, WAL, numbered migrations) for metadata, file system for images |
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
-| Tooling            | Python scripts under `tools/` (OCR benchmark, test data) – standard library only, not part of the app |
+| Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test) – standard library only, not part of the app |
 
 > Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
 > structure, **update this file in the same branch**.
@@ -124,20 +126,28 @@ src/
     Models/              Book, ScanCapture, Page, PageText, Chapter + enums
     Storage/             repository interfaces, IBookFileStore, EntityNotFoundException
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
+    Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
+    Imaging/             IThumbnailRenderer
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface
     Files/               BookFileStore
-  Bindery.Imaging/       gutter detection, split, deskew, crop (SkiaSharp) (planned)
+  Bindery.Imaging/       image processing with SkiaSharp
+    Thumbnails/          SkiaThumbnailRenderer: downscaled decode + EXIF orientation
+                         (planned: gutter detection, split, deskew, crop)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
-  Bindery.Pipeline/      persistent per-page processing queue, resumable   (planned)
+  Bindery.Pipeline/      processing of captures
+    Capturing/           CaptureService: camera → capture row + image → thumbnail
+                         (planned: persistent per-page processing queue, resumable)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
-    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, later Scan, Reader, …)
+    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, later Reader, …)
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples
+    Controls/            custom MAUI controls (CameraPreview)
     Services/            MAUI-specific implementations of Core interfaces  (planned)
-    Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity; later CameraX)
+    Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
+      Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera()
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
@@ -149,6 +159,7 @@ tests/
 docs/decisions/          architecture decision records (NNNN-title.md)
 tools/
   ocr_benchmark/         OCR benchmark: sample preparation, CER/WER evaluation (see its README)
+  scan_stress/           taps the shutter N times via adb and records memory use (stress_capture.py)
 ```
 
 Further rules:
@@ -218,6 +229,10 @@ The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
 OCR benchmark (photos and transcriptions stay local, never commit them): see
 [tools/ocr_benchmark/README.md](tools/ocr_benchmark/README.md); tests: `cd tools/ocr_benchmark && python3 -m unittest`.
 
+Scan stress test (memory over many captures): open a book's scan screen on the device, then
+`cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
+`python3 -m unittest` in the same folder.
+
 Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` if the phone's screen is
 locked or *Install via USB* is disabled in the developer options – unlock the phone and confirm the
 install prompt.
@@ -230,7 +245,7 @@ targets unless explicitly requested.
 `.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
-- **tools** – `python -m unittest` in `tools/ocr_benchmark`
+- **tools** – `python -m unittest` in `tools/ocr_benchmark` and `tools/scan_stress`
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
   `dotnet format --verify-no-changes`
 

@@ -1,3 +1,6 @@
+using Bindery.Core.Imaging;
+using Bindery.Imaging.Thumbnails;
+
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
@@ -13,6 +16,8 @@ public static class BinderyImagingServiceCollectionExtensions
     public static IServiceCollection AddBinderyImaging(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IThumbnailRenderer, SkiaThumbnailRenderer>();
 
         return services;
     }
