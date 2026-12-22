@@ -25,6 +25,11 @@
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Offline guarantee: strips INTERNET from release builds, see Platforms/Android/ReleaseManifestOverlay.xml. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidManifestOverlay Include="Platforms\Android\ReleaseManifestOverlay.xml" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Update="Resources\Strings\AppResources.resx">
       <Generator>MSBuild:Compile</Generator>
@@ -41,6 +46,12 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Xamarin.Google.MLKit.TextRecognition" />
+    <PackageReference Include="Xamarin.GooglePlayServices.MLKit.Text.Recognition.Common" />
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" />
   </ItemGroup>
 
   <ItemGroup>

@@ -8,6 +8,14 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <!-- On-device OCR, see docs/decisions/0001-ocr-engine.md. -->
+    <PackageVersion Include="Xamarin.Google.MLKit.TextRecognition" Version="116.0.1.10" />
+    <PackageVersion Include="Xamarin.GooglePlayServices.MLKit.Text.Recognition.Common" Version="119.1.1.1" />
+    <!-- ML Kit pulls older AndroidX ktx packages than MAUI; pinning them avoids duplicate classes in D8. -->
+    <PackageVersion Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Libraries">

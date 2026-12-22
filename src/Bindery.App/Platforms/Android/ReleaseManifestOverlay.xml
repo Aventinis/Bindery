@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged into release builds only (see Bindery.App.csproj): removes the INTERNET permission that ML Kit's
+  dependencies declare. Debug builds keep it because the .NET debugger connects through a socket.
+-->
+<manifest
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+</manifest>

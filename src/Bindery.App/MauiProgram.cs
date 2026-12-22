@@ -1,4 +1,6 @@
 using Bindery.App.Features.Library;
+using Bindery.App.Features.OcrLab;
+using Bindery.App.Ocr;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 
@@ -22,11 +24,13 @@ public static class MauiProgram
             .AddBinderyText()
             .AddBinderyEpub()
             .AddBinderyPipeline()
+            .AddAndroidOcr()
             .AddLibraryFeature()
             .AddTransient<AppShell>();
 
 #if DEBUG
         builder.Logging.AddDebug();
+        builder.Services.AddOcrLabFeature();
 #endif
 
         return builder.Build();
