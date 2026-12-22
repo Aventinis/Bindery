@@ -1,0 +1,12 @@
+namespace Bindery.Storage.Database.Migrations;
+
+/// <summary>
+/// All schema migrations in order. Append new migrations; never edit or remove existing ones.
+/// </summary>
+internal static class MigrationCatalog
+{
+    public static IReadOnlyList<Migration> All { get; } =
+    [
+        Migration001InitialSchema.Instance,
+    ];
+}

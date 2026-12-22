@@ -17,7 +17,7 @@ public static class MauiProgram
 
         builder.Services
             .AddBinderyCore()
-            .AddBinderyStorage()
+            .AddBinderyStorage(FileSystem.AppDataDirectory)
             .AddBinderyImaging()
             .AddBinderyText()
             .AddBinderyEpub()
