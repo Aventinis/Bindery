@@ -89,8 +89,8 @@ dotnet format --verify-no-changes
 
 - New logic gets unit tests (normal case + edge cases, e.g. empty page, 1000 pages, hyphenation at the
   end of a page).
-- Run the 800-line check from CLAUDE.md. A file over the limit is split along responsibilities, never
-  compressed. If it genuinely cannot be split, justify it at the top of the file and tell the user.
+- The 800-line limit and the modular dependency rules are checked by `Bindery.Architecture.Tests` as
+  part of `dotnet test`. A file over the limit is split along responsibilities, never compressed. If it genuinely cannot be split, justify it at the top of the file and tell the user.
 - If a device/emulator is connected (`adb devices`), deploy the app (`-t:Run`) and check `adb logcat` for
   crashes/exceptions.
 - Record results **honestly**: what passed, what was not checked (e.g. "no device connected – camera

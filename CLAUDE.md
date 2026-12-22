@@ -44,7 +44,9 @@ instructions conflict with them, these rules win.
    `.rs`, …), excluding generated code (`obj/`, `bin/`, `*.g.cs`, migrations, vendored libraries). If a
    file approaches the limit, split it along responsibilities (extract classes, partial classes only
    where they reflect a real separation such as XAML code-behind). Exceeding the limit requires a solid
-   justification, written as a comment at the top of the file and in the PR description.
+   justification, written as a comment within the first five lines of the file containing the marker
+   `line-limit-justification: <reason>`, and in the PR description. `Bindery.Architecture.Tests` enforces
+   this.
    **Never** stay under the limit by compressing code: no unreadable one-liners or chained lambdas, no
    multiple statements per line, no removed blank lines or braces, no violations of the style rules below.
 4. **Modular by design.** See [Modularity](#modularity).
@@ -53,7 +55,7 @@ instructions conflict with them, these rules win.
 
 | Area               | Choice                                                                |
 |--------------------|-----------------------------------------------------------------------|
-| Language/framework | C# / .NET 10, .NET MAUI, initially only `net10.0-android`             |
+| Language/framework | C# / .NET 10 (LTS), .NET MAUI 10, initially only `net10.0-android` (min. Android 10 / API 29) |
 | UI pattern         | MVVM with `CommunityToolkit.Mvvm`, DI via `MauiProgram`, Shell navigation |
 | Camera             | `CommunityToolkit.Maui.Camera`; native CameraX implementation under `Platforms/Android` if needed |
 | OCR                | On-device, behind `IOcrEngine` (candidates: Google ML Kit Text Recognition v2 *bundled*, Tesseract) – decided in the OCR spike issue |
@@ -61,7 +63,7 @@ instructions conflict with them, these rules win.
 | Persistence        | SQLite (`sqlite-net-pcl`) for metadata, file system for images         |
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
-| Tests              | xUnit, one test project per library                                   |
+| Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
 | Tooling            | Python scripts under `tools/` (OCR benchmarks, test data) – not part of the app |
 
 > Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
@@ -83,35 +85,53 @@ We work in the modular style that is common for C#:
   units behind a common step interface, so they can be tested, reordered or replaced individually (e.g.
   a Rust-based image step later).
 - **Internal by default.** Only expose what other projects need (`public` interfaces + DI extension);
-  implementations are `internal` (`InternalsVisibleTo` for tests).
+  implementations are `internal` (`src/Directory.Build.props` grants `InternalsVisibleTo` to
+  `<Library>.Tests`).
+- **Enforced by tests.** `Bindery.Architecture.Tests` fails if Core references another project, a library
+  references anything but Core, a library depends on MAUI, anything references the app, or a library has
+  no test project.
 
-## Architecture (planned)
+## Architecture
+
+The project skeleton exists; library contents marked *(planned)* arrive with the MVP issues.
 
 ```
-Bindery.sln
+Bindery.slnx
+global.json              SDK pin (10.0.x) + Microsoft Testing Platform as test runner
+Directory.Build.props    shared settings (nullable as errors, code style in build)
+Directory.Packages.props central package versions – add new packages here, not in .csproj files
+.editorconfig            code style, authoritative for `dotnet format`
 src/
-  Bindery.Core/          domain models (Book, ScanCapture, Page, PageText, Chapter, ProcessingState)
-                         and abstractions (IBookRepository, IOcrEngine, IProcessingStep, …) – no MAUI
-  Bindery.Storage/       SQLite repositories, per-book file storage
-  Bindery.Imaging/       gutter detection, split, deskew, crop (SkiaSharp)
-  Bindery.Text/          paragraph building, dehyphenation, header/footer removal, chapter heuristics
-  Bindery.Epub/          EPUB 3 generator
-  Bindery.Pipeline/      persistent per-page processing queue, resumable
+  Directory.Build.props  InternalsVisibleTo <Library>.Tests
+  Bindery.Core/          domain models and abstractions – no MAUI          (planned: Book, Page, IOcrEngine, …)
+  Bindery.Storage/       SQLite repositories, per-book file storage        (planned)
+  Bindery.Imaging/       gutter detection, split, deskew, crop (SkiaSharp) (planned)
+  Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
+  Bindery.Epub/          EPUB 3 generator                                  (planned)
+  Bindery.Pipeline/      persistent per-page processing queue, resumable   (planned)
+    DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
-    Features/<Name>/     View + ViewModel per screen, grouped by feature (Library, Scan, Reader, …)
-    Services/            MAUI-specific implementations of Core interfaces
-    Platforms/Android/   native parts (OCR binding, CameraX if needed, foreground service)
-    Resources/Strings/   .resx (no hard-coded UI strings)
-    Resources/Raw/reader/  reader web assets (TypeScript build output)
+    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, later Scan, Reader, …)
+    Services/            MAUI-specific implementations of Core interfaces  (planned)
+    Platforms/Android/   native parts (manifest, activity; later OCR binding, CameraX)
+    Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
+                         is generated at build time (Bindery.App.Resources.Strings.AppResources)
+    Resources/Raw/       raw assets, later reader web assets (TypeScript build output)
 tests/
-  Bindery.<Library>.Tests/  xUnit, one per library
-tools/                   Python helper scripts (benchmarks, prototypes)
+  Directory.Build.props  shared test settings (xunit.v3, net10.0)
+  Bindery.<Library>.Tests/   xUnit, one per library
+  Bindery.Architecture.Tests/ dependency rules, test-project rule, 800-line limit
+tools/                   Python helper scripts (benchmarks, prototypes)  (planned)
 ```
 
 Further rules:
 - Business logic lives in the libraries and is testable without an emulator. `Bindery.App` contains only
   UI, platform glue and DI composition.
 - Platform-specific concerns (camera, OCR engine, file picking/sharing) always go through a Core interface.
+- Pages are resolved through DI (Shell `ContentTemplate` + registration in the feature's `AddXxxFeature()`),
+  view models are injected into the page constructor.
+- The Android manifest declares no `INTERNET` permission and `allowBackup="false"` (offline principle;
+  debug builds add `INTERNET` automatically for debugging).
 - Per-book storage: `AppDataDirectory/books/{bookId}/` with `captures/` (original photos), `pages/`
   (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in SQLite.
 - Other languages only behind a Core interface, handing over one page at a time (file path instead of
@@ -121,20 +141,33 @@ Further rules:
 
 ## Commands
 
-```bash
-# One-time: MAUI workload for Android (Android SDK + JDK 17/21 also required)
-dotnet workload install maui-android
+Prerequisites: .NET SDK 10.0.4xx, `maui-android` workload, Android SDK (default `~/Android/Sdk`), and a
+**full JDK 17 or 21** (a JRE is not enough). If `JAVA_HOME` does not point to one, the build fails with
+`XA5300`; the MAUI tooling can install Microsoft OpenJDK into a folder of your choice:
 
-dotnet build                                            # whole solution
-dotnet test                                             # all unit tests (no Android needed)
+```bash
+dotnet workload install maui-android
+dotnet build src/Bindery.App -t:InstallAndroidDependencies -f net10.0-android \
+  -p:AndroidSdkDirectory=$HOME/Android/Sdk -p:JavaSdkDirectory=$HOME/.local/share/java/microsoft-jdk \
+  -p:AcceptAndroidSDKLicenses=True
+export JAVA_HOME=$HOME/.local/share/java/microsoft-jdk   # e.g. in ~/.zshrc
+```
+
+```bash
+dotnet build                                            # whole solution (needs the Android toolchain)
+dotnet test                                             # all tests (no device needed)
+dotnet test --project tests/Bindery.Architecture.Tests  # a single test project
 dotnet build src/Bindery.App -f net10.0-android         # Android build
 dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected device/emulator
 adb logcat | grep -i bindery                            # device logs
 
-# Find code files over the 800-line limit
-find src tests tools -type f \( -name '*.cs' -o -name '*.xaml' -o -name '*.ts' -o -name '*.py' -o -name '*.rs' \) \
-  -not -path '*/obj/*' -not -path '*/bin/*' -not -name '*.g.cs' -exec wc -l {} + | awk '$2 != "total" && $1 > 800'
+dotnet format --verify-no-changes                       # code style check
 ```
+
+The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
+
+Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` unless *Install via USB* is
+enabled in the developer options (and the install prompt on the phone is confirmed).
 
 Development happens on Linux (Fedora). iOS/Mac Catalyst cannot be built here – do not add them as
 targets unless explicitly requested.
@@ -151,7 +184,9 @@ targets unless explicitly requested.
   never runs on the UI thread. Pass `CancellationToken` through all long-running operations.
 - New logic gets unit tests – especially text post-processing and the EPUB generator.
 - No new NuGet packages with network/telemetry features. Justify new dependencies in the plan and check
-  the license (project is MIT).
+  the license (project is MIT). Versions go into `Directory.Packages.props`.
+- Stay on .NET 10 (LTS) packages: e.g. CommunityToolkit.Maui ≥ 17 requires .NET 11 – do not upgrade
+  across major .NET versions without an explicit decision.
 
 ## Git workflow
 
