@@ -1,0 +1,20 @@
+{
+  "solution": {
+    "path": "../Bindery.slnx",
+    "projects": [
+      "src/Bindery.Core/Bindery.Core.csproj",
+      "src/Bindery.Epub/Bindery.Epub.csproj",
+      "src/Bindery.Imaging/Bindery.Imaging.csproj",
+      "src/Bindery.Pipeline/Bindery.Pipeline.csproj",
+      "src/Bindery.Storage/Bindery.Storage.csproj",
+      "src/Bindery.Text/Bindery.Text.csproj",
+      "tests/Bindery.Architecture.Tests/Bindery.Architecture.Tests.csproj",
+      "tests/Bindery.Core.Tests/Bindery.Core.Tests.csproj",
+      "tests/Bindery.Epub.Tests/Bindery.Epub.Tests.csproj",
+      "tests/Bindery.Imaging.Tests/Bindery.Imaging.Tests.csproj",
+      "tests/Bindery.Pipeline.Tests/Bindery.Pipeline.Tests.csproj",
+      "tests/Bindery.Storage.Tests/Bindery.Storage.Tests.csproj",
+      "tests/Bindery.Text.Tests/Bindery.Text.Tests.csproj"
+    ]
+  }
+}
