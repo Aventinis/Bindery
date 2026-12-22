@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bindery works fully offline: no INTERNET permission in release builds and no cloud backup of
+  book data. Debug builds get INTERNET added automatically by the .NET Android tooling.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application
+    android:allowBackup="false"
+    android:icon="@mipmap/appicon"
+    android:roundIcon="@mipmap/appicon_round"
+    android:supportsRtl="true" />
+</manifest>

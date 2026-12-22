@@ -55,3 +55,12 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.suo
+
+# Claude Code local settings
+.claude/settings.local.json

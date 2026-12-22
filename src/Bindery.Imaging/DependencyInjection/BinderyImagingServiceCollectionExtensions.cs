@@ -1,0 +1,19 @@
+namespace Microsoft.Extensions.DependencyInjection;
+
+/// <summary>
+/// Registers the services of the <c>Bindery.Imaging</c> library.
+/// </summary>
+public static class BinderyImagingServiceCollectionExtensions
+{
+    /// <summary>
+    /// Adds all services of <c>Bindery.Imaging</c> to the service collection.
+    /// </summary>
+    /// <param name="services">The service collection to add the services to.</param>
+    /// <returns>The same service collection, for chaining.</returns>
+    public static IServiceCollection AddBinderyImaging(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services;
+    }
+}
