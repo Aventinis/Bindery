@@ -145,6 +145,69 @@ public sealed class CaptureRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task SetModeAsync_DeletesPagesAndTheirFilesWhenModeChanges()
+    {
+        var (book, capture, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        var pageFile = await WriteFileAsync(book.Id, BookFileKind.Page, left.Id);
+
+        await _storage.Captures.SetModeAsync(capture.Id, CaptureMode.SinglePage, Ct);
+
+        Assert.Empty(await _storage.Pages.GetByBookAsync(book.Id, Ct));
+        Assert.False(File.Exists(pageFile));
+        Assert.Null(await _storage.Pages.GetAsync(right.Id, Ct));
+    }
+
+    [Fact]
+    public async Task SetModeAsync_KeepsPagesWhenModeStaysTheSame()
+    {
+        var (book, capture, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        var pageFile = await WriteFileAsync(book.Id, BookFileKind.Page, left.Id);
+
+        await _storage.Captures.SetModeAsync(capture.Id, CaptureMode.DoublePage, Ct);
+
+        Assert.Equal(2, (await _storage.Pages.GetByBookAsync(book.Id, Ct)).Count);
+        Assert.True(File.Exists(pageFile));
+    }
+
+    [Fact]
+    public async Task ReorderAsync_AppliesTheNewOrder()
+    {
+        var book = await _storage.Books.CreateAsync("Book", Ct);
+        var ids = TestData.Ids(await TestData.AppendCapturesAsync(_storage, book.Id, 4, Ct));
+        Guid[] reordered = [ids[2], ids[0], ids[3], ids[1]];
+
+        await _storage.Captures.ReorderAsync(book.Id, reordered, Ct);
+
+        var captures = await _storage.Captures.GetByBookAsync(book.Id, Ct);
+        Assert.Equal(reordered, TestData.Ids(captures));
+        Assert.Equal([0, 1, 2, 3], captures.Select(capture => capture.Position));
+    }
+
+    [Fact]
+    public async Task ReorderAsync_AcceptsEmptyBook()
+    {
+        var book = await _storage.Books.CreateAsync("Book", Ct);
+
+        await _storage.Captures.ReorderAsync(book.Id, [], Ct);
+
+        Assert.Empty(await _storage.Captures.GetByBookAsync(book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ReorderAsync_RejectsMissingDuplicateOrForeignCaptures()
+    {
+        var book = await _storage.Books.CreateAsync("Book", Ct);
+        var other = await _storage.Books.CreateAsync("Other", Ct);
+        var ids = TestData.Ids(await TestData.AppendCapturesAsync(_storage, book.Id, 3, Ct));
+        var foreign = TestData.Ids(await TestData.AppendCapturesAsync(_storage, other.Id, 1, Ct))[0];
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _storage.Captures.ReorderAsync(book.Id, [ids[0], ids[1]], Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => _storage.Captures.ReorderAsync(book.Id, [ids[0], ids[1], ids[1]], Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => _storage.Captures.ReorderAsync(book.Id, [ids[0], ids[1], foreign], Ct));
+        Assert.Equal(ids, TestData.Ids(await _storage.Captures.GetByBookAsync(book.Id, Ct)));
+    }
+
+    [Fact]
     public async Task SetModeAsync_ThrowsForUnknownCapture()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(
@@ -179,9 +242,10 @@ public sealed class CaptureRepositoryTests : IDisposable
         Assert.False(await _storage.Captures.DeleteAsync(Guid.NewGuid(), Ct));
     }
 
-    private async Task WriteFileAsync(Guid bookId, BookFileKind kind, Guid fileId)
+    private async Task<string> WriteFileAsync(Guid bookId, BookFileKind kind, Guid fileId)
     {
         using var content = TestData.Image();
-        await _storage.Files.WriteFileAsync(bookId, kind, fileId, ".jpg", content, Ct);
+
+        return await _storage.Files.WriteFileAsync(bookId, kind, fileId, ".jpg", content, Ct);
     }
 }

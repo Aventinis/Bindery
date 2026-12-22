@@ -57,7 +57,42 @@ internal sealed class BookFileStore(StorageOptions options) : IBookFileStore
     public string? FindFile(Guid bookId, BookFileKind kind, Guid fileId)
     {
         return EnumerateFiles(bookId, kind, fileId)
-            .FirstOrDefault(path => !path.EndsWith(TemporarySuffix, StringComparison.Ordinal));
+            .FirstOrDefault(path => !IsTemporaryFile(path));
+    }
+
+    public IReadOnlyDictionary<Guid, string> GetFiles(Guid bookId, BookFileKind kind)
+    {
+        var directory = GetDirectory(bookId, kind);
+        var result = new Dictionary<Guid, string>();
+
+        if (!Directory.Exists(directory))
+        {
+            return result;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(directory))
+        {
+            if (IsTemporaryFile(path) || !TryGetFileId(path, out var fileId))
+            {
+                continue;
+            }
+
+            result.TryAdd(fileId, path);
+        }
+
+        return result;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is an unfinished write of <see cref="WriteFileAsync"/>.</summary>
+    public static bool IsTemporaryFile(string path)
+    {
+        return path.EndsWith(TemporarySuffix, StringComparison.Ordinal);
+    }
+
+    /// <summary>Reads the entity id from a file name of the form <c>{id}{extension}</c>.</summary>
+    public static bool TryGetFileId(string path, out Guid fileId)
+    {
+        return Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "D", out fileId);
     }
 
     public void DeleteFiles(Guid bookId, BookFileKind kind, Guid fileId)

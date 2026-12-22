@@ -3,6 +3,7 @@ using Bindery.Storage;
 using Bindery.Storage.Database;
 using Bindery.Storage.Database.Migrations;
 using Bindery.Storage.Files;
+using Bindery.Storage.Maintenance;
 using Bindery.Storage.Repositories;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -37,6 +38,7 @@ public static class BinderyStorageServiceCollectionExtensions
         services.AddSingleton<IPageRepository, PageRepository>();
         services.AddSingleton<IPageTextRepository, PageTextRepository>();
         services.AddSingleton<IChapterRepository, ChapterRepository>();
+        services.AddSingleton<IStorageMaintenance, StorageMaintenance>();
 
         return services;
     }

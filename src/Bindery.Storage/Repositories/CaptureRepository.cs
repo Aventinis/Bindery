@@ -97,17 +97,59 @@ internal sealed class CaptureRepository(
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task ReorderAsync(Guid bookId, IReadOnlyList<Guid> captureIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(captureIds);
+
+        await using var connection = await connections.OpenAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+
+        var current = await GetIdsAsync(connection, transaction, bookId, cancellationToken);
+
+        if (!IsPermutation(current, captureIds))
+        {
+            throw new ArgumentException("The new order must contain every capture of the book exactly once.", nameof(captureIds));
+        }
+
+        for (var position = 0; position < captureIds.Count; position++)
+        {
+            await using var update = connection.CreateCommand(
+                "UPDATE captures SET position = $position WHERE id = $id;",
+                transaction);
+            update
+                .WithParameter("$id", SqliteValues.FromGuid(captureIds[position]))
+                .WithParameter("$position", position);
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task SetModeAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default)
     {
-        await using var connection = await connections.OpenAsync(cancellationToken);
-        await using var command = connection
-            .CreateCommand("UPDATE captures SET mode = $mode WHERE id = $id;")
-            .WithParameter("$id", SqliteValues.FromGuid(captureId))
-            .WithParameter("$mode", SqliteValues.FromEnum(mode));
+        ScanCapture capture;
+        IReadOnlyList<Guid> pageIds;
 
-        if (await command.ExecuteNonQueryAsync(cancellationToken) == 0)
+        await using (var connection = await connections.OpenAsync(cancellationToken))
+        await using (var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken))
         {
-            throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+            capture = await GetAsync(connection, transaction, captureId, cancellationToken)
+                ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+
+            if (capture.Mode == mode)
+            {
+                return;
+            }
+
+            pageIds = await GetPageIdsAsync(connection, transaction, captureId, cancellationToken);
+            await UpdateModeAndDropPagesAsync(connection, transaction, captureId, mode, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        // Rows first, files after: a crash in between leaves orphaned page files, never pages without files.
+        foreach (var pageId in pageIds)
+        {
+            files.DeleteFiles(capture.BookId, BookFileKind.Page, pageId);
         }
     }
 
@@ -214,6 +256,49 @@ internal sealed class CaptureRepository(
         {
             throw new EntityNotFoundException(nameof(Book), bookId);
         }
+    }
+
+    private static async Task UpdateModeAndDropPagesAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Guid captureId,
+        CaptureMode mode,
+        CancellationToken cancellationToken)
+    {
+        await using (var update = connection.CreateCommand("UPDATE captures SET mode = $mode WHERE id = $id;", transaction))
+        {
+            update
+                .WithParameter("$id", SqliteValues.FromGuid(captureId))
+                .WithParameter("$mode", SqliteValues.FromEnum(mode));
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // Texts and chapters of the pages are removed by ON DELETE CASCADE.
+        await using var delete = connection.CreateCommand("DELETE FROM pages WHERE capture_id = $id;", transaction);
+        delete.WithParameter("$id", SqliteValues.FromGuid(captureId));
+        await delete.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static bool IsPermutation(IReadOnlyList<Guid> current, IReadOnlyList<Guid> requested)
+    {
+        var requestedSet = requested.ToHashSet();
+
+        return requested.Count == current.Count
+            && requestedSet.Count == requested.Count
+            && requestedSet.SetEquals(current);
+    }
+
+    private static async Task<IReadOnlyList<Guid>> GetIdsAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Guid bookId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection
+            .CreateCommand("SELECT id FROM captures WHERE book_id = $book;", transaction)
+            .WithParameter("$book", SqliteValues.FromGuid(bookId));
+
+        return await command.ReadAllAsync(reader => reader.GetGuidValue(0), cancellationToken);
     }
 
     private static async Task DeleteRowAndCloseGapAsync(

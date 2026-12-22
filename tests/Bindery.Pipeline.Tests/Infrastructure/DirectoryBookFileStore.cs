@@ -50,6 +50,18 @@ internal sealed class DirectoryBookFileStore : IBookFileStore, IDisposable
             : null;
     }
 
+    public IReadOnlyDictionary<Guid, string> GetFiles(Guid bookId, BookFileKind kind)
+    {
+        var directory = GetDirectory(bookId, kind);
+
+        if (!Directory.Exists(directory))
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return Directory.GetFiles(directory).ToDictionary(path => Guid.Parse(Path.GetFileNameWithoutExtension(path)));
+    }
+
     public void DeleteFiles(Guid bookId, BookFileKind kind, Guid fileId)
     {
         var path = FindFile(bookId, kind, fileId);
