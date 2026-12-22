@@ -75,7 +75,7 @@ instructions conflict with them, these rules win.
 | Camera             | `CommunityToolkit.Maui.Camera`; native CameraX implementation under `Platforms/Android` if needed |
 | OCR                | On-device, behind `IOcrEngine` (candidates: Google ML Kit Text Recognition v2 *bundled*, Tesseract) – decided in the OCR spike issue |
 | Image processing   | SkiaSharp (cropping, rotation, grayscale, gutter detection)           |
-| Persistence        | SQLite (`sqlite-net-pcl`) for metadata, file system for images         |
+| Persistence        | SQLite via `Microsoft.Data.Sqlite` (hand-written SQL, WAL, numbered migrations) for metadata, file system for images |
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
@@ -120,8 +120,13 @@ Directory.Packages.props central package versions – add new packages here, not
 .editorconfig            code style, authoritative for `dotnet format`
 src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
-  Bindery.Core/          domain models and abstractions – no MAUI          (planned: Book, Page, IOcrEngine, …)
-  Bindery.Storage/       SQLite repositories, per-book file storage        (planned)
+  Bindery.Core/          domain models and abstractions – no MAUI
+    Models/              Book, ScanCapture, Page, PageText, Chapter + enums
+    Storage/             repository interfaces, IBookFileStore, EntityNotFoundException
+  Bindery.Storage/       SQLite repositories, per-book file storage
+    Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
+    Repositories/        one repository per Core interface
+    Files/               BookFileStore
   Bindery.Imaging/       gutter detection, split, deskew, crop (SkiaSharp) (planned)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
@@ -146,15 +151,33 @@ Further rules:
   UI, platform glue and DI composition.
 - Platform-specific concerns (camera, OCR engine, file picking/sharing) always go through a Core interface.
 - Pages are resolved through DI (Shell `ContentTemplate` + registration in the feature's `AddXxxFeature()`),
-  view models are injected into the page constructor.
+  view models are injected into the page constructor. Trigger view model work on page lifecycle events
+  from the page's code-behind (`OnAppearing` → `LoadCommand.ExecuteAsync`); the toolkit's
+  `EventToCommandBehavior` did not fire for `Appearing` on Android.
 - The Android manifest declares no `INTERNET` permission and `allowBackup="false"` (offline principle;
   debug builds add `INTERNET` automatically for debugging).
 - Per-book storage: `AppDataDirectory/books/{bookId}/` with `captures/` (original photos), `pages/`
-  (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in SQLite.
+  (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in `AppDataDirectory/bindery.db`.
+  See [Storage rules](#storage-rules).
 - Other languages only behind a Core interface, handing over one page at a time (file path instead of
   large buffers): TypeScript in the reader, possibly Rust later as a native image-processing library.
 - The internal model (SQLite + page texts) is the source of truth; the EPUB is generated from it. The
   reader displays the generated EPUB.
+
+## Storage rules
+
+- **Schema changes = new migration.** Add `Database/Migrations/MigrationNNN<Name>.cs` with the next
+  version and append it to `MigrationCatalog`. Never edit or remove an applied migration – installed apps
+  already ran it.
+- **Persisted enums** have explicit values; never renumber them. Ids are `Guid.CreateVersion7()` stored as
+  text, timestamps are Unix milliseconds, `TimeProvider` supplies the current time.
+- **Reading order is computed**, not stored: capture `position`, then page `side`. Capture positions
+  per book are contiguous from 0; reordering happens in one transaction.
+- **Files follow the database safely:** write files first (atomically via temp file + move), then insert
+  rows; delete rows first, then files. A crash may leave orphaned files, never rows without files.
+  Files of an entity are named `{id}{extension}`.
+- **Repositories own consistency** of their entity's rows and files; callers never delete files directly.
+- Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
 
 ## Commands
 
