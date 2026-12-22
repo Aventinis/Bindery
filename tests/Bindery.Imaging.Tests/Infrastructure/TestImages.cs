@@ -4,8 +4,8 @@ using SkiaSharp;
 namespace Bindery.Imaging.Tests.Infrastructure;
 
 /// <summary>
-/// Creates JPEG files for tests: the left half red, the right half blue, optionally with an EXIF
-/// orientation tag.
+/// Creates JPEG files for tests, optionally with an EXIF orientation tag. The simple test image has a red
+/// left half and a blue right half.
 /// </summary>
 internal static class TestImages
 {
@@ -13,8 +13,21 @@ internal static class TestImages
 
     public static string WriteJpeg(string directory, int width, int height, ushort? exifOrientation = null)
     {
+        using var bitmap = CreateSplitImage(width, height);
+
+        return WriteJpeg(directory, bitmap, exifOrientation);
+    }
+
+    /// <summary>Writes <paramref name="bitmap"/> as stored pixels, optionally with an EXIF orientation tag.</summary>
+    public static string WriteJpeg(string directory, SKBitmap bitmap, ushort? exifOrientation = null)
+    {
         var path = Path.Combine(directory, $"{Guid.NewGuid():N}.jpg");
-        var jpeg = EncodeSplitImage(width, height);
+        byte[] jpeg;
+
+        using (var data = bitmap.Encode(SKEncodedImageFormat.Jpeg, JpegQuality))
+        {
+            jpeg = data.ToArray();
+        }
 
         if (exifOrientation is { } orientation)
         {
@@ -41,20 +54,17 @@ internal static class TestImages
         return color.Blue > 180 && color.Red < 80;
     }
 
-    private static byte[] EncodeSplitImage(int width, int height)
+    private static SKBitmap CreateSplitImage(int width, int height)
     {
-        using var bitmap = new SKBitmap(width, height);
-        using (var canvas = new SKCanvas(bitmap))
-        using (var red = new SKPaint { Color = SKColors.Red })
-        using (var blue = new SKPaint { Color = SKColors.Blue })
-        {
-            canvas.DrawRect(0, 0, width / 2f, height, red);
-            canvas.DrawRect(width / 2f, 0, width / 2f, height, blue);
-        }
+        var bitmap = new SKBitmap(width, height);
+        using var canvas = new SKCanvas(bitmap);
+        using var red = new SKPaint { Color = SKColors.Red };
+        using var blue = new SKPaint { Color = SKColors.Blue };
 
-        using var data = bitmap.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+        canvas.DrawRect(0, 0, width / 2f, height, red);
+        canvas.DrawRect(width / 2f, 0, width / 2f, height, blue);
 
-        return data.ToArray();
+        return bitmap;
     }
 
     /// <summary>Inserts an APP1 segment with a minimal EXIF block right after the JPEG start marker.</summary>

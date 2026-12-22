@@ -35,6 +35,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyImaging_RegistersGutterDetector()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IGutterDetector>());
+    }
+
+    [Fact]
     public void AddBinderyImaging_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;
