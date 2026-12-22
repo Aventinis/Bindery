@@ -1,118 +1,171 @@
 # CLAUDE.md – Bindery
 
-## Worum es geht
+## What this is
 
-Bindery ist eine **Offline-Android-App**, mit der man physische Bücher scannt, per OCR in Text umwandelt,
-als **E-Book (EPUB 3)** exportiert und in derselben App liest.
+Bindery is an **offline Android app** for scanning physical books, converting them to text via OCR,
+exporting them as **e-books (EPUB 3)** and reading them in the same app.
 
-Das Problem, das Bindery löst (aktueller Workflow des Nutzers):
-1. Adobe Scan: maximal ~100 Seiten pro Dokument, sonst Absturz → Buch muss in Teilen gescannt werden.
-2. Teil-PDFs zusammenfügen.
-3. OCR separat über die PDFs laufen lassen.
-4. PDFs in einer anderen App lesen – mit unscharfen Stellen, schiefem Text und Bildartefakten.
+Motivation – the workflow Bindery replaces:
+1. Generic scanner apps cap out at ~100 pages per document and crash beyond that, so a book has to be
+   scanned in parts.
+2. The partial PDFs have to be merged.
+3. OCR has to be run separately on the PDFs.
+4. The PDFs are read in a separate app – with blurry spots, skewed text and image artifacts.
 
-Daraus folgen die **Leitprinzipien**, an denen sich jede Änderung messen lassen muss:
+This leads to the **guiding principles** every change is measured against:
 
-- **Ganze Bücher (500+ Seiten) ohne Absturz.** Jede Aufnahme wird sofort auf die Festplatte geschrieben.
-  Nie mehr als ein Vollbild gleichzeitig im Speicher halten. Bitmaps nach Gebrauch sofort freigeben
-  (`using`/`Dispose`). Listen und Vorschauen zeigen nur heruntergerechnete Thumbnails.
-- **Alles ist fortsetzbar.** Scan-Sitzungen, OCR und Export überstehen App-Kill und Neustart. Jeder
-  Verarbeitungsschritt speichert seinen Status pro Seite und ist idempotent.
-- **Zwei Seiten pro Aufnahme.** Ein Foto zeigt eine aufgeschlagene Doppelseite; die App teilt es in zwei
-  logische Seiten auf. Einzelseitenmodus (Cover, Rückseite) muss trotzdem möglich sein.
-- **Text statt Bild als Ergebnis.** Das Endprodukt ist ein fließender EPUB-Text – Bildfehler sollen im
-  E-Book nicht mehr sichtbar sein. Bildverarbeitung dient nur der OCR-Qualität.
-- **Vollständig offline.** Keine Netzwerkzugriffe, keine Telemetrie, keine Cloud-OCR.
+- **Whole books (500+ pages) without crashing.** Every capture is written to disk immediately. Never
+  hold more than one full-resolution image in memory at a time. Release bitmaps right after use
+  (`using`/`Dispose`). Lists and previews only show downscaled thumbnails.
+- **Everything is resumable.** Scan sessions, OCR and export survive an app kill and restart. Every
+  processing step persists its state per page and is idempotent.
+- **Two pages per capture.** A photo shows an open double page; the app splits it into two logical
+  pages. A single-page mode (cover, back cover) must still be available.
+- **Text, not images, is the result.** The end product is reflowable EPUB text – image defects must not
+  show up in the e-book. Image processing only serves OCR quality.
+- **Fully offline.** No network access, no telemetry, no cloud OCR.
 
-## Tech-Stack
+## Mandatory rules
 
-| Bereich           | Wahl                                                                 |
-|-------------------|----------------------------------------------------------------------|
-| Sprache/Framework | C# / .NET 10, .NET MAUI, Zielplattform zunächst nur `net10.0-android` |
-| UI-Muster         | MVVM mit `CommunityToolkit.Mvvm`, DI über `MauiProgram`, Shell-Navigation |
-| Kamera            | `CommunityToolkit.Maui.Camera`; bei Bedarf native CameraX-Implementierung unter `Platforms/Android` |
-| OCR               | On-Device, hinter `IOcrEngine` (Kandidaten: Google ML Kit Text Recognition v2 *bundled*, Tesseract) – Entscheidung im OCR-Spike-Issue |
-| Bildverarbeitung  | SkiaSharp (Zuschnitt, Drehung, Graustufen, Bundsteg-Erkennung)        |
-| Persistenz        | SQLite (`sqlite-net-pcl`) für Metadaten, Dateisystem für Bilder       |
-| E-Book            | Eigener EPUB-3-Generator in `Bindery.Core` (ZIP + XHTML + OPF + nav)   |
-| Reader            | `WebView` mit lokalem HTML/CSS/TypeScript (Kandidat: foliate-js) und C#↔JS-Brücke |
-| Tests             | xUnit für `Bindery.Core`                                              |
-| Werkzeuge         | Python-Skripte unter `tools/` (OCR-Benchmarks, Testdaten) – nicht Teil der App |
+These rules apply to every task, including those driven by other skills or plugins. If a skill's
+instructions conflict with them, these rules win.
 
-> Abschnitte, die sich auf noch nicht existierenden Code beziehen, sind „geplant“. Wenn ein Issue die
-> Struktur anlegt oder ändert, **diese Datei im selben Branch aktualisieren**.
+1. **English only in the repository.** Everything that ends up in the repo or on GitHub is written in
+   English: code, identifiers, comments, docs, CLAUDE.md, skills, commit messages, branch names, issues,
+   pull requests and review comments. The project is going to be published. (User-facing app strings are
+   English by default with translations in `.resx` files.) Conversation with the user happens in the
+   language they write in.
+2. **Never merge.** Do not merge anything: no `git merge` into `dev`, `main` or any other shared branch,
+   no `gh pr merge`, no enabling auto-merge, no approving your own PRs. Only the user merges. You may
+   merge **only** when the user explicitly asks you to in that moment – an earlier approval does not carry
+   over. This also overrides skills that would merge on their own (e.g. release workflows). Pushing your
+   own feature branch and opening a PR (when asked) is fine.
+3. **Max. 800 lines per code file.** Applies to every source file (`.cs`, `.xaml`, `.ts`, `.js`, `.py`,
+   `.rs`, …), excluding generated code (`obj/`, `bin/`, `*.g.cs`, migrations, vendored libraries). If a
+   file approaches the limit, split it along responsibilities (extract classes, partial classes only
+   where they reflect a real separation such as XAML code-behind). Exceeding the limit requires a solid
+   justification, written as a comment at the top of the file and in the PR description.
+   **Never** stay under the limit by compressing code: no unreadable one-liners or chained lambdas, no
+   multiple statements per line, no removed blank lines or braces, no violations of the style rules below.
+4. **Modular by design.** See [Modularity](#modularity).
 
-## Architektur (geplant)
+## Tech stack
+
+| Area               | Choice                                                                |
+|--------------------|-----------------------------------------------------------------------|
+| Language/framework | C# / .NET 10, .NET MAUI, initially only `net10.0-android`             |
+| UI pattern         | MVVM with `CommunityToolkit.Mvvm`, DI via `MauiProgram`, Shell navigation |
+| Camera             | `CommunityToolkit.Maui.Camera`; native CameraX implementation under `Platforms/Android` if needed |
+| OCR                | On-device, behind `IOcrEngine` (candidates: Google ML Kit Text Recognition v2 *bundled*, Tesseract) – decided in the OCR spike issue |
+| Image processing   | SkiaSharp (cropping, rotation, grayscale, gutter detection)           |
+| Persistence        | SQLite (`sqlite-net-pcl`) for metadata, file system for images         |
+| E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
+| Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
+| Tests              | xUnit, one test project per library                                   |
+| Tooling            | Python scripts under `tools/` (OCR benchmarks, test data) – not part of the app |
+
+> Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
+> structure, **update this file in the same branch**.
+
+## Modularity
+
+We work in the modular style that is common for C#:
+
+- **Separate projects per responsibility.** Each library has one clear purpose and its own test
+  project. Dependencies point inward: feature libraries depend on `Bindery.Core` (domain models and
+  abstractions), never on each other's implementations and never on `Bindery.App`.
+- **Program against interfaces.** Every service has an interface; consumers receive dependencies via
+  constructor injection. No service locators, no `static` state, no `new` of services inside business
+  logic. Each library exposes an `IServiceCollection` extension (`AddBinderyImaging()`, …) for registration.
+- **Single responsibility.** One public type per file, small focused classes, methods that do one thing.
+  If a class needs "and" to describe it, split it.
+- **Composable pipeline.** Processing steps (split, preprocess, OCR, text cleanup, export) are independent
+  units behind a common step interface, so they can be tested, reordered or replaced individually (e.g.
+  a Rust-based image step later).
+- **Internal by default.** Only expose what other projects need (`public` interfaces + DI extension);
+  implementations are `internal` (`InternalsVisibleTo` for tests).
+
+## Architecture (planned)
 
 ```
 Bindery.sln
 src/
-  Bindery.Core/          net10.0 – KEINE MAUI-Abhängigkeiten
-    Models/              Book, ScanCapture, Page, PageText, Chapter, ProcessingState
-    Imaging/             Bundsteg-Erkennung, Split, Deskew, Zuschnitt (SkiaSharp)
-    Ocr/                 IOcrEngine, OcrResult (Blöcke/Zeilen mit Bounding Boxes)
-    Text/                Absatzbildung, Silbentrennung zusammenführen, Kopf-/Fußzeilen entfernen
-    Epub/                EPUB-3-Generator
-    Pipeline/            Verarbeitungs-Queue (Status pro Seite, fortsetzbar)
-    Storage/             IBookRepository, Dateiablage
+  Bindery.Core/          domain models (Book, ScanCapture, Page, PageText, Chapter, ProcessingState)
+                         and abstractions (IBookRepository, IOcrEngine, IProcessingStep, …) – no MAUI
+  Bindery.Storage/       SQLite repositories, per-book file storage
+  Bindery.Imaging/       gutter detection, split, deskew, crop (SkiaSharp)
+  Bindery.Text/          paragraph building, dehyphenation, header/footer removal, chapter heuristics
+  Bindery.Epub/          EPUB 3 generator
+  Bindery.Pipeline/      persistent per-page processing queue, resumable
   Bindery.App/           net10.0-android – MAUI
-    Views/ ViewModels/   Seiten + ViewModels (eine View ↔ ein ViewModel)
-    Services/            MAUI-spezifische Implementierungen der Core-Interfaces
-    Platforms/Android/   Native Teile (OCR-Binding, ggf. CameraX, Foreground-Service)
-    Resources/Strings/   .resx (keine hartkodierten UI-Texte)
+    Features/<Name>/     View + ViewModel per screen, grouped by feature (Library, Scan, Reader, …)
+    Services/            MAUI-specific implementations of Core interfaces
+    Platforms/Android/   native parts (OCR binding, CameraX if needed, foreground service)
+    Resources/Strings/   .resx (no hard-coded UI strings)
+    Resources/Raw/reader/  reader web assets (TypeScript build output)
 tests/
-  Bindery.Core.Tests/    xUnit
-tools/                   Python-Hilfsskripte (Benchmarks, Prototypen)
+  Bindery.<Library>.Tests/  xUnit, one per library
+tools/                   Python helper scripts (benchmarks, prototypes)
 ```
 
-Regeln:
-- Fachlogik gehört nach `Bindery.Core` und ist dort ohne Emulator testbar. `Bindery.App` enthält nur UI,
-  Plattform-Glue und DI-Registrierung.
-- Plattformspezifisches (Kamera, OCR-Engine, Dateiauswahl/Teilen) immer über ein Interface aus Core.
-- Datenablage pro Buch: `AppDataDirectory/books/{bookId}/` mit `captures/` (Originalfotos),
-  `pages/` (geteilte/bearbeitete Seiten), `thumbs/`, `export/`. Metadaten und Status in SQLite.
-- Andere Sprachen nur hinter einem Core-Interface und mit Übergabe pro Seite (Dateipfad statt großer
-  Puffer): TypeScript im Reader, ggf. später Rust als native Bibliothek für Bildverarbeitung.
-- Internes Modell (SQLite + Seitentexte) ist die Quelle der Wahrheit; EPUB wird daraus generiert.
-  Der Reader liest das generierte EPUB.
+Further rules:
+- Business logic lives in the libraries and is testable without an emulator. `Bindery.App` contains only
+  UI, platform glue and DI composition.
+- Platform-specific concerns (camera, OCR engine, file picking/sharing) always go through a Core interface.
+- Per-book storage: `AppDataDirectory/books/{bookId}/` with `captures/` (original photos), `pages/`
+  (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in SQLite.
+- Other languages only behind a Core interface, handing over one page at a time (file path instead of
+  large buffers): TypeScript in the reader, possibly Rust later as a native image-processing library.
+- The internal model (SQLite + page texts) is the source of truth; the EPUB is generated from it. The
+  reader displays the generated EPUB.
 
-## Befehle
+## Commands
 
 ```bash
-# Einmalig: MAUI-Workload für Android (zusätzlich Android SDK + JDK 17/21 nötig)
+# One-time: MAUI workload for Android (Android SDK + JDK 17/21 also required)
 dotnet workload install maui-android
 
-dotnet build                                            # gesamte Solution
-dotnet test tests/Bindery.Core.Tests                    # Unit-Tests (laufen ohne Android)
-dotnet build src/Bindery.App -f net10.0-android         # Android-Build
-dotnet build src/Bindery.App -f net10.0-android -t:Run  # auf verbundenes Gerät/Emulator deployen
-adb logcat | grep -i bindery                            # Logs vom Gerät
+dotnet build                                            # whole solution
+dotnet test                                             # all unit tests (no Android needed)
+dotnet build src/Bindery.App -f net10.0-android         # Android build
+dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected device/emulator
+adb logcat | grep -i bindery                            # device logs
+
+# Find code files over the 800-line limit
+find src tests tools -type f \( -name '*.cs' -o -name '*.xaml' -o -name '*.ts' -o -name '*.py' -o -name '*.rs' \) \
+  -not -path '*/obj/*' -not -path '*/bin/*' -not -name '*.g.cs' -exec wc -l {} + | awk '$2 != "total" && $1 > 800'
 ```
 
-Entwickelt wird unter Linux (Fedora). iOS/Mac Catalyst können hier nicht gebaut werden – nicht als
-Target eintragen, solange es niemand explizit verlangt.
+Development happens on Linux (Fedora). iOS/Mac Catalyst cannot be built here – do not add them as
+targets unless explicitly requested.
 
-## Konventionen
+## Code style
 
-- Code, Bezeichner, Kommentare, Commit-Messages: **Englisch**. Kommunikation mit dem Nutzer: Deutsch.
-- Nullable Reference Types aktiv, `async`/`await` durchgängig, kein `.Result`/`.Wait()`.
-  Lang laufende Arbeit (OCR, Bildverarbeitung, Export) nie auf dem UI-Thread.
-- `CancellationToken` bei allen lang laufenden Operationen durchreichen.
-- UI-Texte über `.resx` (Deutsch + Englisch), nicht hartkodiert.
-- Neue Fachlogik in Core bekommt Unit-Tests – besonders Text-Nachbearbeitung und EPUB-Generator.
-- Keine neuen NuGet-Pakete mit Netzwerk-/Telemetrie-Funktion. Neue Abhängigkeiten im Plan begründen
-  (Lizenz prüfen – Projekt ist MIT).
+- Follow the standard .NET naming and formatting conventions; an `.editorconfig` in the repo root is
+  authoritative and `dotnet format` must leave no changes.
+- One statement per line, braces on all blocks, file-scoped namespaces.
+- Lambdas only where they stay readable (short LINQ projections, event handlers); anything longer
+  becomes a named method.
+- Nullable reference types enabled, nullable warnings treated as errors (`<WarningsAsErrors>nullable</WarningsAsErrors>`).
+- `async`/`await` throughout, no `.Result`/`.Wait()`. Long-running work (OCR, image processing, export)
+  never runs on the UI thread. Pass `CancellationToken` through all long-running operations.
+- New logic gets unit tests – especially text post-processing and the EPUB generator.
+- No new NuGet packages with network/telemetry features. Justify new dependencies in the plan and check
+  the license (project is MIT).
 
-## Git-Workflow
+## Git workflow
 
-- `dev` ist der Integrationsbranch, `main` enthält Releases (dev → main per PR, nur vom Nutzer genehmigt).
-- Feature-Branches: `feature/<issue-nr>-<kurzbeschreibung>`, Bugfixes: `fix/<issue-nr>-<kurzbeschreibung>`.
-- Commits im Conventional-Commits-Stil (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`),
-  Issue-Referenz im Body (`Refs #12`).
-- **Features werden mit dem Projekt-Skill `feature` umgesetzt** (`.claude/skills/feature/SKILL.md`):
-  Branch → Plan → Freigabe → Implementierung → Tests → Commit → Push → Testanleitung.
-  Dieser Projekt-Skill hat Vorrang vor allgemeinen Feature-Workflow-Skills.
+- `dev` is the integration branch, `main` holds releases. Both are only changed through PRs that the
+  user merges (see rule 2).
+- Feature branches: `feature/<issue-no>-<short-slug>`, bugfixes: `fix/<issue-no>-<short-slug>`,
+  housekeeping: `chore/<short-slug>`.
+- Commits follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) with the
+  issue referenced in the body (`Refs #12`).
+- **Features are implemented with the project skill `feature`** (`.claude/skills/feature/SKILL.md`):
+  branch → plan → approval → implementation → tests → commit → push → test instructions.
+  This project skill takes precedence over generic feature-workflow skills.
 
-## Planung
+## Planning
 
-Die MVP-Issue-Liste liegt in [docs/MVP-ISSUES.md](docs/MVP-ISSUES.md).
+The MVP issue list is in [docs/MVP-ISSUES.md](docs/MVP-ISSUES.md) (created as GitHub issues #1–#17,
+milestone "MVP").

@@ -1,144 +1,154 @@
 ---
 name: feature
-description: Projekt-Workflow für Bindery, um ein Feature oder GitHub-Issue umzusetzen – Branch anlegen (Standard-Basis dev), Plan erstellen und freigeben lassen, implementieren, testen, committen, pushen und dem Nutzer eine Testanleitung geben. Immer verwenden, wenn der Nutzer in diesem Repo ein Feature, ein Issue (z. B. "#12", "mach Issue 5") oder eine neue Funktion umsetzen lassen will, auch ohne das Wort "Skill". Hat in diesem Projekt Vorrang vor allgemeinen Feature-Workflow-Skills. Nicht für reine Fragen, Reviews oder Einzeiler-Korrekturen, außer der Nutzer verlangt es.
-argument-hint: "<Issue-Nr. oder Feature-Beschreibung> [von <Basisbranch>]"
+description: Bindery project workflow for implementing a feature or GitHub issue – create a branch (default base dev), write a plan and get it approved, implement, test, commit, push and give the user test instructions. Always use it when the user wants a feature, an issue (e.g. "#12", "do issue 5", "mach Issue 5") or new functionality implemented in this repo, even without saying "skill". Takes precedence over generic feature-workflow skills in this project. Not for plain questions, reviews or one-line fixes unless the user asks for it.
+argument-hint: "<issue no. or feature description> [from <base branch>]"
 ---
 
-# Feature-Workflow (Bindery)
+# Feature workflow (Bindery)
 
-Eingabe: `$ARGUMENTS`
+Input: `$ARGUMENTS`
 
-Arbeite die acht Schritte **der Reihe nach** ab. Überspringe keinen Schritt stillschweigend: Wenn einer
-nicht möglich ist (z. B. kein Android-SDK für den Build), sag das deutlich und mach mit dem Rest weiter,
-soweit sinnvoll. Kommunikation mit dem Nutzer auf Deutsch; Code, Commits und Branch-Namen auf Englisch
-(siehe CLAUDE.md).
+Work through the eight steps **in order**. Never skip a step silently: if one is impossible (e.g. no
+Android SDK for the build), say so clearly and continue with the rest where it makes sense.
 
-## 0. Eingabe klären
+Language: talk to the user in the language they write in. Everything that goes into the repo or onto
+GitHub (code, comments, docs, commits, branch names, PRs, issue comments) is **English** – see the
+mandatory rules in CLAUDE.md.
 
-- Issue-Nummer angegeben (`#12`, `12`, `Issue 12`)? → `gh issue view <nr>` lesen. Titel, Beschreibung und
-  Akzeptanzkriterien sind die Anforderung.
-- Nur Freitext? → Freitext ist die Anforderung. Gibt es ein passendes Issue (`gh issue list --search "…"`),
-  frag kurz, ob es dazugehört.
-- Basisbranch: Nennt der Nutzer einen („von main“, „basierend auf feature/7-…“), nimm diesen, sonst `dev`.
-- Ist die Anforderung so unklar, dass kein sinnvoller Plan möglich ist, frag **jetzt** nach – nicht erst
-  nach der Implementierung.
+## 0. Clarify the input
 
-## 1. Branch anlegen
+- Issue number given (`#12`, `12`, `issue 12`)? → read `gh issue view <no>`. Title, description and
+  acceptance criteria are the requirements.
+- Free text only? → the text is the requirement. If a matching issue exists
+  (`gh issue list --search "…"`), briefly ask whether it belongs to it.
+- Base branch: if the user names one ("from main", "based on feature/7-…", "von main"), use it,
+  otherwise `dev`.
+- If the requirement is too unclear for a sensible plan, ask **now** – not after implementing.
+
+## 1. Create the branch
 
 ```bash
-git status --porcelain          # muss leer sein
+git status --porcelain          # must be empty
 git fetch origin
-git switch <basis>
-git pull --ff-only origin <basis>
-git switch -c feature/<issue-nr>-<kurz-slug>
+git switch <base>
+git pull --ff-only origin <base>
+git switch -c feature/<issue-no>-<short-slug>
 ```
 
-- Arbeitsverzeichnis nicht sauber → **stoppen und fragen** (stashen? committen? abbrechen?). Nie eigenmächtig
-  verwerfen.
-- Slug: englisch, kebab-case, 2–5 Wörter (`feature/7-double-page-split`). Ohne Issue: `feature/<slug>`.
-  Bugfix-Issues: Präfix `fix/`.
-- Existiert der Branch schon, frag, ob du darauf weiterarbeiten sollst.
+- Working tree not clean → **stop and ask** (stash? commit? abort?). Never discard anything on your own.
+- Slug: English, kebab-case, 2–5 words (`feature/7-double-page-split`). Without an issue:
+  `feature/<slug>`. Bugfix issues: prefix `fix/`.
+- If the branch already exists, ask whether to continue on it.
 
-## 2. Plan erstellen
+## 2. Write the plan
 
-Erst den relevanten Code lesen (CLAUDE.md, betroffene Projekte/Dateien), dann den Plan im Chat vorlegen:
+Read the relevant code first (CLAUDE.md, affected projects/files), then present the plan in the chat
+(in the user's language):
 
 ```
-## Plan: <Feature>
-**Ziel:** 1–2 Sätze, was der Nutzer danach kann.
-**Branch:** feature/… (Basis: …)
-**Umsetzung:**
-1. … (Datei/Klasse – was sich ändert)
+## Plan: <feature>
+**Goal:** 1–2 sentences on what the user can do afterwards.
+**Branch:** feature/… (base: …)
+**Implementation:**
+1. … (project/file/class – what changes)
 2. …
-**Neue Abhängigkeiten:** keine | Paket X (Grund, Lizenz)
-**Tests:** welche Unit-Tests neu/angepasst werden, was manuell geprüft werden muss
-**Risiken / offene Fragen:** …
-**Nicht Teil dieses Features:** … (bewusste Abgrenzung)
+**New types/projects:** which interfaces, classes and projects are added and where they live
+**New dependencies:** none | package X (reason, license)
+**Tests:** which unit tests are added/changed, what needs manual checking
+**Risks / open questions:** …
+**Out of scope:** … (deliberate boundaries)
 ```
 
-Prüfe den Plan gegen die Leitprinzipien in CLAUDE.md (Speicher: max. ein Vollbild im RAM; Fortsetzbarkeit;
-offline; Fachlogik in `Bindery.Core`). Wenn er eines verletzt, sag es im Plan.
+Check the plan against CLAUDE.md – guiding principles (memory: max. one full image in RAM; resumable;
+offline), modularity (right project, interfaces, DI, one type per file) and the 800-line limit (plan the
+split up front if a file will grow large). If the plan violates one of them, say so in the plan.
 
-## 3. Auf Freigabe warten
+## 3. Wait for approval
 
-**Hier anhalten** und den Nutzer fragen, ob der Plan so umgesetzt werden soll. Nicht weiterarbeiten, bevor
-er ausdrücklich zustimmt. Änderungswünsche einarbeiten und den geänderten Plan erneut vorlegen.
+**Stop here** and ask the user whether to implement the plan as written. Do not continue until they
+explicitly agree. Incorporate requested changes and present the revised plan again.
 
-## 4. Implementieren
+## 4. Implement
 
-- Plan Schritt für Schritt umsetzen; Konventionen aus CLAUDE.md einhalten.
-- Weicht die Umsetzung wesentlich vom Plan ab (andere Architektur, neue Abhängigkeit, größerer Umfang),
-  vorher kurz Rückmeldung holen.
-- Ändert sich Struktur, Befehle oder Architektur, CLAUDE.md im selben Branch aktualisieren.
-- Bei größeren Features in sinnvollen Zwischenschritten committen (siehe Schritt 6) – jeder Commit soll bauen.
+- Implement the plan step by step following the conventions in CLAUDE.md.
+- If the implementation deviates substantially from the plan (different architecture, new dependency,
+  larger scope), check back briefly first.
+- If structure, commands or architecture change, update CLAUDE.md in the same branch.
+- For larger features, commit in sensible intermediate steps (see step 6) – every commit must build.
 
-## 5. Testen
+## 5. Test
 
-Der Reihe nach, jeweils Fehler beheben und wiederholen:
+In this order; fix failures and repeat:
 
 ```bash
 dotnet build
-dotnet test tests/Bindery.Core.Tests
+dotnet test
 dotnet build src/Bindery.App -f net10.0-android
+dotnet format --verify-no-changes
 ```
 
-- Neue Fachlogik in Core bekommt Unit-Tests (Normalfall + Randfälle, z. B. leere Seite, 1000 Seiten,
-  Silbentrennung am Seitenende).
-- Ist ein Gerät/Emulator verbunden (`adb devices`), App deployen (`-t:Run`) und per `adb logcat` auf
-  Abstürze/Exceptions prüfen.
-- Ergebnisse **ehrlich** festhalten: Was lief grün, was wurde nicht geprüft (z. B. „kein Gerät verbunden –
-  Kamera nur kompiliert, nicht ausgeführt“). Rote Tests nie als erledigt darstellen.
+- New logic gets unit tests (normal case + edge cases, e.g. empty page, 1000 pages, hyphenation at the
+  end of a page).
+- Run the 800-line check from CLAUDE.md. A file over the limit is split along responsibilities, never
+  compressed. If it genuinely cannot be split, justify it at the top of the file and tell the user.
+- If a device/emulator is connected (`adb devices`), deploy the app (`-t:Run`) and check `adb logcat` for
+  crashes/exceptions.
+- Record results **honestly**: what passed, what was not checked (e.g. "no device connected – camera
+  code compiled but not run"). Never present failing tests as done.
 
-## 6. Committen
+## 6. Commit
 
-- Nur Dateien stagen, die zum Feature gehören (`git add <pfade>`, kein blindes `git add -A`); `git status`
-  vorher prüfen. Keine Secrets, keine `bin/`/`obj/`-Artefakte.
-- Conventional Commits auf Englisch, Issue im Body:
+- Stage only files belonging to the feature (`git add <paths>`, no blind `git add -A`); check
+  `git status` first. No secrets, no `bin/`/`obj/` artifacts.
+- Conventional Commits in English, issue referenced in the body:
 
 ```
 feat(scan): split double-page captures at the gutter
 
-Detects the gutter via vertical brightness profile and stores left/right
-pages separately. Split line can be adjusted manually in the preview.
+Detects the gutter via a vertical brightness profile and stores left/right
+pages separately. The split line can be adjusted manually in the preview.
 
 Refs #7
 ```
 
-## 7. Pushen
+## 7. Push
 
 ```bash
 git push -u origin <branch>
 ```
 
-Push schlägt fehl (Auth, Remote-Konflikt) → Fehlermeldung zeigen, nicht forcen. **Kein** `--force`, außer
-der Nutzer verlangt es. Einen Pull Request nur auf Nachfrage erstellen (Ziel: Basisbranch, meist `dev`).
+- If the push fails (auth, remote conflict), show the error; do not force. **No** `--force` unless the
+  user asks for it.
+- **Never merge** – not into the base branch, not via `gh pr merge`, no auto-merge. Merging is done by
+  the user only (CLAUDE.md, rule 2). Open a pull request only when asked (target: the base branch,
+  usually `dev`; title and description in English).
 
-## 8. Testanleitung für den Nutzer
+## 8. Test instructions for the user
 
-Zum Abschluss eine Anleitung auf Deutsch, mit der der Nutzer das Feature selbst prüfen kann:
+Finish with instructions (in the user's language) that let the user verify the feature themselves:
 
 ```
-## So testest du <Feature>
+## How to test <feature>
 
-**Branch:** feature/…   **Commits:** <kurz-hash> …
-**Automatisch geprüft:** Build ✅ · Unit-Tests ✅ (x neu) · Android-Build ✅ · Gerät: nicht getestet
+**Branch:** feature/…   **Commits:** <short-hash> …
+**Checked automatically:** build ✅ · unit tests ✅ (x new) · Android build ✅ · device: not tested
 
-### Vorbereitung
+### Setup
 git fetch && git switch feature/…
-dotnet build src/Bindery.App -f net10.0-android -t:Run   # Handy per USB, USB-Debugging an
+dotnet build src/Bindery.App -f net10.0-android -t:Run   # phone via USB, USB debugging enabled
 
-### Testschritte
-1. App öffnen → … tippen
-2. … → **Erwartet:** …
+### Steps
+1. Open the app → tap …
+2. … → **Expected:** …
 3. …
 
-### Randfälle, die du ausprobieren solltest
+### Edge cases worth trying
 - …
 
-### Bekannte Einschränkungen
+### Known limitations
 - …
 ```
 
-Testschritte konkret formulieren (welcher Button, welches Buch/welche Seite, was genau zu sehen sein muss),
-nicht „Feature ausprobieren“. Randfälle mit Bezug zum echten Einsatz wählen: dunkles Licht, schiefe
-Aufnahme, sehr dickes Buch, App während der Verarbeitung schließen.
+Make the steps concrete (which button, which book/page, what exactly should be visible), not "try the
+feature". Pick edge cases from real use: low light, skewed capture, very thick book, closing the app
+during processing.
