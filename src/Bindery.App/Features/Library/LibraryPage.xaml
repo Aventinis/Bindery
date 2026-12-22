@@ -8,7 +8,18 @@
     x:DataType="library:LibraryViewModel"
     Title="{x:Static strings:AppResources.LibraryTitle}">
 
-    <CollectionView ItemsSource="{Binding Books}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Clicked="OnNewBookClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.LibraryNewBook}" />
+    </ContentPage.ToolbarItems>
+
+    <CollectionView
+        x:Name="BookList"
+        ItemsSource="{Binding Books}"
+        SelectionChanged="OnBookSelected"
+        SelectionMode="Single">
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="library:BookListItem">
                 <Label Padding="16,12" Text="{Binding Title}" />

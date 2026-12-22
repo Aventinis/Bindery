@@ -1,0 +1,250 @@
+using Android.Content;
+using Android.Runtime;
+using Android.Views;
+using AndroidX.Camera.Core;
+using AndroidX.Camera.Core.ResolutionSelector;
+using AndroidX.Camera.Lifecycle;
+using AndroidX.Camera.View;
+using AndroidX.Core.Content;
+using AndroidX.Lifecycle;
+using Bindery.Core.Scanning;
+using Microsoft.Extensions.Logging;
+using CameraXCamera = AndroidX.Camera.Core.ICamera;
+
+namespace Bindery.App.Camera;
+
+/// <summary>
+/// <see cref="IScanCamera"/> on CameraX: the back camera at its highest 4:3 resolution, bound to the
+/// activity's lifecycle (so it closes when the app goes to the background). Photos are written by
+/// CameraX straight to their file.
+/// </summary>
+internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logger) : IScanCamera
+{
+    private const int JpegQuality = 95;
+    private const int FocusResetSeconds = 5;
+
+    private ProcessCameraProvider? _provider;
+    private PreviewView? _previewView;
+    private CameraXCamera? _camera;
+    private ImageCapture? _imageCapture;
+    private DeviceOrientationListener? _orientationListener;
+    private ScanFlashMode _flashMode = ScanFlashMode.Off;
+    private bool _started;
+
+    public event EventHandler? ReadyChanged;
+
+    public bool IsReady => _camera is not null && _imageCapture is not null;
+
+    public bool HasFlashUnit => _camera?.CameraInfo?.HasFlashUnit ?? false;
+
+    public async Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        var activity = Platform.CurrentActivity
+            ?? throw new InvalidOperationException("There is no activity to bind the camera to.");
+
+        _provider ??= await GetProviderAsync(activity).WaitAsync(cancellationToken);
+        _started = true;
+
+        _orientationListener ??= new DeviceOrientationListener(activity, OnRotationChanged);
+        _orientationListener.Enable();
+
+        Bind();
+    }
+
+    public void Stop()
+    {
+        _started = false;
+        _orientationListener?.Disable();
+        Unbind();
+    }
+
+    public async Task CaptureToFileAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        var imageCapture = _imageCapture
+            ?? throw new InvalidOperationException("The camera is not ready.");
+        var context = Platform.AppContext;
+        var options = new ImageCapture.OutputFileOptions.Builder(new Java.IO.File(filePath)).Build();
+        using var callback = new ImageSavedCallback();
+
+        imageCapture.TakePicture(options, ContextCompat.GetMainExecutor(context), callback);
+
+        await callback.Completion.WaitAsync(cancellationToken);
+    }
+
+    public void SetTorch(bool enabled)
+    {
+        _camera?.CameraControl?.EnableTorch(enabled);
+    }
+
+    public void SetFlashMode(ScanFlashMode mode)
+    {
+        _flashMode = mode;
+
+        if (_imageCapture is not null)
+        {
+            _imageCapture.FlashMode = ToCameraXFlashMode(mode);
+        }
+    }
+
+    /// <summary>Called by the preview handler when its view is created.</summary>
+    internal void AttachPreview(PreviewView previewView)
+    {
+        _previewView = previewView;
+
+        try
+        {
+            Bind();
+        }
+        catch (Exception exception)
+        {
+            LogBindFailed(exception);
+        }
+    }
+
+    /// <summary>Called by the preview handler when its view goes away.</summary>
+    internal void DetachPreview(PreviewView previewView)
+    {
+        if (_previewView != previewView)
+        {
+            return;
+        }
+
+        Unbind();
+        _previewView = null;
+    }
+
+    /// <summary>Focuses and meters on a point of the preview, given in its pixel coordinates.</summary>
+    internal void FocusAt(float x, float y)
+    {
+        var control = _camera?.CameraControl;
+        var point = _previewView?.MeteringPointFactory?.CreatePoint(x, y);
+
+        if (control is null || point is null)
+        {
+            return;
+        }
+
+        var builder = new FocusMeteringAction.Builder(point, FocusMeteringAction.FlagAf | FocusMeteringAction.FlagAe);
+        builder.SetAutoCancelDuration(FocusResetSeconds, Java.Util.Concurrent.TimeUnit.Seconds!);
+        control.StartFocusAndMetering(builder.Build()!);
+    }
+
+    private void Bind()
+    {
+        if (!_started || _provider is null || _previewView is null || IsReady)
+        {
+            return;
+        }
+
+        if (Platform.CurrentActivity is not ILifecycleOwner owner)
+        {
+            throw new InvalidOperationException("The current activity has no lifecycle to bind the camera to.");
+        }
+
+        var selector = CameraSelector.DefaultBackCamera
+            ?? throw new InvalidOperationException("The device has no back camera.");
+        var preview = CreatePreview();
+        var imageCapture = CreateImageCapture();
+        preview.SetSurfaceProvider(ContextCompat.GetMainExecutor(_previewView.Context!), _previewView.SurfaceProvider);
+
+        _provider.UnbindAll();
+        _camera = _provider.BindToLifecycle(owner, selector, preview, imageCapture);
+        _imageCapture = imageCapture;
+
+        ReadyChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Unbind()
+    {
+        var wasReady = IsReady;
+
+        _provider?.UnbindAll();
+        _camera = null;
+        _imageCapture = null;
+
+        if (wasReady)
+        {
+            ReadyChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // The bindings declare every builder result as nullable; the builders mutate themselves, so their
+    // setters are called as statements and only Build() is checked.
+    private static Preview CreatePreview()
+    {
+        var builder = new Preview.Builder();
+        builder.SetResolutionSelector(CreateResolutionSelector(highest: false));
+
+        return builder.Build() ?? throw new InvalidOperationException("Creating the camera preview failed.");
+    }
+
+    private ImageCapture CreateImageCapture()
+    {
+        var builder = new ImageCapture.Builder();
+        builder.SetCaptureMode(ImageCapture.CaptureModeMaximizeQuality);
+        builder.SetJpegQuality(JpegQuality);
+        builder.SetFlashMode(ToCameraXFlashMode(_flashMode));
+        builder.SetResolutionSelector(CreateResolutionSelector(highest: true));
+
+        return builder.Build() ?? throw new InvalidOperationException("Creating the photo capture failed.");
+    }
+
+    private static ResolutionSelector CreateResolutionSelector(bool highest)
+    {
+        // 4:3 is the full sensor area of almost all phone cameras.
+        var builder = new ResolutionSelector.Builder();
+        builder.SetAspectRatioStrategy(AspectRatioStrategy.Ratio43FallbackAutoStrategy!);
+
+        if (highest)
+        {
+            builder.SetResolutionStrategy(ResolutionStrategy.HighestAvailableStrategy!);
+        }
+
+        return builder.Build() ?? throw new InvalidOperationException("Creating the resolution selector failed.");
+    }
+
+    private void OnRotationChanged(SurfaceOrientation rotation)
+    {
+        if (_imageCapture is not null)
+        {
+            _imageCapture.TargetRotation = (int)rotation;
+        }
+    }
+
+    private static int ToCameraXFlashMode(ScanFlashMode mode)
+    {
+        return mode switch
+        {
+            ScanFlashMode.On => ImageCapture.FlashModeOn,
+            ScanFlashMode.Auto => ImageCapture.FlashModeAuto,
+            _ => ImageCapture.FlashModeOff,
+        };
+    }
+
+    private static Task<ProcessCameraProvider> GetProviderAsync(Context context)
+    {
+        var future = ProcessCameraProvider.GetInstance(context);
+        var completion = new TaskCompletionSource<ProcessCameraProvider>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        void Complete()
+        {
+            try
+            {
+                completion.TrySetResult(future.Get().JavaCast<ProcessCameraProvider>()!);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        }
+
+        future.AddListener(new Java.Lang.Runnable(Complete), ContextCompat.GetMainExecutor(context));
+
+        return completion.Task;
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Binding the camera failed.")]
+    private partial void LogBindFailed(Exception exception);
+}

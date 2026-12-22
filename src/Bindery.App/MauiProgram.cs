@@ -1,5 +1,7 @@
+using Bindery.App.Camera;
 using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
+using Bindery.App.Features.Scan;
 using Bindery.App.Ocr;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
@@ -15,6 +17,7 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
+            .UseAndroidScanCamera()
             .ConfigureFonts(ConfigureFonts);
 
         builder.Services
@@ -26,6 +29,7 @@ public static class MauiProgram
             .AddBinderyPipeline()
             .AddAndroidOcr()
             .AddLibraryFeature()
+            .AddScanFeature()
             .AddTransient<AppShell>();
 
 #if DEBUG
