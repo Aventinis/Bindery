@@ -24,6 +24,7 @@ mandatory rules in CLAUDE.md.
 - Base branch: if the user names one ("from main", "based on feature/7-…", "von main"), use it,
   otherwise `dev`.
 - If the requirement is too unclear for a sensible plan, ask **now** – not after implementing.
+- Check open Dependabot alerts (command in CLAUDE.md, rule 5) and mention any in the plan.
 
 ## 1. Create the branch
 
@@ -87,6 +88,8 @@ dotnet build src/Bindery.App -f net10.0-android
 dotnet format --verify-no-changes
 ```
 
+- If packages were added or updated: `dotnet list package --vulnerable --include-transitive` must report
+  no vulnerable packages.
 - New logic gets unit tests (normal case + edge cases, e.g. empty page, 1000 pages, hyphenation at the
   end of a page).
 - The 800-line limit and the modular dependency rules are checked by `Bindery.Architecture.Tests` as
@@ -134,6 +137,9 @@ git push -u origin <branch>
   the user only (CLAUDE.md, rule 2). Open a pull request only when asked (target: the base branch,
   usually `dev`; title and description in English).
 
+Follow-up work found along the way that is larger than the current change becomes a GitHub issue
+right away (CLAUDE.md, rule 6); list the created issues in step 8.
+
 ## 8. Test instructions for the user
 
 Finish with instructions (in the user's language) that let the user verify the feature themselves:
@@ -158,6 +164,9 @@ dotnet build src/Bindery.App -f net10.0-android -t:Run   # phone via USB, USB de
 
 ### Known limitations
 - …
+
+### Follow-up issues
+- #… – …
 ```
 
 Make the steps concrete (which button, which book/page, what exactly should be visible), not "try the

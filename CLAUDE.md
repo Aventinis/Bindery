@@ -50,6 +50,21 @@ instructions conflict with them, these rules win.
    **Never** stay under the limit by compressing code: no unreadable one-liners or chained lambdas, no
    multiple statements per line, no removed blank lines or braces, no violations of the style rules below.
 4. **Modular by design.** See [Modularity](#modularity).
+5. **Respect security scans.** Dependabot alerts are enabled for this repository.
+   - At the start of every task, check open alerts:
+     `gh api "repos/Aventinis/Bindery/dependabot/alerts?state=open" --jq '.[] | [.number, .security_advisory.severity, .dependency.package.name, .security_advisory.summary] | @tsv'`.
+     Report open alerts to the user; fix them in a separate `fix/` branch unless they belong to the
+     current change.
+   - Never add or keep a package version with a known vulnerability. After adding or updating packages,
+     run `dotnet list package --vulnerable --include-transitive`. NuGet audit runs on every restore;
+     high/critical findings (`NU1903`, `NU1904`) fail the build, moderate/low ones must be reported.
+   - Dependabot pull requests fall under rule 2: review and test them on request, never merge them.
+6. **Create follow-up issues on your own.** When a task reveals larger work outside its scope (a
+   missing feature, a design gap, technical debt, a bug elsewhere), create a GitHub issue for it right
+   away instead of only mentioning it: English, the matching `area:*` label, `mvp` + milestone `MVP`
+   if the MVP needs it, otherwise `post-mvp`. If an existing issue fits, comment there instead of
+   opening a duplicate. Always tell the user which issues you created or commented on (number + one
+   line). Small fixes that belong to the current change are not issues.
 
 ## Tech stack
 
