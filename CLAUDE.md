@@ -166,8 +166,9 @@ dotnet format --verify-no-changes                       # code style check
 
 The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
 
-Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` unless *Install via USB* is
-enabled in the developer options (and the install prompt on the phone is confirmed).
+Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` if the phone's screen is
+locked or *Install via USB* is disabled in the developer options – unlock the phone and confirm the
+install prompt.
 
 Development happens on Linux (Fedora). iOS/Mac Catalyst cannot be built here – do not add them as
 targets unless explicitly requested.
