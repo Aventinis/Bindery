@@ -5,7 +5,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace Bindery.App.Features.Pages;
 
 /// <summary>
-/// A capture in the page overview. The preview path is filled in later if it had to be created first.
+/// A capture in the page overview. The preview path and the split check are filled in later, after the
+/// preview was created and the capture was split.
 /// </summary>
 public sealed partial class PageGridItem(ScanCapture capture, string? thumbnailPath) : ObservableObject
 {
@@ -16,6 +17,12 @@ public sealed partial class PageGridItem(ScanCapture capture, string? thumbnailP
 
     [ObservableProperty]
     public partial int Number { get; set; } = capture.Position + 1;
+
+    /// <summary>Whether the detected split line is uncertain and should be checked.</summary>
+    [ObservableProperty]
+    public partial bool NeedsSplitCheck { get; set; }
+
+    public bool IsDoublePage => Capture.Mode == CaptureMode.DoublePage;
 
     public string ModeText => Capture.Mode == CaptureMode.DoublePage
         ? AppResources.PagesModeDouble

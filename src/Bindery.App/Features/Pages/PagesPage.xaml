@@ -53,6 +53,16 @@
                         HeightRequest="150"
                         RowDefinitions="*,Auto">
                         <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
+                        <Label
+                            Margin="4"
+                            Padding="6,2"
+                            BackgroundColor="#E6E67E22"
+                            FontSize="11"
+                            HorizontalOptions="End"
+                            IsVisible="{Binding NeedsSplitCheck}"
+                            Text="{x:Static strings:AppResources.PagesSplitUncertain}"
+                            TextColor="White"
+                            VerticalOptions="Start" />
                         <Grid
                             Grid.Row="1"
                             Padding="6,2"

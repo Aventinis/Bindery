@@ -61,7 +61,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public partial int PageCount { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModeText))]
+    [NotifyPropertyChangedFor(nameof(ModeText), nameof(IsDoublePageMode))]
     public partial CaptureMode Mode { get; private set; } = CaptureMode.DoublePage;
 
     [ObservableProperty]
@@ -101,6 +101,9 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public bool HasTargetHint => TargetHint is not null;
 
     public string CounterText => string.Format(AppResources.Culture, AppResources.ScanCounterFormat, CaptureCount, PageCount);
+
+    /// <summary>Shows the alignment guide for the fold in the camera preview.</summary>
+    public bool IsDoublePageMode => Mode == CaptureMode.DoublePage;
 
     public string ModeText => Mode == CaptureMode.DoublePage ? AppResources.ScanModeDouble : AppResources.ScanModeSingle;
 

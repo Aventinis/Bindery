@@ -71,6 +71,26 @@
         <Grid Grid.Row="1">
             <controls:CameraPreview x:Name="Preview" FocusRequested="OnFocusRequested" />
 
+            <!--
+                Guide for the fold of a double page. Both lines are shown because the screen may keep its
+                orientation while the phone is turned to landscape; the fold goes on the line that runs
+                from top to bottom of the book.
+            -->
+            <BoxView
+                HorizontalOptions="Center"
+                InputTransparent="True"
+                IsVisible="{Binding IsDoublePageMode}"
+                Opacity="0.5"
+                WidthRequest="1"
+                Color="White" />
+            <BoxView
+                HeightRequest="1"
+                InputTransparent="True"
+                IsVisible="{Binding IsDoublePageMode}"
+                Opacity="0.5"
+                VerticalOptions="Center"
+                Color="White" />
+
             <Ellipse
                 x:Name="FocusRing"
                 HeightRequest="64"

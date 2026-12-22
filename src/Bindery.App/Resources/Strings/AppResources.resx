@@ -135,4 +135,43 @@
   <data name="PagesChangeFailed" xml:space="preserve">
     <value>The change could not be saved.</value>
   </data>
+  <data name="PagesAdjustSplit" xml:space="preserve">
+    <value>Adjust split line</value>
+  </data>
+  <data name="PagesSplitUncertain" xml:space="preserve">
+    <value>Check split</value>
+  </data>
+  <data name="SplitTitle" xml:space="preserve">
+    <value>Split line</value>
+  </data>
+  <data name="SplitPositionFormat" xml:space="preserve">
+    <value>Photo {0} · double page {1} of {2}</value>
+  </data>
+  <data name="SplitHint" xml:space="preserve">
+    <value>Drag the line onto the fold between the pages, or tap where it belongs.</value>
+  </data>
+  <data name="SplitSourceDetected" xml:space="preserve">
+    <value>Detected automatically</value>
+  </data>
+  <data name="SplitSourceUncertain" xml:space="preserve">
+    <value>Detected automatically – please check</value>
+  </data>
+  <data name="SplitSourceManual" xml:space="preserve">
+    <value>Set by you</value>
+  </data>
+  <data name="SplitSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SplitRedetect" xml:space="preserve">
+    <value>Detect again</value>
+  </data>
+  <data name="SplitPrevious" xml:space="preserve">
+    <value>Previous double page</value>
+  </data>
+  <data name="SplitNext" xml:space="preserve">
+    <value>Next double page</value>
+  </data>
+  <data name="SplitFailed" xml:space="preserve">
+    <value>The split line could not be loaded or saved.</value>
+  </data>
 </root>
