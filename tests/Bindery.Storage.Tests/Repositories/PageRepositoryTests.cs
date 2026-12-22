@@ -25,6 +25,25 @@ public sealed class PageRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task GetByCaptureAsync_ReturnsThePagesOfTheCaptureInReadingOrder()
+    {
+        var (_, capture, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+
+        var pages = await _storage.Pages.GetByCaptureAsync(capture.Id, Ct);
+
+        Assert.Equal([left, right], pages);
+    }
+
+    [Fact]
+    public async Task GetByCaptureAsync_IsEmptyForACaptureWithoutPages()
+    {
+        var book = await _storage.Books.CreateAsync("Book", Ct);
+        var captures = await TestData.AppendCapturesAsync(_storage, book.Id, 1, Ct);
+
+        Assert.Empty(await _storage.Pages.GetByCaptureAsync(captures[0].Id, Ct));
+    }
+
+    [Fact]
     public async Task GetByBookAsync_ReturnsReadingOrderAcrossCaptures()
     {
         var book = await _storage.Books.CreateAsync("Book", Ct);

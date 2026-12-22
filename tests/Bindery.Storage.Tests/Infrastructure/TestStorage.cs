@@ -31,6 +31,8 @@ internal sealed class TestStorage : IDisposable
 
     public ICaptureRepository Captures => Get<ICaptureRepository>();
 
+    public ICaptureSplitRepository Splits => Get<ICaptureSplitRepository>();
+
     public IPageRepository Pages => Get<IPageRepository>();
 
     public IPageTextRepository Texts => Get<IPageTextRepository>();

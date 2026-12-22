@@ -82,6 +82,13 @@ internal sealed class PageRepository(SqliteConnectionFactory connections, IBookF
         return await command.ReadAllAsync(Map, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Page>> GetByCaptureAsync(Guid captureId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken);
+
+        return await GetByCaptureAsync(connection, transaction: null, captureId, cancellationToken);
+    }
+
     public async Task UpdateProcessingStateAsync(
         Guid pageId,
         PageProcessingState state,
@@ -137,7 +144,7 @@ internal sealed class PageRepository(SqliteConnectionFactory connections, IBookF
 
     private static async Task<IReadOnlyList<Page>> GetByCaptureAsync(
         SqliteConnection connection,
-        SqliteTransaction transaction,
+        SqliteTransaction? transaction,
         Guid captureId,
         CancellationToken cancellationToken)
     {

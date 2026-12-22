@@ -27,6 +27,9 @@ public interface IPageRepository
     /// <summary>Returns the pages of a book in reading order (capture position, then side).</summary>
     Task<IReadOnlyList<Page>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default);
 
+    /// <summary>Returns the pages of a capture in reading order; empty if it has none (yet).</summary>
+    Task<IReadOnlyList<Page>> GetByCaptureAsync(Guid captureId, CancellationToken cancellationToken = default);
+
     /// <summary>Records the processing progress of a page.</summary>
     /// <exception cref="EntityNotFoundException">The page does not exist.</exception>
     Task UpdateProcessingStateAsync(

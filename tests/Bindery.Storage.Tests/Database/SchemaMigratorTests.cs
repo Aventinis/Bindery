@@ -23,7 +23,7 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(connection, Ct));
         Assert.Equal("wal", await QueryStringAsync(connection, "PRAGMA journal_mode;"));
         Assert.Equal(
-            ["books", "captures", "chapters", "page_texts", "pages"],
+            ["books", "capture_splits", "captures", "chapters", "page_texts", "pages"],
             await QueryTableNamesAsync(connection));
     }
 
@@ -37,6 +37,26 @@ public sealed class SchemaMigratorTests : IDisposable
 
         Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(connection, Ct));
         Assert.Single(await _storage.Books.GetAllAsync(Ct));
+    }
+
+    [Fact]
+    public async Task MigrateAsync_UpgradesAVersionOneDatabaseAndKeepsItsData()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator([Migration001InitialSchema.Instance]).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                "INSERT INTO books (id, title, status, created_at, updated_at) VALUES ('0190a000-0000-7000-8000-000000000001', 'Old', 0, 0, 0);");
+        }
+
+        var books = await _storage.Books.GetAllAsync(Ct);
+
+        await using var upgraded = await OpenRawConnectionAsync();
+        Assert.Equal(2, await SchemaMigrator.GetVersionAsync(upgraded, Ct));
+        Assert.Contains("capture_splits", await QueryTableNamesAsync(upgraded));
+        Assert.Equal("Old", Assert.Single(books).Title);
     }
 
     [Fact]
