@@ -12,7 +12,7 @@ public static class BinderyCoreServiceCollectionExtensions
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddBinderyCore(this IServiceCollection services)
     {
-        ArgumentNullException.ThrowIfNull( services );
+        ArgumentNullException.ThrowIfNull(services);
 
         return services;
     }
