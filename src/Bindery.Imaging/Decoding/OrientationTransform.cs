@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Bindery.Imaging.Thumbnails;
+namespace Bindery.Imaging.Decoding;
 
 /// <summary>
 /// Maps the pixels of an image as stored to the upright image described by its EXIF orientation.
