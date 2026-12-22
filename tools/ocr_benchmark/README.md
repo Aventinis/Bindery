@@ -1,0 +1,67 @@
+# OCR benchmark
+
+Compares on-device OCR engines on real book photos (spike for issue #4). The engines run inside the app's
+debug-only **OCR lab** screen; everything else happens on the development machine with Python 3.11+ (standard
+library only) and ImageMagick 7.
+
+Photos, reference transcriptions, prepared images and run results are **never committed**: they contain pages
+of copyrighted books. The folders below are listed in `.gitignore`.
+
+| Folder                  | Content                                                                    |
+|-------------------------|----------------------------------------------------------------------------|
+| `samples/`              | original photos (`*.jpg`) and `manifest.tsv`                               |
+| `references/`           | hand-made transcriptions, one `{reference}.txt` per page                   |
+| `prepared/{variant}/`   | upright, cropped images created by `prepare_samples.py`                    |
+| `runs/{engine}/`        | results pulled from the device                                             |
+
+## Manifest
+
+`samples/manifest.tsv` has one tab-separated line per photo:
+
+```
+# sample              rotation  crop                     reference
+IMG_0001              90        0.20,0.10,0.80,0.95      IMG_0001
+IMG_0002              0         -                        -
+```
+
+- **rotation** – clockwise degrees (0/90/180/270) that make the page upright after applying EXIF orientation
+- **crop** – the main page as fractions `left,top,right,bottom` of the upright image, `-` for none; this
+  stands in for the later split/crop step so that text of the facing page does not distort the scores
+- **reference** – transcription file without `.txt`; several photos of the same page share one; `-` for none
+
+Transcribe references line by line as printed, keeping hyphens at line ends; whitespace, typographic quotes,
+dashes and ellipses are normalized before comparing.
+
+## Workflow
+
+```bash
+python3 tools/ocr_benchmark/prepare_samples.py           # samples/ → prepared/{full,2048,2048-sideways}/
+dotnet build src/Bindery.App -f net10.0-android -t:Run   # debug build on the phone
+
+APP_FILES=/sdcard/Android/data/io.github.aventinis.bindery/files/ocr-lab
+adb shell mkdir -p $APP_FILES/samples
+adb push tools/ocr_benchmark/prepared/. $APP_FILES/samples/
+```
+
+In the app: Library → **OCR lab** → choose an engine → **Run**. Force-stop and restart the app before each
+engine so that the peak memory (`VmHWM`) belongs to that engine alone. Then:
+
+```bash
+adb pull $APP_FILES/runs/. tools/ocr_benchmark/runs/
+python3 tools/ocr_benchmark/evaluate.py --details
+```
+
+## Metrics
+
+- **CER / WER** – character / word edit distance divided by the reference length (order-sensitive)
+- **Word recall** – share of reference words found anywhere in the output (order-insensitive), separates
+  recognition errors from reading-order errors
+- **Umlaut/ß recall** – share of `äöüÄÖÜß` found; `–` when the references contain none
+- **Time / peak RSS** – measured in the app per page; `runs/{engine}/baseline.tsv` holds the app's memory before
+  the first page
+
+## Tests
+
+```bash
+cd tools/ocr_benchmark && python3 -m unittest
+```
