@@ -1,3 +1,5 @@
+using Bindery.App.Features.Pages;
+
 namespace Bindery.App.Features.Scan;
 
 public partial class ScanPage : ContentPage
@@ -12,11 +14,18 @@ public partial class ScanPage : ContentPage
         _viewModel = viewModel;
         BindingContext = viewModel;
         viewModel.RecentCaptures.CollectionChanged += OnRecentCapturesChanged;
+        viewModel.ReplaceCompleted += OnReplaceCompleted;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        // The page overview is reached from the normal scan screen only, not while inserting or retaking.
+        if (!_viewModel.IsAppending)
+        {
+            ToolbarItems.Remove(PagesToolbarItem);
+        }
 
         // The view model handles its own errors; awaiting here only keeps the start in sequence.
         await _viewModel.AppearCommand.ExecuteAsync(null);
@@ -26,6 +35,16 @@ public partial class ScanPage : ContentPage
     {
         _viewModel.Disappear();
         base.OnDisappearing();
+    }
+
+    private async void OnPagesClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(PagesFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
+    }
+
+    private async void OnReplaceCompleted(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("..");
     }
 
     private async void OnFocusRequested(object? sender, Point point)

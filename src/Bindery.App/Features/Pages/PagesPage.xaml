@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Pages.PagesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Bindery.App.Features.Pages"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="pages:PagesViewModel"
+    Title="{x:Static strings:AppResources.PagesTitle}">
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <VerticalStackLayout Padding="16,12,16,4" Spacing="2">
+            <Label
+                AutomationId="PagesCounter"
+                Style="{StaticResource SubHeadline}"
+                HorizontalOptions="Start"
+                Text="{Binding CounterText}" />
+            <Label
+                FontSize="13"
+                Text="{x:Static strings:AppResources.PagesHint}"
+                TextColor="{StaticResource Gray500}" />
+        </VerticalStackLayout>
+
+        <Label
+            Grid.Row="1"
+            Margin="16,4"
+            IsVisible="{Binding HasError}"
+            Text="{Binding ErrorMessage}"
+            TextColor="{StaticResource Primary}" />
+
+        <CollectionView
+            x:Name="PageGrid"
+            Grid.Row="2"
+            Margin="8,4"
+            CanReorderItems="True"
+            ItemsSource="{Binding Items}"
+            ReorderCompleted="OnReorderCompleted"
+            SelectionChanged="OnItemSelected"
+            SelectionMode="Single">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout
+                    HorizontalItemSpacing="6"
+                    Orientation="Vertical"
+                    Span="3"
+                    VerticalItemSpacing="6" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:PageGridItem">
+                    <Grid
+                        BackgroundColor="{StaticResource Gray100}"
+                        HeightRequest="150"
+                        RowDefinitions="*,Auto">
+                        <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
+                        <Grid
+                            Grid.Row="1"
+                            Padding="6,2"
+                            BackgroundColor="#CC000000"
+                            ColumnDefinitions="*,Auto">
+                            <Label
+                                FontSize="12"
+                                Text="{Binding Number}"
+                                TextColor="White" />
+                            <Label
+                                Grid.Column="1"
+                                FontSize="12"
+                                Text="{Binding ModeText}"
+                                TextColor="White" />
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <Label
+                    Padding="32"
+                    HorizontalTextAlignment="Center"
+                    Text="{x:Static strings:AppResources.PagesEmpty}" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

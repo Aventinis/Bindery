@@ -1,8 +1,11 @@
 using Bindery.App.Camera;
 using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
+using Bindery.App.Features.Pages;
 using Bindery.App.Features.Scan;
+using Bindery.App.Logging;
 using Bindery.App.Ocr;
+using Bindery.App.Services;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 
@@ -30,11 +33,16 @@ public static class MauiProgram
             .AddAndroidOcr()
             .AddLibraryFeature()
             .AddScanFeature()
+            .AddPagesFeature()
+            .AddSingleton<StartupMaintenance>()
             .AddTransient<AppShell>();
 
 #if DEBUG
         builder.Logging.AddDebug();
+        builder.Logging.AddAndroidLog(LogLevel.Debug);
         builder.Services.AddOcrLabFeature();
+#else
+        builder.Logging.AddAndroidLog(LogLevel.Warning);
 #endif
 
         return builder.Build();

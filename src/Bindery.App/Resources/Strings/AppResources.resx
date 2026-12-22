@@ -84,4 +84,55 @@
   <data name="ScanCameraFailed" xml:space="preserve">
     <value>The camera could not be started.</value>
   </data>
+  <data name="ScanPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="ScanInsertHint" xml:space="preserve">
+    <value>New photos are inserted at position {0}</value>
+  </data>
+  <data name="ScanReplaceHint" xml:space="preserve">
+    <value>The next photo replaces the selected one</value>
+  </data>
+  <data name="PagesTitle" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PagesHint" xml:space="preserve">
+    <value>Tap a photo for options; touch and hold to move it.</value>
+  </data>
+  <data name="PagesEmpty" xml:space="preserve">
+    <value>No photos yet.</value>
+  </data>
+  <data name="PagesPhotoTitle" xml:space="preserve">
+    <value>Photo {0}</value>
+  </data>
+  <data name="PagesInsertBefore" xml:space="preserve">
+    <value>Insert photo before</value>
+  </data>
+  <data name="PagesInsertAfter" xml:space="preserve">
+    <value>Insert photo after</value>
+  </data>
+  <data name="PagesMakeSingle" xml:space="preserve">
+    <value>Make single page</value>
+  </data>
+  <data name="PagesMakeDouble" xml:space="preserve">
+    <value>Make double page</value>
+  </data>
+  <data name="PagesDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="PagesDeleteTitle" xml:space="preserve">
+    <value>Delete photo {0}?</value>
+  </data>
+  <data name="PagesDeleteMessage" xml:space="preserve">
+    <value>The photo and its pages are removed from the book.</value>
+  </data>
+  <data name="PagesModeDouble" xml:space="preserve">
+    <value>Double</value>
+  </data>
+  <data name="PagesModeSingle" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="PagesChangeFailed" xml:space="preserve">
+    <value>The change could not be saved.</value>
+  </data>
 </root>

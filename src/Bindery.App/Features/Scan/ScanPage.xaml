@@ -33,6 +33,13 @@
         </Style>
     </ContentPage.Resources>
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            x:Name="PagesToolbarItem"
+            Clicked="OnPagesClicked"
+            Text="{x:Static strings:AppResources.ScanPages}" />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,*,Auto,Auto">
 
         <!-- Counter, light and flash -->
@@ -99,6 +106,16 @@
             <Label
                 Margin="16"
                 Padding="12,8"
+                BackgroundColor="#CC512BD4"
+                HorizontalOptions="Center"
+                IsVisible="{Binding HasTargetHint}"
+                Text="{Binding TargetHint}"
+                TextColor="White"
+                VerticalOptions="Start" />
+
+            <Label
+                Margin="16"
+                Padding="12,8"
                 BackgroundColor="#CC000000"
                 HorizontalOptions="Center"
                 IsVisible="{Binding HasError}"
@@ -159,6 +176,7 @@
             <VerticalStackLayout
                 Grid.Column="2"
                 HorizontalOptions="End"
+                IsVisible="{Binding IsAppending}"
                 Spacing="6">
                 <Button
                     Command="{Binding RetakeCommand}"
