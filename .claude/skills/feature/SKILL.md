@@ -24,7 +24,7 @@ mandatory rules in CLAUDE.md.
 - Base branch: if the user names one ("from main", "based on feature/7-…", "von main"), use it,
   otherwise `dev`.
 - If the requirement is too unclear for a sensible plan, ask **now** – not after implementing.
-- Check open Dependabot alerts (command in CLAUDE.md, rule 5) and mention any in the plan.
+- Check open Dependabot and CodeQL alerts (commands in CLAUDE.md, rule 5) and mention any in the plan.
 
 ## 1. Create the branch
 
