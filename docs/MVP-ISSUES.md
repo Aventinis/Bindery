@@ -178,3 +178,4 @@ GitHub issue numbers #1–#17).
 - Bookmarks, highlights, notes, full-text search, dictionary, text-to-speech
 - Foreground service for very long processing with the app closed
 - Library backup/export, iOS version (requires a Mac to build)
+- Automated releases: signed APK/AAB and GitHub Release from a version tag (#20)
