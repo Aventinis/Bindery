@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bindery.Pipeline.Tests.Capturing;
 
+[Collection(CapturingCollection.Name)]
 public sealed class CaptureServiceTests : IDisposable
 {
     private readonly Guid _bookId = Guid.CreateVersion7();

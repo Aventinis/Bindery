@@ -15,6 +15,37 @@ public interface ICaptureService
     Task<CaptureThumbnail> CaptureAsync(Guid bookId, CaptureMode mode, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Takes a photo and inserts it at <paramref name="position"/> (0 to the number of captures); later
+    /// captures move back by one. Used for pages that were forgotten while scanning.
+    /// </summary>
+    /// <exception cref="Storage.EntityNotFoundException">The book does not exist.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The position is outside the valid range.</exception>
+    Task<CaptureThumbnail> InsertCaptureAsync(
+        Guid bookId,
+        int position,
+        CaptureMode mode,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a new photo for an existing capture: the new capture takes its position and the old one is
+    /// deleted afterwards, so an interruption leaves both photos rather than none.
+    /// </summary>
+    /// <exception cref="Storage.EntityNotFoundException">The capture does not exist.</exception>
+    Task<CaptureThumbnail> ReplaceCaptureAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns all captures of a book in reading order with the preview images that already exist; use
+    /// <see cref="EnsureThumbnailAsync"/> to create missing ones.
+    /// </summary>
+    Task<IReadOnlyList<CaptureThumbnail>> GetCapturesAsync(Guid bookId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns the path of the capture's preview image, creating it if it is missing, or
+    /// <see langword="null"/> if it cannot be created.
+    /// </summary>
+    Task<string?> EnsureThumbnailAsync(ScanCapture capture, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the scan progress of a book with its <paramref name="recentCount"/> latest captures.
     /// Missing preview images are created again.
     /// </summary>
