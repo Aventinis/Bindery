@@ -4,8 +4,8 @@ on:
   # Every pushed branch is checked, so feature branches get feedback before a PR is opened.
   push:
     branches: ["**"]
-  # Pull requests only need their own run when they come from a fork; PRs from this repository
-  # already show the results of the push run for the same commit.
+  # Pull requests get their own run: it tests the merge result with the target branch and gives
+  # branch protection real results (a skipped job would count as passed).
   pull_request:
   workflow_dispatch:
 
@@ -24,7 +24,6 @@ env:
 jobs:
   test:
     name: Unit & architecture tests
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,7 +46,6 @@ jobs:
 
   android:
     name: Android build & code style
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

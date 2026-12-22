@@ -178,7 +178,7 @@ targets unless explicitly requested.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pushed branch (and on pull requests from forks):
+`.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
