@@ -44,6 +44,21 @@ jobs:
       - name: Test
         run: dotnet test eng/Bindery.Libraries.slnf
 
+  tools:
+    name: Tools (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Test benchmark scripts
+        working-directory: tools/ocr_benchmark
+        run: python -m unittest -v
+
   android:
     name: Android build & code style
     runs-on: ubuntu-latest

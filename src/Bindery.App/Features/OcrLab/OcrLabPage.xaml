@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--  Debug-only developer screen; its texts are deliberately not localized.  -->
+<ContentPage
+    x:Class="Bindery.App.Features.OcrLab.OcrLabPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:ocrlab="clr-namespace:Bindery.App.Features.OcrLab"
+    x:DataType="ocrlab:OcrLabViewModel"
+    Title="OCR lab">
+
+    <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+        <Picker
+            Title="Engine"
+            ItemsSource="{Binding EngineNames}"
+            SelectedItem="{Binding SelectedEngine}" />
+
+        <Entry
+            Grid.Row="1"
+            Placeholder="Languages, e.g. eng or deu+eng"
+            Text="{Binding Languages}" />
+
+        <HorizontalStackLayout Grid.Row="2" Spacing="12">
+            <Button Command="{Binding RunCommand}" Text="Run" />
+            <Button Command="{Binding CancelCommand}" Text="Cancel" />
+        </HorizontalStackLayout>
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Log}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Label Padding="0,4" FontSize="12" Text="{Binding .}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

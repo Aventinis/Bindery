@@ -1,12 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Bindery works fully offline: no INTERNET permission in release builds and no cloud backup of
-  book data. Debug builds get INTERNET added automatically by the .NET Android tooling.
+  Bindery works fully offline: no network permission and no cloud backup of book data.
+  ML Kit's dependencies (Firebase DataTransport) declare INTERNET and ACCESS_NETWORK_STATE plus an upload
+  scheduler for usage logs; they are removed here, INTERNET only in release builds by
+  ReleaseManifestOverlay.xml because the debugger needs it. See docs/decisions/0001-ocr-engine.md.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
   <application
     android:allowBackup="false"
     android:icon="@mipmap/appicon"
     android:roundIcon="@mipmap/appicon_round"
-    android:supportsRtl="true" />
+    android:supportsRtl="true">
+
+    <service
+      android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+      tools:node="remove" />
+    <receiver
+      android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+      tools:node="remove" />
+  </application>
 </manifest>

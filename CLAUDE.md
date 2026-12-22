@@ -73,13 +73,13 @@ instructions conflict with them, these rules win.
 | Language/framework | C# / .NET 10 (LTS), .NET MAUI 10, initially only `net10.0-android` (min. Android 10 / API 29) |
 | UI pattern         | MVVM with `CommunityToolkit.Mvvm`, DI via `MauiProgram`, Shell navigation |
 | Camera             | `CommunityToolkit.Maui.Camera`; native CameraX implementation under `Platforms/Android` if needed |
-| OCR                | On-device, behind `IOcrEngine` (candidates: Google ML Kit Text Recognition v2 *bundled*, Tesseract) – decided in the OCR spike issue |
+| OCR                | Google ML Kit Text Recognition v2 with the *bundled* Latin model, behind `IOcrEngine` – see [ADR 0001](docs/decisions/0001-ocr-engine.md) |
 | Image processing   | SkiaSharp (cropping, rotation, grayscale, gutter detection)           |
 | Persistence        | SQLite via `Microsoft.Data.Sqlite` (hand-written SQL, WAL, numbered migrations) for metadata, file system for images |
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
-| Tooling            | Python scripts under `tools/` (OCR benchmarks, test data) – not part of the app |
+| Tooling            | Python scripts under `tools/` (OCR benchmark, test data) – standard library only, not part of the app |
 
 > Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
 > structure, **update this file in the same branch**.
@@ -123,6 +123,7 @@ src/
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, Chapter + enums
     Storage/             repository interfaces, IBookFileStore, EntityNotFoundException
+    Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface
@@ -134,8 +135,10 @@ src/
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, later Scan, Reader, …)
+    Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples
     Services/            MAUI-specific implementations of Core interfaces  (planned)
-    Platforms/Android/   native parts (manifest, activity; later OCR binding, CameraX)
+    Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity; later CameraX)
+      Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
     Resources/Raw/       raw assets, later reader web assets (TypeScript build output)
@@ -143,7 +146,9 @@ tests/
   Directory.Build.props  shared test settings (xunit.v3, net10.0)
   Bindery.<Library>.Tests/   xUnit, one per library
   Bindery.Architecture.Tests/ dependency rules, test-project rule, 800-line limit, solution/filter sync
-tools/                   Python helper scripts (benchmarks, prototypes)  (planned)
+docs/decisions/          architecture decision records (NNNN-title.md)
+tools/
+  ocr_benchmark/         OCR benchmark: sample preparation, CER/WER evaluation (see its README)
 ```
 
 Further rules:
@@ -154,8 +159,11 @@ Further rules:
   view models are injected into the page constructor. Trigger view model work on page lifecycle events
   from the page's code-behind (`OnAppearing` → `LoadCommand.ExecuteAsync`); the toolkit's
   `EventToCommandBehavior` did not fire for `Appearing` on Android.
-- The Android manifest declares no `INTERNET` permission and `allowBackup="false"` (offline principle;
-  debug builds add `INTERNET` automatically for debugging).
+- The Android manifest sets `allowBackup="false"` and keeps the app offline: ML Kit's dependencies
+  (Firebase DataTransport) declare `INTERNET`, `ACCESS_NETWORK_STATE` and a log upload scheduler. The
+  manifest removes the scheduler and `ACCESS_NETWORK_STATE`; `ReleaseManifestOverlay.xml` removes `INTERNET`
+  in release builds only (debug builds need it for the debugger). `OfflineManifestRulesTests` guards this.
+  After adding an Android dependency, check the release APK: `aapt2 dump permissions <apk>`.
 - Per-book storage: `AppDataDirectory/books/{bookId}/` with `captures/` (original photos), `pages/`
   (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in `AppDataDirectory/bindery.db`.
   See [Storage rules](#storage-rules).
@@ -207,6 +215,9 @@ dotnet format --verify-no-changes                       # code style check
 
 The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
 
+OCR benchmark (photos and transcriptions stay local, never commit them): see
+[tools/ocr_benchmark/README.md](tools/ocr_benchmark/README.md); tests: `cd tools/ocr_benchmark && python3 -m unittest`.
+
 Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` if the phone's screen is
 locked or *Install via USB* is disabled in the developer options – unlock the phone and confirm the
 install prompt.
@@ -219,6 +230,7 @@ targets unless explicitly requested.
 `.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
+- **tools** – `python -m unittest` in `tools/ocr_benchmark`
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
   `dotnet format --verify-no-changes`
 
@@ -239,6 +251,8 @@ feature as done.
 - New logic gets unit tests – especially text post-processing and the EPUB generator.
 - No new NuGet packages with network/telemetry features. Justify new dependencies in the plan and check
   the license (project is MIT). Versions go into `Directory.Packages.props`.
+  Exception: ML Kit (ADR 0001) – its telemetry dependencies stay, but their permissions and upload
+  scheduler are stripped from the manifest (see Architecture).
 - Stay on .NET 10 (LTS) packages: e.g. CommunityToolkit.Maui ≥ 17 requires .NET 11 – do not upgrade
   across major .NET versions without an explicit decision.
 
