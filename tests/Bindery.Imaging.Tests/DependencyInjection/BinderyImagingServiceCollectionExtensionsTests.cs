@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bindery.Imaging.Tests.DependencyInjection;
@@ -23,6 +24,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider(options);
 
         Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void AddBinderyImaging_RegistersThumbnailRenderer()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IThumbnailRenderer>());
     }
 
     [Fact]
