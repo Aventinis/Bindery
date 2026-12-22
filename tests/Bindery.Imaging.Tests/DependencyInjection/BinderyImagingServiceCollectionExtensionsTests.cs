@@ -1,0 +1,35 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bindery.Imaging.Tests.DependencyInjection;
+
+public sealed class BinderyImagingServiceCollectionExtensionsTests
+{
+    [Fact]
+    public void AddBinderyImaging_ReturnsSameCollectionForChaining()
+    {
+        var services = new ServiceCollection();
+
+        var result = services.AddBinderyImaging();
+
+        Assert.Same(services, result);
+    }
+
+    [Fact]
+    public void AddBinderyImaging_ProducesValidServiceProvider()
+    {
+        var services = new ServiceCollection().AddBinderyImaging();
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+
+        using var provider = services.BuildServiceProvider(options);
+
+        Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void AddBinderyImaging_ThrowsForNullCollection()
+    {
+        IServiceCollection services = null!;
+
+        Assert.Throws<ArgumentNullException>(() => services.AddBinderyImaging());
+    }
+}

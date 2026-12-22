@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Library.LibraryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:library="clr-namespace:Bindery.App.Features.Library"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="library:LibraryViewModel"
+    Title="{x:Static strings:AppResources.LibraryTitle}">
+
+    <CollectionView ItemsSource="{Binding Books}">
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="library:BookListItem">
+                <Label Padding="16,12" Text="{Binding Title}" />
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+
+        <CollectionView.EmptyView>
+            <VerticalStackLayout
+                Padding="32"
+                Spacing="8"
+                VerticalOptions="Center">
+                <Label
+                    HorizontalTextAlignment="Center"
+                    Style="{StaticResource SubHeadline}"
+                    Text="{x:Static strings:AppResources.LibraryEmptyTitle}" />
+                <Label
+                    HorizontalTextAlignment="Center"
+                    Text="{x:Static strings:AppResources.LibraryEmptyHint}" />
+            </VerticalStackLayout>
+        </CollectionView.EmptyView>
+    </CollectionView>
+
+</ContentPage>

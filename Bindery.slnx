@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Bindery.App/Bindery.App.csproj" />
+    <Project Path="src/Bindery.Core/Bindery.Core.csproj" />
+    <Project Path="src/Bindery.Epub/Bindery.Epub.csproj" />
+    <Project Path="src/Bindery.Imaging/Bindery.Imaging.csproj" />
+    <Project Path="src/Bindery.Pipeline/Bindery.Pipeline.csproj" />
+    <Project Path="src/Bindery.Storage/Bindery.Storage.csproj" />
+    <Project Path="src/Bindery.Text/Bindery.Text.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bindery.Architecture.Tests/Bindery.Architecture.Tests.csproj" />
+    <Project Path="tests/Bindery.Core.Tests/Bindery.Core.Tests.csproj" />
+    <Project Path="tests/Bindery.Epub.Tests/Bindery.Epub.Tests.csproj" />
+    <Project Path="tests/Bindery.Imaging.Tests/Bindery.Imaging.Tests.csproj" />
+    <Project Path="tests/Bindery.Pipeline.Tests/Bindery.Pipeline.Tests.csproj" />
+    <Project Path="tests/Bindery.Storage.Tests/Bindery.Storage.Tests.csproj" />
+    <Project Path="tests/Bindery.Text.Tests/Bindery.Text.Tests.csproj" />
+  </Folder>
+</Solution>
