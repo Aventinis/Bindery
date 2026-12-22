@@ -119,6 +119,17 @@ git push -u origin <branch>
 
 - If the push fails (auth, remote conflict), show the error; do not force. **No** `--force` unless the
   user asks for it.
+- Every push triggers CI (`.github/workflows/ci.yml`). Wait for the run of the pushed commit and report
+  its result:
+
+  ```bash
+  gh run list --branch <branch> --limit 1 --json databaseId,headSha,status
+  gh run watch <run-id> --exit-status
+  ```
+
+  If CI fails, read the log (`gh run view <run-id> --log-failed`), fix the cause, commit and push again.
+  Do not hand over test instructions while CI is red – unless the failure is unrelated to the change, in
+  which case say so explicitly.
 - **Never merge** – not into the base branch, not via `gh pr merge`, no auto-merge. Merging is done by
   the user only (CLAUDE.md, rule 2). Open a pull request only when asked (target: the base branch,
   usually `dev`; title and description in English).
@@ -131,7 +142,7 @@ Finish with instructions (in the user's language) that let the user verify the f
 ## How to test <feature>
 
 **Branch:** feature/…   **Commits:** <short-hash> …
-**Checked automatically:** build ✅ · unit tests ✅ (x new) · Android build ✅ · device: not tested
+**Checked automatically:** build ✅ · unit tests ✅ (x new) · Android build ✅ · CI ✅ · device: not tested
 
 ### Setup
 git fetch && git switch feature/…

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  # Every pushed branch is checked, so feature branches get feedback before a PR is opened.
+  push:
+    branches: ["**"]
+  # Pull requests get their own run: it tests the merge result with the target branch and gives
+  # branch protection real results (a skipped job would count as passed).
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  test:
+    name: Unit & architecture tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Libraries and tests only: needs no Android toolchain and proves the libraries are MAUI-free.
+      # Includes the architecture tests (dependency rules, 800-line limit).
+      - name: Test
+        run: dotnet test eng/Bindery.Libraries.slnf
+
+  android:
+    name: Android build & code style
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install missing Android SDK packages
+        run: >-
+          dotnet build src/Bindery.App -t:InstallAndroidDependencies -f net10.0-android
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Build app (Debug)
+        run: dotnet build src/Bindery.App -c Debug -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME"
+
+      - name: Check code style
+        run: dotnet format Bindery.slnx --verify-no-changes

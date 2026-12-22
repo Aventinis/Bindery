@@ -97,6 +97,8 @@ The project skeleton exists; library contents marked *(planned)* arrive with the
 
 ```
 Bindery.slnx
+eng/Bindery.Libraries.slnf solution filter: everything except the app (CI tests, no Android toolchain)
+.github/workflows/ci.yml CI: tests + Android build + code style
 global.json              SDK pin (10.0.x) + Microsoft Testing Platform as test runner
 Directory.Build.props    shared settings (nullable as errors, code style in build)
 Directory.Packages.props central package versions – add new packages here, not in .csproj files
@@ -120,7 +122,7 @@ src/
 tests/
   Directory.Build.props  shared test settings (xunit.v3, net10.0)
   Bindery.<Library>.Tests/   xUnit, one per library
-  Bindery.Architecture.Tests/ dependency rules, test-project rule, 800-line limit
+  Bindery.Architecture.Tests/ dependency rules, test-project rule, 800-line limit, solution/filter sync
 tools/                   Python helper scripts (benchmarks, prototypes)  (planned)
 ```
 
@@ -156,6 +158,7 @@ export JAVA_HOME=$HOME/.local/share/java/microsoft-jdk   # e.g. in ~/.zshrc
 ```bash
 dotnet build                                            # whole solution (needs the Android toolchain)
 dotnet test                                             # all tests (no device needed)
+dotnet test eng/Bindery.Libraries.slnf                      # libraries + tests only, no Android toolchain needed
 dotnet test --project tests/Bindery.Architecture.Tests  # a single test project
 dotnet build src/Bindery.App -f net10.0-android         # Android build
 dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected device/emulator
@@ -172,6 +175,18 @@ install prompt.
 
 Development happens on Linux (Fedora). iOS/Mac Catalyst cannot be built here – do not add them as
 targets unless explicitly requested.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
+
+- **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
+- **android** – installs the `maui-android` workload, builds the app (Debug) and runs
+  `dotnet format --verify-no-changes`
+
+A new project must be added to `Bindery.slnx` and – unless it is the app – to `eng/Bindery.Libraries.slnf`;
+`SolutionRulesTests` fails otherwise. After pushing, check the run (`gh run watch`) before reporting a
+feature as done.
 
 ## Code style
 
