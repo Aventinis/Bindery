@@ -1,6 +1,7 @@
 using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Scanning;
+using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using Microsoft.Extensions.Logging;
 
@@ -12,6 +13,7 @@ internal sealed partial class CaptureService(
     ICaptureRepository captures,
     IBookFileStore files,
     IThumbnailRenderer thumbnails,
+    IPageSplitService splitter,
     ILogger<CaptureService> logger) : ICaptureService
 {
     /// <summary>Longer edge of preview images in pixels.</summary>
@@ -67,6 +69,16 @@ internal sealed partial class CaptureService(
         {
             return captures.InsertAsync(old.BookId, old.Position, mode, image, cancellationToken);
         }
+    }
+
+    public async Task SetModeAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default)
+    {
+        await captures.SetModeAsync(captureId, mode, cancellationToken);
+
+        var capture = await captures.GetAsync(captureId, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+
+        await SplitAsync(capture, cancellationToken);
     }
 
     public async Task<IReadOnlyList<CaptureThumbnail>> GetCapturesAsync(Guid bookId, CancellationToken cancellationToken = default)
@@ -164,12 +176,29 @@ internal sealed partial class CaptureService(
             await camera.CaptureToFileAsync(stagingPath, cancellationToken);
             var capture = await StoreAsync(stagingPath, store);
             var thumbnailPath = await EnsureThumbnailAsync(capture, cancellationToken);
+            await SplitAsync(capture, cancellationToken);
 
             return new CaptureThumbnail(capture, thumbnailPath);
         }
         finally
         {
             File.Delete(stagingPath);
+        }
+    }
+
+    /// <summary>
+    /// Splits a capture into its pages. A failure only delays the split, never loses the capture: captures
+    /// without pages are split again later.
+    /// </summary>
+    private async Task SplitAsync(ScanCapture capture, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await splitter.EnsurePagesAsync(capture, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogSplitFailed(exception, capture.Id);
         }
     }
 
@@ -222,6 +251,9 @@ internal sealed partial class CaptureService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Creating the preview of capture {CaptureId} failed.")]
     private partial void LogThumbnailFailed(Exception exception, Guid captureId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Splitting capture {CaptureId} into pages failed.")]
+    private partial void LogSplitFailed(Exception exception, Guid captureId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Removing the stale staging file {Path} failed.")]
     private partial void LogStagingCleanupFailed(Exception exception, string path);

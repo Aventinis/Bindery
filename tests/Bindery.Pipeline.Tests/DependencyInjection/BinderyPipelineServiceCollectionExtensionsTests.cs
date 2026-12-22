@@ -1,5 +1,6 @@
 using Bindery.Core.Imaging;
 using Bindery.Core.Scanning;
+using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider(options);
 
         Assert.NotNull(provider.GetService<ICaptureService>());
+        Assert.NotNull(provider.GetService<IPageSplitService>());
     }
 
     [Fact]
@@ -46,7 +48,10 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IScanCamera, FakeScanCamera>();
         services.AddSingleton<IBookFileStore>(files);
         services.AddSingleton<ICaptureRepository>(new InMemoryCaptureRepository(files));
+        services.AddSingleton<ICaptureSplitRepository, InMemoryCaptureSplitRepository>();
+        services.AddSingleton<IPageRepository, InMemoryPageRepository>();
         services.AddSingleton<IThumbnailRenderer, FakeThumbnailRenderer>();
+        services.AddSingleton<IGutterDetector, FakeGutterDetector>();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 
         return services;

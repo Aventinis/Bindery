@@ -17,13 +17,14 @@ public sealed class CaptureServiceEditingTests : IDisposable
     private readonly FakeScanCamera _camera = new();
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakeThumbnailRenderer _renderer = new();
+    private readonly FakePageSplitService _splitter = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly CaptureService _service;
 
     public CaptureServiceEditingTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new CaptureService(_camera, _captures, _files, _renderer, NullLogger<CaptureService>.Instance);
+        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, NullLogger<CaptureService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
