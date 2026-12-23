@@ -1,4 +1,4 @@
-namespace Bindery.Imaging.Splitting;
+namespace Bindery.Imaging.Analysis;
 
 /// <summary>
 /// Small helpers for one-dimensional profiles.

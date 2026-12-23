@@ -1,6 +1,8 @@
+using Bindery.Core.Preparation;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Pipeline.Capturing;
+using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Splitting;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -22,6 +24,7 @@ public static class BinderyPipelineServiceCollectionExtensions
 
         services.AddSingleton<IPageSplitService, PageSplitService>();
         services.AddSingleton<ICaptureService, CaptureService>();
+        services.AddSingleton<IPageImageService, PageImageService>();
 
         return services;
     }

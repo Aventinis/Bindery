@@ -1,4 +1,5 @@
 using Bindery.Core.Imaging;
+using Bindery.Core.Preparation;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
@@ -31,6 +32,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
 
         Assert.NotNull(provider.GetService<ICaptureService>());
         Assert.NotNull(provider.GetService<IPageSplitService>());
+        Assert.NotNull(provider.GetService<IPageImageService>());
     }
 
     [Fact]
@@ -52,6 +54,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IPageRepository, InMemoryPageRepository>();
         services.AddSingleton<IThumbnailRenderer, FakeThumbnailRenderer>();
         services.AddSingleton<IGutterDetector, FakeGutterDetector>();
+        services.AddSingleton<IPagePreparer, FakePagePreparer>();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
 
         return services;

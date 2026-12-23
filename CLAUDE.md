@@ -128,22 +128,27 @@ src/
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
-    Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize
+    Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
+                         IPagePreparer + PagePreparationRequest/Options, PreparedPage
+    Preparation/         IPageImageService (page id → prepared image, transient)
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
+    Analysis/            LuminanceImage, ProfileMath, InkMask (adaptive ink threshold) – shared measurements
     Decoding/            ImageDecoder: downscaled decode + EXIF orientation (shared by all steps)
     Thumbnails/          SkiaThumbnailRenderer
     Splitting/           SkiaGutterDetector: column profiles (brightness, text density) → fold position
-                         (planned: deskew, crop)
+    Preparation/         SkiaPagePreparer: PageRegionDecoder (half page, reduced JPEG decode) → PageAreaFinder
+                         (crop background) → SkewEstimator (projection profiles) → PageStraightener (rotate, gray)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
+    Preparation/         PageImageService: page → capture image + split line → IPagePreparer
                          (planned: persistent per-page processing queue, resumable)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
@@ -151,7 +156,8 @@ src/
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
                          Split: split line editor – drag/tap the line, detect again, step through double pages
-    Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples
+    Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
+                         optionally after page preparation (switches per step)
     Controls/            custom MAUI controls (CameraPreview)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
@@ -211,9 +217,13 @@ Further rules:
 - A capture's pages depend on its mode: changing the mode deletes its pages; the pipeline recreates them.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
-  are cut from the capture by the image processing steps (#8), never stored as an intermediate copy.
+  are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
   Double pages are photographed in landscape, so the fold runs from top to bottom of the upright photo.
   A manual line is never replaced by detection unless the user asks for it.
+- **Prepared page images are transient.** `IPageImageService` creates them (cut, crop, deskew, grayscale,
+  ≤ 2048 px for ML Kit) right before OCR and they are thrown away afterwards; the pipeline (#9) decides where
+  the temporary file lives. Preparation decodes the photo at a reduced JPEG scale and holds at most one
+  full-size bitmap. It never rotates by 90° (orientation, #30) and does not dewarp curved lines.
 - Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
 
 ## Commands

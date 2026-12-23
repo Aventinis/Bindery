@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using Bindery.Core.Imaging;
+using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 
 namespace Bindery.App.Features.OcrLab;
@@ -8,16 +10,25 @@ namespace Bindery.App.Features.OcrLab;
 /// Runs one OCR engine over every prepared sample and writes the recognized text and a results table.
 /// Layout below the app's external files directory: <c>ocr-lab/samples/{variant}/*.jpg</c> as input,
 /// <c>ocr-lab/runs/{engine}/{variant}/{sample}.txt</c> and <c>ocr-lab/runs/{engine}/results.tsv</c> as output.
+/// With page preparation each sample is first prepared like a single page (#8) and the run is stored under
+/// the engine's name plus the steps, e.g. <c>mlkit+crop+deskew</c>; <c>milliseconds</c> then covers
+/// preparation and recognition.
 /// </summary>
-internal sealed class OcrLabRunner
+internal sealed class OcrLabRunner(IPagePreparer preparer)
 {
     private const string ResultsHeader =
-        "engine\tvariant\tsample\twidth\theight\tmilliseconds\tvm_rss_kib\tvm_hwm_kib\tconfidence\tcharacters";
+        "engine\tvariant\tsample\twidth\theight\tmilliseconds\tvm_rss_kib\tvm_hwm_kib\tconfidence\tcharacters"
+        + "\tprepare_milliseconds\tskew_degrees";
 
     public static string LabDirectory =>
         Path.Combine(Android.App.Application.Context.GetExternalFilesDir(null)!.AbsolutePath, "ocr-lab");
 
-    public async Task RunAsync(IOcrEngine engine, OcrOptions options, IProgress<string> progress, CancellationToken cancellationToken)
+    public async Task RunAsync(
+        IOcrEngine engine,
+        OcrOptions options,
+        PagePreparationOptions? preparation,
+        IProgress<string> progress,
+        CancellationToken cancellationToken)
     {
         var samplesDirectory = Path.Combine(LabDirectory, "samples");
 
@@ -27,7 +38,9 @@ internal sealed class OcrLabRunner
             return;
         }
 
-        var runDirectory = Path.Combine(LabDirectory, "runs", engine.Name);
+        var runName = engine.Name + StepSuffix(preparation);
+        var run = new LabRun(engine, runName, options, preparation);
+        var runDirectory = Path.Combine(LabDirectory, "runs", runName);
         Directory.CreateDirectory(runDirectory);
 
         var resultsPath = Path.Combine(runDirectory, "results.tsv");
@@ -43,15 +56,14 @@ internal sealed class OcrLabRunner
 
         foreach (var variantDirectory in Directory.GetDirectories(samplesDirectory).Order(StringComparer.Ordinal))
         {
-            await RunVariantAsync(engine, options, variantDirectory, runDirectory, resultsPath, progress, cancellationToken);
+            await RunVariantAsync(run, variantDirectory, runDirectory, resultsPath, progress, cancellationToken);
         }
 
         progress.Report($"Done. Results: {resultsPath}");
     }
 
-    private static async Task RunVariantAsync(
-        IOcrEngine engine,
-        OcrOptions options,
+    private async Task RunVariantAsync(
+        LabRun run,
         string variantDirectory,
         string runDirectory,
         string resultsPath,
@@ -67,36 +79,64 @@ internal sealed class OcrLabRunner
             cancellationToken.ThrowIfCancellationRequested();
 
             var sample = Path.GetFileNameWithoutExtension(samplePath);
-            progress.Report($"{engine.Name} · {variant} · {sample} …");
+            progress.Report($"{run.Name} · {variant} · {sample} …");
 
             var stopwatch = Stopwatch.StartNew();
-            var result = await engine.RecognizeAsync(samplePath, options, cancellationToken);
+            var prepared = run.Preparation is { } preparation
+                ? await PrepareAsync(samplePath, preparation, cancellationToken)
+                : null;
+            var result = await run.Engine.RecognizeAsync(prepared?.Path ?? samplePath, run.Options, cancellationToken);
             stopwatch.Stop();
 
             var memory = ProcessMemory.Read();
             var text = result.Text;
+            var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page);
 
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, sample + ".txt"), text, cancellationToken);
             await File.AppendAllTextAsync(
                 resultsPath,
-                FormatRow(engine.Name, variant, sample, result, stopwatch.ElapsedMilliseconds, memory, text.Length),
+                FormatRow(run.Name, variant, sample, result, measurement),
                 cancellationToken);
 
-            progress.Report($"{engine.Name} · {variant} · {sample}: {stopwatch.ElapsedMilliseconds} ms, "
-                + $"peak {memory.PeakResidentKiB / 1024} MiB, {text.Length} chars");
+            progress.Report($"{run.Name} · {variant} · {sample}: {stopwatch.ElapsedMilliseconds} ms, "
+                + $"peak {memory.PeakResidentKiB / 1024} MiB, {text.Length} chars"
+                + (prepared is null ? string.Empty : $", skew {prepared.Page.SkewDegrees:0.00}°"));
         }
     }
 
-    private static string FormatRow(
-        string engine,
-        string variant,
-        string sample,
-        OcrResult result,
-        long milliseconds,
-        ProcessMemory memory,
-        int characters)
+    private static string StepSuffix(PagePreparationOptions? preparation)
+    {
+        if (preparation is null)
+        {
+            return string.Empty;
+        }
+
+        var suffix = (preparation.CropToPage ? "+crop" : string.Empty)
+            + (preparation.Deskew ? "+deskew" : string.Empty)
+            + (preparation.Grayscale ? "+gray" : string.Empty);
+
+        return suffix.Length == 0 ? "+resize" : suffix;
+    }
+
+    /// <summary>Prepares the sample as a single page into one reused file in the cache directory.</summary>
+    private async Task<PreparedSample> PrepareAsync(
+        string samplePath,
+        PagePreparationOptions preparation,
+        CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(FileSystem.CacheDirectory, "ocr-lab-prepared.jpg");
+        var request = new PagePreparationRequest(samplePath, PageSide.Single, null, preparation);
+
+        await using var output = File.Create(path);
+        var page = await preparer.PrepareAsync(request, output, cancellationToken);
+
+        return new PreparedSample(path, page);
+    }
+
+    private static string FormatRow(string engine, string variant, string sample, OcrResult result, Measurement measurement)
     {
         var confidence = result.AverageWordConfidence?.ToString("0.000", CultureInfo.InvariantCulture) ?? string.Empty;
+        var page = measurement.Prepared;
 
         return string.Join(
             '\t',
@@ -105,10 +145,18 @@ internal sealed class OcrLabRunner
             sample,
             result.ImageWidth.ToString(CultureInfo.InvariantCulture),
             result.ImageHeight.ToString(CultureInfo.InvariantCulture),
-            milliseconds.ToString(CultureInfo.InvariantCulture),
-            memory.ResidentKiB.ToString(CultureInfo.InvariantCulture),
-            memory.PeakResidentKiB.ToString(CultureInfo.InvariantCulture),
+            measurement.Milliseconds.ToString(CultureInfo.InvariantCulture),
+            measurement.Memory.ResidentKiB.ToString(CultureInfo.InvariantCulture),
+            measurement.Memory.PeakResidentKiB.ToString(CultureInfo.InvariantCulture),
             confidence,
-            characters.ToString(CultureInfo.InvariantCulture)) + "\n";
+            result.Text.Length.ToString(CultureInfo.InvariantCulture),
+            page?.Milliseconds.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            page?.SkewDegrees.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty) + "\n";
     }
+
+    private sealed record LabRun(IOcrEngine Engine, string Name, OcrOptions Options, PagePreparationOptions? Preparation);
+
+    private sealed record PreparedSample(string Path, PreparedPage Page);
+
+    private sealed record Measurement(long Milliseconds, ProcessMemory Memory, PreparedPage? Prepared);
 }

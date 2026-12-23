@@ -43,6 +43,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyImaging_RegistersPagePreparer()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IPagePreparer>());
+    }
+
+    [Fact]
     public void AddBinderyImaging_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

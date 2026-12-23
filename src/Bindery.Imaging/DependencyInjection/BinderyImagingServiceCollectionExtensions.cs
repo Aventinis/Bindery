@@ -1,4 +1,5 @@
 using Bindery.Core.Imaging;
+using Bindery.Imaging.Preparation;
 using Bindery.Imaging.Splitting;
 using Bindery.Imaging.Thumbnails;
 
@@ -20,6 +21,7 @@ public static class BinderyImagingServiceCollectionExtensions
 
         services.AddSingleton<IThumbnailRenderer, SkiaThumbnailRenderer>();
         services.AddSingleton<IGutterDetector, SkiaGutterDetector>();
+        services.AddSingleton<IPagePreparer, SkiaPagePreparer>();
 
         return services;
     }
