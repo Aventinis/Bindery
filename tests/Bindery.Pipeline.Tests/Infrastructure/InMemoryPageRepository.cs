@@ -62,7 +62,7 @@ internal sealed class InMemoryPageRepository : IPageRepository
 
     public Task<Page?> GetAsync(Guid pageId, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException();
+        return Task.FromResult(_pages.Find(page => page.Id == pageId));
     }
 
     public Task<IReadOnlyList<Page>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
