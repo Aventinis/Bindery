@@ -8,7 +8,7 @@
     x:DataType="ocrlab:OcrLabViewModel"
     Title="OCR lab">
 
-    <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
+    <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
         <Picker
             Title="Engine"
             ItemsSource="{Binding EngineNames}"
@@ -19,12 +19,51 @@
             Placeholder="Languages, e.g. eng or deu+eng"
             Text="{Binding Languages}" />
 
-        <HorizontalStackLayout Grid.Row="2" Spacing="12">
+        <Grid
+            Grid.Row="2"
+            ColumnDefinitions="Auto,*,Auto,*"
+            ColumnSpacing="8"
+            RowDefinitions="Auto,Auto">
+            <Switch IsToggled="{Binding PreparePages}" VerticalOptions="Center" />
+            <Label
+                Grid.Column="1"
+                Text="Prepare pages"
+                VerticalOptions="Center" />
+            <Switch
+                Grid.Column="2"
+                IsToggled="{Binding CropToPage}"
+                VerticalOptions="Center" />
+            <Label
+                Grid.Column="3"
+                Text="Crop"
+                VerticalOptions="Center" />
+            <Switch
+                Grid.Row="1"
+                IsToggled="{Binding Deskew}"
+                VerticalOptions="Center" />
+            <Label
+                Grid.Row="1"
+                Grid.Column="1"
+                Text="Deskew"
+                VerticalOptions="Center" />
+            <Switch
+                Grid.Row="1"
+                Grid.Column="2"
+                IsToggled="{Binding Grayscale}"
+                VerticalOptions="Center" />
+            <Label
+                Grid.Row="1"
+                Grid.Column="3"
+                Text="Grayscale"
+                VerticalOptions="Center" />
+        </Grid>
+
+        <HorizontalStackLayout Grid.Row="3" Spacing="12">
             <Button Command="{Binding RunCommand}" Text="Run" />
             <Button Command="{Binding CancelCommand}" Text="Cancel" />
         </HorizontalStackLayout>
 
-        <CollectionView Grid.Row="3" ItemsSource="{Binding Log}">
+        <CollectionView Grid.Row="4" ItemsSource="{Binding Log}">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
                     <Label Padding="0,4" FontSize="12" Text="{Binding .}" />

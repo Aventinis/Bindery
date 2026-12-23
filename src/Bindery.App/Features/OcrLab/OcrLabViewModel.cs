@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Bindery.Core.Imaging;
 using Bindery.Core.Ocr;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,10 +17,10 @@ public sealed partial class OcrLabViewModel : ObservableObject
     private readonly OcrLabRunner _runner;
     private readonly ILogger<OcrLabViewModel> _logger;
 
-    public OcrLabViewModel(IEnumerable<IOcrEngine> engines, ILogger<OcrLabViewModel> logger)
+    public OcrLabViewModel(IEnumerable<IOcrEngine> engines, IPagePreparer preparer, ILogger<OcrLabViewModel> logger)
     {
         _engines = engines.ToList();
-        _runner = new OcrLabRunner();
+        _runner = new OcrLabRunner(preparer);
         _logger = logger;
         EngineNames = _engines.Select(engine => engine.Name).ToList();
         SelectedEngine = EngineNames.FirstOrDefault();
@@ -36,6 +37,19 @@ public sealed partial class OcrLabViewModel : ObservableObject
     [ObservableProperty]
     public partial string Languages { get; set; } = "eng";
 
+    /// <summary>Whether each sample is prepared like a page (#8) before recognition.</summary>
+    [ObservableProperty]
+    public partial bool PreparePages { get; set; }
+
+    [ObservableProperty]
+    public partial bool CropToPage { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool Deskew { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool Grayscale { get; set; } = true;
+
     [RelayCommand]
     private async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -48,10 +62,13 @@ public sealed partial class OcrLabViewModel : ObservableObject
 
         var options = new OcrOptions(Languages.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         var progress = new Progress<string>(AddLogLine);
+        var preparation = PreparePages
+            ? PagePreparationOptions.ForRecognition with { CropToPage = CropToPage, Deskew = Deskew, Grayscale = Grayscale }
+            : null;
 
         try
         {
-            await _runner.RunAsync(engine, options, progress, cancellationToken);
+            await _runner.RunAsync(engine, options, preparation, progress, cancellationToken);
         }
         catch (OperationCanceledException)
         {

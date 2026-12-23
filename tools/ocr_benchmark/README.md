@@ -35,7 +35,7 @@ dashes and ellipses are normalized before comparing.
 ## Workflow
 
 ```bash
-python3 tools/ocr_benchmark/prepare_samples.py           # samples/ → prepared/{full,2048,2048-sideways}/
+python3 tools/ocr_benchmark/prepare_samples.py           # samples/ → prepared/{full,2048,…}/ (see below)
 dotnet build src/Bindery.App -f net10.0-android -t:Run   # debug build on the phone
 
 APP_FILES=/sdcard/Android/data/io.github.aventinis.bindery/files/ocr-lab
@@ -50,6 +50,29 @@ engine so that the peak memory (`VmHWM`) belongs to that engine alone. Then:
 adb pull $APP_FILES/runs/. tools/ocr_benchmark/runs/
 python3 tools/ocr_benchmark/evaluate.py --details
 ```
+
+### Variants
+
+| Variant         | Content                                                                              |
+|-----------------|--------------------------------------------------------------------------------------|
+| `full`          | upright and cropped, original resolution                                             |
+| `2048`          | like `full`, longest side at most 2048 px                                            |
+| `2048-sideways` | like `2048`, turned back to the photo's orientation (rotated samples only)           |
+| `2048-skew5`    | like `2048`, turned around the page centre first so the lines rise 5° to the right    |
+| `2048-skew-5`   | the same, falling 5° to the right                                                    |
+
+The skew variants add to whatever slant the photo already has.
+
+### Page preparation (#8)
+
+With **Prepare pages** switched on, the OCR lab prepares every sample like a single page (`IPagePreparer`:
+crop, deskew, grayscale – each with its own switch) before recognition. The run is stored under the engine's
+name plus the steps, e.g. `runs/mlkit+crop+deskew+gray/`; `milliseconds` then covers preparation and
+recognition, `prepare_milliseconds` and `skew_degrees` describe the preparation. Compare such a run with the
+plain engine run on the skew variants.
+
+Debug builds run managed code in the interpreter (for Hot Reload), which makes preparation about twice as
+slow; build with `-p:UseInterpreter=false` for representative timings.
 
 ## Metrics
 
