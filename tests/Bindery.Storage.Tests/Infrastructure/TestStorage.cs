@@ -37,6 +37,8 @@ internal sealed class TestStorage : IDisposable
 
     public IPageTextRepository Texts => Get<IPageTextRepository>();
 
+    public IPageProcessingRepository Processing => Get<IPageProcessingRepository>();
+
     public IChapterRepository Chapters => Get<IChapterRepository>();
 
     public IBookFileStore Files => Get<IBookFileStore>();

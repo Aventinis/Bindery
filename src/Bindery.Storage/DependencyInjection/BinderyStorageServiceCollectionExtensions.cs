@@ -38,6 +38,7 @@ public static class BinderyStorageServiceCollectionExtensions
         services.AddSingleton<ICaptureSplitRepository, CaptureSplitRepository>();
         services.AddSingleton<IPageRepository, PageRepository>();
         services.AddSingleton<IPageTextRepository, PageTextRepository>();
+        services.AddSingleton<IPageProcessingRepository, PageProcessingRepository>();
         services.AddSingleton<IChapterRepository, ChapterRepository>();
         services.AddSingleton<IStorageMaintenance, StorageMaintenance>();
 
