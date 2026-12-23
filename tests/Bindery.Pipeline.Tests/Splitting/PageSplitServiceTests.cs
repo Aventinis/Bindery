@@ -1,6 +1,7 @@
 using Bindery.Core.Models;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
+using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Tests.Infrastructure;
 
@@ -13,13 +14,14 @@ public sealed class PageSplitServiceTests : IDisposable
     private readonly InMemoryCaptureSplitRepository _splits = new();
     private readonly InMemoryPageRepository _pages = new();
     private readonly FakeGutterDetector _detector = new();
+    private readonly ProcessingSignal _signal = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly PageSplitService _service;
 
     public PageSplitServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new PageSplitService(_captures, _splits, _pages, _files, _detector);
+        _service = new PageSplitService(_captures, _splits, _pages, _files, _detector, _signal);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -27,6 +29,28 @@ public sealed class PageSplitServiceTests : IDisposable
     public void Dispose()
     {
         _files.Dispose();
+    }
+
+    [Fact]
+    public async Task SetManualSplitAsync_WakesTheProcessingWorker()
+    {
+        var capture = await AddCaptureAsync(CaptureMode.DoublePage);
+
+        await _service.SetManualSplitAsync(capture.Id, 0.4, Token);
+
+        Assert.True(_signal.WaitAsync(Token).IsCompleted, "The worker was not woken.");
+    }
+
+    [Fact]
+    public async Task EnsurePagesAsync_DetectsOnceWhenCalledConcurrently()
+    {
+        var capture = await AddCaptureAsync(CaptureMode.DoublePage);
+        _detector.Delay = TimeSpan.FromMilliseconds(50);
+
+        await Task.WhenAll(_service.EnsurePagesAsync(capture, Token), _service.EnsurePagesAsync(capture, Token));
+
+        Assert.Single(_detector.AnalysedImages);
+        Assert.Equal(1, _pages.SetPagesCalls);
     }
 
     [Fact]

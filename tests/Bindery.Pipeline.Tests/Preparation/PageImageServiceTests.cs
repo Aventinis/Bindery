@@ -3,6 +3,7 @@ using Bindery.Core.Models;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Preparation;
+using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Tests.Infrastructure;
 
@@ -22,7 +23,7 @@ public sealed class PageImageServiceTests : IDisposable
     public PageImageServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        var splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector);
+        var splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, new ProcessingSignal());
         _service = new PageImageService(_pages, _captures, splitter, _files, _preparer);
     }
 

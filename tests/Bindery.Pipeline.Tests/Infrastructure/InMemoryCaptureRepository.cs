@@ -4,14 +4,25 @@ using Bindery.Core.Storage;
 namespace Bindery.Pipeline.Tests.Infrastructure;
 
 /// <summary>
-/// Keeps captures in a list and their images in a file store, like the SQLite repository does.
+/// Keeps captures in a list and their images in a file store, like the SQLite repository does. Reading
+/// <see cref="Captures"/> is safe while another thread changes the list.
 /// </summary>
 internal sealed class InMemoryCaptureRepository(IBookFileStore files) : ICaptureRepository
 {
     private readonly List<ScanCapture> _captures = [];
+    private readonly Lock _lock = new();
 
     /// <summary>All captures of all books, ordered by position.</summary>
-    public IReadOnlyList<ScanCapture> Captures => [.. _captures.OrderBy(capture => capture.Position)];
+    public IReadOnlyList<ScanCapture> Captures
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _captures.OrderBy(capture => capture.Position)];
+            }
+        }
+    }
 
     public Task<ScanCapture> AppendAsync(Guid bookId, CaptureMode mode, Stream image, CancellationToken cancellationToken = default)
     {
@@ -26,15 +37,18 @@ internal sealed class InMemoryCaptureRepository(IBookFileStore files) : ICapture
 
         var capture = new ScanCapture(Guid.CreateVersion7(), bookId, position, mode, DateTimeOffset.UnixEpoch);
         await files.WriteFileAsync(bookId, BookFileKind.Capture, capture.Id, ".jpg", image, cancellationToken);
-        Shift(bookId, fromPosition: position, by: 1);
-        _captures.Add(capture);
+        lock (_lock)
+        {
+            Shift(bookId, fromPosition: position, by: 1);
+            _captures.Add(capture);
+        }
 
         return capture;
     }
 
     public Task<ScanCapture?> GetAsync(Guid captureId, CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_captures.SingleOrDefault(capture => capture.Id == captureId));
+        return Task.FromResult(Captures.SingleOrDefault(capture => capture.Id == captureId));
     }
 
     public Task<IReadOnlyList<ScanCapture>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
@@ -66,15 +80,19 @@ internal sealed class InMemoryCaptureRepository(IBookFileStore files) : ICapture
 
     public Task<bool> DeleteAsync(Guid captureId, CancellationToken cancellationToken = default)
     {
-        var capture = _captures.SingleOrDefault(candidate => candidate.Id == captureId);
+        var capture = Captures.SingleOrDefault(candidate => candidate.Id == captureId);
 
         if (capture is null)
         {
             return Task.FromResult(false);
         }
 
-        _captures.Remove(capture);
-        Shift(capture.BookId, fromPosition: capture.Position + 1, by: -1);
+        lock (_lock)
+        {
+            _captures.Remove(capture);
+            Shift(capture.BookId, fromPosition: capture.Position + 1, by: -1);
+        }
+
         files.DeleteFiles(capture.BookId, BookFileKind.Capture, capture.Id);
         files.DeleteFiles(capture.BookId, BookFileKind.Thumbnail, capture.Id);
 

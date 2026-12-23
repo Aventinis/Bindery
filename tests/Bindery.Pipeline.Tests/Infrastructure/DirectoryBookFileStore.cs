@@ -9,6 +9,9 @@ internal sealed class DirectoryBookFileStore : IBookFileStore, IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bindery-pipeline-tests", Guid.NewGuid().ToString("N"));
 
+    /// <summary>The temporary directory; tests may put their own files below it.</summary>
+    public string Root => _root;
+
     public string GetBookDirectory(Guid bookId)
     {
         return Path.Combine(_root, bookId.ToString("D"));

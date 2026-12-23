@@ -1,6 +1,7 @@
 using Bindery.Core.Models;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Capturing;
+using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -17,13 +18,14 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakeThumbnailRenderer _renderer = new();
     private readonly FakePageSplitService _splitter = new();
+    private readonly ProcessingSignal _signal = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly CaptureService _service;
 
     public CaptureServiceSplittingTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, NullLogger<CaptureService>.Instance);
+        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _signal, NullLogger<CaptureService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -31,6 +33,24 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     public void Dispose()
     {
         _files.Dispose();
+    }
+
+    [Fact]
+    public async Task CaptureAsync_WakesTheProcessingWorker()
+    {
+        await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+
+        Assert.True(_signal.WaitAsync(Token).IsCompleted, "The worker was not woken.");
+    }
+
+    [Fact]
+    public async Task CaptureAsync_WakesTheWorkerEvenIfSplittingFails()
+    {
+        _splitter.Failure = new InvalidDataException("unreadable");
+
+        await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+
+        Assert.True(_signal.WaitAsync(Token).IsCompleted, "The worker was not woken.");
     }
 
     [Fact]

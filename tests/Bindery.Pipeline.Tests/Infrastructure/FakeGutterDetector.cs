@@ -12,12 +12,23 @@ internal sealed class FakeGutterDetector : IGutterDetector
     /// <summary>If set, detection throws it.</summary>
     public Exception? Failure { get; set; }
 
+    /// <summary>How long detection takes; zero by default.</summary>
+    public TimeSpan Delay { get; set; }
+
     public List<string> AnalysedImages { get; } = [];
 
-    public Task<GutterDetection> DetectAsync(string imagePath, CancellationToken cancellationToken = default)
+    public async Task<GutterDetection> DetectAsync(string imagePath, CancellationToken cancellationToken = default)
     {
-        AnalysedImages.Add(imagePath);
+        lock (AnalysedImages)
+        {
+            AnalysedImages.Add(imagePath);
+        }
 
-        return Failure is null ? Task.FromResult(Result) : Task.FromException<GutterDetection>(Failure);
+        if (Delay > TimeSpan.Zero)
+        {
+            await Task.Delay(Delay, cancellationToken);
+        }
+
+        return Failure is null ? Result : throw Failure;
     }
 }
