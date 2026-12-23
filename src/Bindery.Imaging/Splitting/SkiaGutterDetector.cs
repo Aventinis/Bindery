@@ -1,4 +1,5 @@
 using Bindery.Core.Imaging;
+using Bindery.Imaging.Analysis;
 using Bindery.Imaging.Decoding;
 
 namespace Bindery.Imaging.Splitting;

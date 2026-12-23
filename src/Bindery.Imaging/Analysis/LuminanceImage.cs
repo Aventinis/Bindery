@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Bindery.Imaging.Splitting;
+namespace Bindery.Imaging.Analysis;
 
 /// <summary>
 /// The brightness (0–255) of every pixel of a small image, row by row.
