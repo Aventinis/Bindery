@@ -45,7 +45,10 @@ internal static class ImageDecoder
         return new SKSizeI(width, height);
     }
 
-    private static SKCodec OpenCodec(string path)
+    /// <summary>Opens the image for decoding. The caller disposes the codec.</summary>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="InvalidDataException">The file is not a readable image.</exception>
+    internal static SKCodec OpenCodec(string path)
     {
         if (!File.Exists(path))
         {
@@ -73,7 +76,8 @@ internal static class ImageDecoder
         return bitmap;
     }
 
-    private static SKBitmap Resize(SKBitmap source, SKSizeI target)
+    /// <summary>Scales the bitmap to exactly <paramref name="target"/>. The caller disposes the result.</summary>
+    internal static SKBitmap Resize(SKBitmap source, SKSizeI target)
     {
         var info = new SKImageInfo(target.Width, target.Height, source.ColorType, source.AlphaType);
         var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
@@ -82,7 +86,8 @@ internal static class ImageDecoder
             ?? throw new InvalidOperationException("Scaling the image failed.");
     }
 
-    private static SKBitmap ApplyOrientation(SKBitmap source, SKEncodedOrigin origin)
+    /// <summary>Turns stored pixels upright for the EXIF origin. The caller disposes the result.</summary>
+    internal static SKBitmap ApplyOrientation(SKBitmap source, SKEncodedOrigin origin)
     {
         var transform = OrientationTransform.For(origin, source.Width, source.Height);
         var upright = new SKBitmap(new SKImageInfo(transform.Width, transform.Height, source.ColorType, source.AlphaType));

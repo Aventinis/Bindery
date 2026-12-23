@@ -31,6 +31,35 @@ internal sealed class LuminanceImage
 
     public float this[int x, int y] => _values[(y * Width) + x];
 
+    /// <summary>The brightness that <paramref name="share"/> of all pixels do not exceed (0 to 1).</summary>
+    public float Percentile(double share)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(share);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(share, 1);
+
+        var histogram = new int[256];
+
+        foreach (var value in _values)
+        {
+            histogram[Math.Clamp((int)value, 0, histogram.Length - 1)]++;
+        }
+
+        var wanted = (long)Math.Ceiling(share * _values.Length);
+        var seen = 0L;
+
+        for (var level = 0; level < histogram.Length; level++)
+        {
+            seen += histogram[level];
+
+            if (seen >= wanted)
+            {
+                return level;
+            }
+        }
+
+        return histogram.Length - 1;
+    }
+
     /// <summary>Converts a bitmap with the Rec. 601 luma weights.</summary>
     public static LuminanceImage FromBitmap(SKBitmap bitmap)
     {
