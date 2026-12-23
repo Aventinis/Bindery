@@ -30,13 +30,14 @@ public static class MauiProgram
             .AddBinderyImaging()
             .AddBinderyText()
             .AddBinderyEpub()
-            .AddBinderyPipeline()
+            .AddBinderyPipeline(Path.Combine(FileSystem.CacheDirectory, "processing"))
             .AddAndroidOcr()
             .AddLibraryFeature()
             .AddScanFeature()
             .AddPagesFeature()
             .AddSplitFeature()
             .AddSingleton<StartupMaintenance>()
+            .AddSingleton<BackgroundProcessing>()
             .AddTransient<AppShell>();
 
 #if DEBUG

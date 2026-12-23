@@ -174,4 +174,28 @@
   <data name="SplitFailed" xml:space="preserve">
     <value>The split line could not be loaded or saved.</value>
   </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Recognizing text: {0} %</value>
+  </data>
+  <data name="ProcessingRunningWithFailed" xml:space="preserve">
+    <value>Recognizing text: {0} % · {1} pages failed</value>
+  </data>
+  <data name="ProcessingDone" xml:space="preserve">
+    <value>Text recognized</value>
+  </data>
+  <data name="ProcessingFailed" xml:space="preserve">
+    <value>Text recognized · {0} pages failed</value>
+  </data>
+  <data name="PagesProcessingFormat" xml:space="preserve">
+    <value>Text recognized on {0} of {1} pages</value>
+  </data>
+  <data name="PagesProcessingFailedFormat" xml:space="preserve">
+    <value>Text recognized on {0} of {1} pages · {2} failed</value>
+  </data>
+  <data name="PagesRetryFailed" xml:space="preserve">
+    <value>Retry failed pages</value>
+  </data>
+  <data name="PagesPageFailed" xml:space="preserve">
+    <value>Text failed</value>
+  </data>
 </root>

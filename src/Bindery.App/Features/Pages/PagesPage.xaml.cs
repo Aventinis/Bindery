@@ -19,6 +19,7 @@ public partial class PagesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _viewModel.StartWatching();
 
         // Reloads after returning from inserting or retaking; the view model handles its own errors.
         await _viewModel.LoadCommand.ExecuteAsync(null);
@@ -26,6 +27,7 @@ public partial class PagesPage : ContentPage
 
     protected override void OnDisappearing()
     {
+        _viewModel.StopWatching();
         _viewModel.LoadCommand.Cancel();
         base.OnDisappearing();
     }
