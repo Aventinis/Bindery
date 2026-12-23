@@ -218,7 +218,9 @@ Further rules:
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
-  Double pages are photographed in landscape, so the fold runs from top to bottom of the upright photo.
+  The fold runs from top to bottom of the upright photo: double pages are photographed in landscape or – as
+  real users do while the landscape scan screen is unusable (#38) – in portrait with the book upright.
+  A book lying sideways in the photo needs a rotation (#30).
   A manual line is never replaced by detection unless the user asks for it.
 - **Prepared page images are transient.** `IPageImageService` creates them (cut, crop, deskew, grayscale,
   ≤ 2048 px for ML Kit) right before OCR and they are thrown away afterwards; the pipeline (#9) decides where
@@ -256,6 +258,12 @@ The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
 
 OCR benchmark (photos and transcriptions stay local, never commit them): see
 [tools/ocr_benchmark/README.md](tools/ocr_benchmark/README.md); tests: `cd tools/ocr_benchmark && python3 -m unittest`.
+
+Live tests: captures of real handheld scans (patterned background, portrait double pages, covers,
+illustrations) are kept locally under `tools/ocr_benchmark/samples/live/<date>-<name>/` with a
+`captures.tsv` (split line, confidence, observations; no book text). Changes to splitting, page preparation
+or OCR are re-checked against them, not only against the benchmark – the benchmark photos are flatter and
+cleaner than real use. Findings go into issues as metrics only, never as book text.
 
 Scan stress test (memory over many captures): open a book's scan screen on the device, then
 `cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
