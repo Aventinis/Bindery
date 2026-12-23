@@ -1,7 +1,7 @@
-using Bindery.Imaging.Thumbnails;
+using Bindery.Imaging.Decoding;
 using SkiaSharp;
 
-namespace Bindery.Imaging.Tests.Thumbnails;
+namespace Bindery.Imaging.Tests.Decoding;
 
 public sealed class OrientationTransformTests
 {

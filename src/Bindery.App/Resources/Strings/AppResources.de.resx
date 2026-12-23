@@ -132,4 +132,43 @@
   <data name="PagesChangeFailed" xml:space="preserve">
     <value>Die Änderung konnte nicht gespeichert werden.</value>
   </data>
+  <data name="PagesAdjustSplit" xml:space="preserve">
+    <value>Trennlinie anpassen</value>
+  </data>
+  <data name="PagesSplitUncertain" xml:space="preserve">
+    <value>Linie prüfen</value>
+  </data>
+  <data name="SplitTitle" xml:space="preserve">
+    <value>Trennlinie</value>
+  </data>
+  <data name="SplitPositionFormat" xml:space="preserve">
+    <value>Foto {0} · Doppelseite {1} von {2}</value>
+  </data>
+  <data name="SplitHint" xml:space="preserve">
+    <value>Ziehe die Linie auf den Falz zwischen den Seiten oder tippe an die richtige Stelle.</value>
+  </data>
+  <data name="SplitSourceDetected" xml:space="preserve">
+    <value>Automatisch erkannt</value>
+  </data>
+  <data name="SplitSourceUncertain" xml:space="preserve">
+    <value>Automatisch erkannt – bitte prüfen</value>
+  </data>
+  <data name="SplitSourceManual" xml:space="preserve">
+    <value>Von dir gesetzt</value>
+  </data>
+  <data name="SplitSave" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="SplitRedetect" xml:space="preserve">
+    <value>Neu erkennen</value>
+  </data>
+  <data name="SplitPrevious" xml:space="preserve">
+    <value>Vorherige Doppelseite</value>
+  </data>
+  <data name="SplitNext" xml:space="preserve">
+    <value>Nächste Doppelseite</value>
+  </data>
+  <data name="SplitFailed" xml:space="preserve">
+    <value>Die Trennlinie konnte nicht geladen oder gespeichert werden.</value>
+  </data>
 </root>

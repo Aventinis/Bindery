@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Split.SplitPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:split="clr-namespace:Bindery.App.Features.Split"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="split:SplitViewModel"
+    Title="{x:Static strings:AppResources.SplitTitle}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Which photo is shown and where its line comes from -->
+        <VerticalStackLayout Padding="16,12,16,8" Spacing="2">
+            <Label
+                AutomationId="SplitPosition"
+                Style="{StaticResource SubHeadline}"
+                HorizontalOptions="Start"
+                Text="{Binding PositionText}" />
+            <Label FontSize="13" Text="{Binding SourceText}">
+                <Label.Triggers>
+                    <DataTrigger
+                        Binding="{Binding IsUncertain}"
+                        TargetType="Label"
+                        Value="True">
+                        <Setter Property="TextColor" Value="#E67E22" />
+                        <Setter Property="FontAttributes" Value="Bold" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <Label
+                FontSize="13"
+                Text="{x:Static strings:AppResources.SplitHint}"
+                TextColor="{StaticResource Gray500}" />
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+        </VerticalStackLayout>
+
+        <!-- The photo with the draggable line on top -->
+        <Grid Grid.Row="1" BackgroundColor="Black">
+            <Image Aspect="AspectFit" Source="{Binding PreviewPath}" />
+
+            <AbsoluteLayout x:Name="Overlay" SizeChanged="OnOverlaySizeChanged">
+                <AbsoluteLayout.GestureRecognizers>
+                    <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                    <TapGestureRecognizer Tapped="OnOverlayTapped" />
+                </AbsoluteLayout.GestureRecognizers>
+
+                <BoxView
+                    x:Name="Line"
+                    InputTransparent="True"
+                    IsVisible="False"
+                    Color="#E67E22" />
+                <Ellipse
+                    x:Name="Handle"
+                    Fill="#E67E22"
+                    InputTransparent="True"
+                    IsVisible="False"
+                    Stroke="White"
+                    StrokeThickness="2" />
+            </AbsoluteLayout>
+
+            <ActivityIndicator
+                HorizontalOptions="Center"
+                IsRunning="{Binding IsBusy}"
+                VerticalOptions="Center"
+                Color="White" />
+        </Grid>
+
+        <!-- Stepping through double pages, detection and saving -->
+        <Grid
+            Grid.Row="2"
+            Padding="8"
+            ColumnDefinitions="Auto,*,*,Auto"
+            ColumnSpacing="8">
+            <Button
+                Command="{Binding PreviousCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.SplitPrevious}"
+                Text="◀" />
+            <Button
+                Grid.Column="1"
+                Command="{Binding RedetectCommand}"
+                Text="{x:Static strings:AppResources.SplitRedetect}" />
+            <Button
+                Grid.Column="2"
+                Command="{Binding SaveCommand}"
+                Text="{x:Static strings:AppResources.SplitSave}" />
+            <Button
+                Grid.Column="3"
+                Command="{Binding NextCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.SplitNext}"
+                Text="▶" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

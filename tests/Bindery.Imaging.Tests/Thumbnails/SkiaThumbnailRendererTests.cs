@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Imaging.Tests.Infrastructure;
 using Bindery.Imaging.Thumbnails;
 
@@ -82,6 +83,17 @@ public sealed class SkiaThumbnailRendererTests : IDisposable
         Assert.Equal(200, thumbnail.Width);
         Assert.True(TestImages.IsBlue(thumbnail.GetPixel(20, 50)));
         Assert.True(TestImages.IsRed(thumbnail.GetPixel(180, 50)));
+    }
+
+    [Fact]
+    public async Task RenderAsync_ReturnsTheSizeOfTheUprightThumbnail()
+    {
+        var source = TestImages.WriteJpeg(_directory.Path, 1600, 1200, exifOrientation: 6);
+        using var output = new MemoryStream();
+
+        var size = await _renderer.RenderAsync(source, output, 400, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new PixelSize(300, 400), size);
     }
 
     [Fact]

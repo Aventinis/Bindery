@@ -125,27 +125,32 @@ src/
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, Chapter + enums
     Storage/             repository interfaces, IBookFileStore, IStorageMaintenance, EntityNotFoundException
+    Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
-    Imaging/             IThumbnailRenderer
+    Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
-    Thumbnails/          SkiaThumbnailRenderer: downscaled decode + EXIF orientation
-                         (planned: gutter detection, split, deskew, crop)
+    Decoding/            ImageDecoder: downscaled decode + EXIF orientation (shared by all steps)
+    Thumbnails/          SkiaThumbnailRenderer
+    Splitting/           SkiaGutterDetector: column profiles (brightness, text density) → fold position
+                         (planned: deskew, crop)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
-    Capturing/           CaptureService: camera → capture row + image → thumbnail; append, insert, replace
+    Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
+    Splitting/           PageSplitService: page rows per capture, detected or manual split line
                          (planned: persistent per-page processing queue, resumable)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
+                         Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples
     Controls/            custom MAUI controls (CameraPreview)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
@@ -204,6 +209,11 @@ Further rules:
   files, `*.tmp` files and directories of deleted books – only files written before the app started, so
   it never races with a capture in progress. Never rely on it for normal deletes.
 - A capture's pages depend on its mode: changing the mode deletes its pages; the pipeline recreates them.
+- **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
+  (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
+  are cut from the capture by the image processing steps (#8), never stored as an intermediate copy.
+  Double pages are photographed in landscape, so the fold runs from top to bottom of the upright photo.
+  A manual line is never replaced by detection unless the user asks for it.
 - Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
 
 ## Commands

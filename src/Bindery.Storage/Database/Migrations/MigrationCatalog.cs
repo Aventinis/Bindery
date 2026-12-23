@@ -8,5 +8,6 @@ internal static class MigrationCatalog
     public static IReadOnlyList<Migration> All { get; } =
     [
         Migration001InitialSchema.Instance,
+        Migration002CaptureSplits.Instance,
     ];
 }

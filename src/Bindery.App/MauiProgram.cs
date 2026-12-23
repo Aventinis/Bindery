@@ -3,6 +3,7 @@ using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
 using Bindery.App.Features.Pages;
 using Bindery.App.Features.Scan;
+using Bindery.App.Features.Split;
 using Bindery.App.Logging;
 using Bindery.App.Ocr;
 using Bindery.App.Services;
@@ -34,6 +35,7 @@ public static class MauiProgram
             .AddLibraryFeature()
             .AddScanFeature()
             .AddPagesFeature()
+            .AddSplitFeature()
             .AddSingleton<StartupMaintenance>()
             .AddTransient<AppShell>();
 

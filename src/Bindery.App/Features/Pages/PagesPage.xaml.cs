@@ -1,4 +1,5 @@
 using Bindery.App.Features.Scan;
+using Bindery.App.Features.Split;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Models;
 
@@ -51,17 +52,22 @@ public partial class PagesPage : ContentPage
             ? AppResources.PagesMakeSingle
             : AppResources.PagesMakeDouble;
         var title = string.Format(AppResources.Culture, AppResources.PagesPhotoTitle, item.Number);
+        var actions = new List<string>();
 
-        var action = await DisplayActionSheetAsync(
-            title,
-            AppResources.DialogCancel,
-            AppResources.PagesDelete,
-            AppResources.ScanRetake,
-            AppResources.PagesInsertBefore,
-            AppResources.PagesInsertAfter,
-            toggleMode);
+        if (item.IsDoublePage)
+        {
+            actions.Add(AppResources.PagesAdjustSplit);
+        }
 
-        if (action == AppResources.ScanRetake)
+        actions.AddRange([AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
+
+        var action = await DisplayActionSheetAsync(title, AppResources.DialogCancel, AppResources.PagesDelete, [.. actions]);
+
+        if (action == AppResources.PagesAdjustSplit)
+        {
+            await Shell.Current.GoToAsync(SplitFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId, item.Capture.Id));
+        }
+        else if (action == AppResources.ScanRetake)
         {
             await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetReplaceRoute(_viewModel.BookId, item.Capture.Id));
         }

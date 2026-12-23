@@ -1,4 +1,5 @@
 using Bindery.Core.Imaging;
+using Bindery.Imaging.Splitting;
 using Bindery.Imaging.Thumbnails;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public static class BinderyImagingServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IThumbnailRenderer, SkiaThumbnailRenderer>();
+        services.AddSingleton<IGutterDetector, SkiaGutterDetector>();
 
         return services;
     }

@@ -56,7 +56,12 @@ internal sealed class InMemoryCaptureRepository(IBookFileStore files) : ICapture
 
     public Task SetModeAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException();
+        var capture = _captures.SingleOrDefault(candidate => candidate.Id == captureId)
+            ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+
+        _captures[_captures.IndexOf(capture)] = capture with { Mode = mode };
+
+        return Task.CompletedTask;
     }
 
     public Task<bool> DeleteAsync(Guid captureId, CancellationToken cancellationToken = default)

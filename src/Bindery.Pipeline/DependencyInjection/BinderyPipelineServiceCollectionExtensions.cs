@@ -1,5 +1,7 @@
 using Bindery.Core.Scanning;
+using Bindery.Core.Splitting;
 using Bindery.Pipeline.Capturing;
+using Bindery.Pipeline.Splitting;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +20,7 @@ public static class BinderyPipelineServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddSingleton<IPageSplitService, PageSplitService>();
         services.AddSingleton<ICaptureService, CaptureService>();
 
         return services;

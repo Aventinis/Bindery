@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Models;
 using Bindery.Core.Scanning;
+using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,6 +16,7 @@ namespace Bindery.App.Features.Pages;
 /// </summary>
 public sealed partial class PagesViewModel(
     ICaptureService captureService,
+    IPageSplitService splitService,
     ICaptureRepository captureRepository,
     IBookRepository bookRepository,
     ILogger<PagesViewModel> logger) : ObservableObject, IQueryAttributable
@@ -46,7 +48,10 @@ public sealed partial class PagesViewModel(
         }
     }
 
-    /// <summary>Loads the captures, then creates missing previews one by one.</summary>
+    /// <summary>
+    /// Loads the captures, then creates missing previews one by one and splits captures that have no pages
+    /// yet (e.g. because the app was closed right after taking them).
+    /// </summary>
     [RelayCommand]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
@@ -58,6 +63,7 @@ public sealed partial class PagesViewModel(
             var captures = await captureService.GetCapturesAsync(BookId, cancellationToken);
             ShowCaptures(captures);
             await CreateMissingThumbnailsAsync(cancellationToken);
+            await SplitCapturesAsync(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -79,7 +85,7 @@ public sealed partial class PagesViewModel(
 
         var mode = item.Capture.Mode == CaptureMode.DoublePage ? CaptureMode.SinglePage : CaptureMode.DoublePage;
 
-        return RunAndReloadAsync(cancellationToken => captureRepository.SetModeAsync(item.Capture.Id, mode, cancellationToken));
+        return RunAndReloadAsync(cancellationToken => captureService.SetModeAsync(item.Capture.Id, mode, cancellationToken));
     }
 
     public Task DeleteAsync(PageGridItem item)
@@ -138,6 +144,22 @@ public sealed partial class PagesViewModel(
         foreach (var item in Items.Where(item => item.ThumbnailPath is null).ToList())
         {
             item.ThumbnailPath = await captureService.EnsureThumbnailAsync(item.Capture, cancellationToken);
+        }
+    }
+
+    private async Task SplitCapturesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var item in Items.ToList())
+        {
+            try
+            {
+                var split = await splitService.EnsurePagesAsync(item.Capture, cancellationToken);
+                item.NeedsSplitCheck = split?.IsUncertain ?? false;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogWarning(exception, "Splitting capture {CaptureId} failed.", item.Capture.Id);
+            }
         }
     }
 

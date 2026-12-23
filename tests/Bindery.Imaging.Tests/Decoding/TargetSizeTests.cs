@@ -1,9 +1,9 @@
-using Bindery.Imaging.Thumbnails;
+using Bindery.Imaging.Decoding;
 using SkiaSharp;
 
-namespace Bindery.Imaging.Tests.Thumbnails;
+namespace Bindery.Imaging.Tests.Decoding;
 
-public sealed class ThumbnailTargetSizeTests
+public sealed class TargetSizeTests
 {
     [Theory]
     [InlineData(4000, 3000, 400, 400, 300)]
@@ -13,7 +13,7 @@ public sealed class ThumbnailTargetSizeTests
     [InlineData(10000, 10, 400, 400, 1)]
     public void GetTargetSize_FitsLongerEdgeWithoutEnlarging(int width, int height, int maxEdge, int expectedWidth, int expectedHeight)
     {
-        var size = SkiaThumbnailRenderer.GetTargetSize(new SKSizeI(width, height), maxEdge);
+        var size = ImageDecoder.GetTargetSize(new SKSizeI(width, height), maxEdge);
 
         Assert.Equal(new SKSizeI(expectedWidth, expectedHeight), size);
     }

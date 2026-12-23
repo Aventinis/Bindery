@@ -3,7 +3,9 @@ using Bindery.Core.Models;
 namespace Bindery.Core.Scanning;
 
 /// <summary>
-/// Takes photos of a book and stores them as captures with a preview image.
+/// Takes photos of a book and stores them as captures with a preview image. Every new capture is split
+/// into its pages right away; if that fails, the capture is kept and split later
+/// (<see cref="Splitting.IPageSplitService.EnsurePagesAsync"/>).
 /// </summary>
 public interface ICaptureService
 {
@@ -32,6 +34,13 @@ public interface ICaptureService
     /// </summary>
     /// <exception cref="Storage.EntityNotFoundException">The capture does not exist.</exception>
     Task<CaptureThumbnail> ReplaceCaptureAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes whether a capture shows a double or a single page and splits it into pages again. A split
+    /// line the capture had before is kept.
+    /// </summary>
+    /// <exception cref="Storage.EntityNotFoundException">The capture does not exist.</exception>
+    Task SetModeAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns all captures of a book in reading order with the preview images that already exist; use
