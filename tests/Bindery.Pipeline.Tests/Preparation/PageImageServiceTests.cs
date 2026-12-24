@@ -6,6 +6,7 @@ using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Tests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bindery.Pipeline.Tests.Preparation;
 
@@ -23,7 +24,7 @@ public sealed class PageImageServiceTests : IDisposable
     public PageImageServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        var splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, new ProcessingSignal());
+        var splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, new ProcessingSignal(), TimeProvider.System, NullLogger<PageSplitService>.Instance);
         _service = new PageImageService(_pages, _captures, splitter, _files, _preparer);
     }
 

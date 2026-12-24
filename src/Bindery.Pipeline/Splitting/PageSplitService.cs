@@ -3,17 +3,20 @@ using Bindery.Core.Models;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Processing;
+using Microsoft.Extensions.Logging;
 
 namespace Bindery.Pipeline.Splitting;
 
 /// <inheritdoc cref="IPageSplitService"/>
-internal sealed class PageSplitService(
+internal sealed partial class PageSplitService(
     ICaptureRepository captures,
     ICaptureSplitRepository splits,
     IPageRepository pages,
     IBookFileStore files,
     IGutterDetector detector,
-    ProcessingSignal signal) : IPageSplitService
+    ProcessingSignal signal,
+    TimeProvider timeProvider,
+    ILogger<PageSplitService> logger) : IPageSplitService
 {
     private static readonly PageSide[] _singleSides = [PageSide.Single];
     private static readonly PageSide[] _doubleSides = [PageSide.Left, PageSide.Right];
@@ -123,7 +126,11 @@ internal sealed class PageSplitService(
     {
         var imagePath = files.FindFile(capture.BookId, BookFileKind.Capture, capture.Id)
             ?? throw new FileNotFoundException($"The image of capture {capture.Id} is missing.");
+        var started = timeProvider.GetTimestamp();
         var detection = await detector.DetectAsync(imagePath, cancellationToken);
+        var elapsed = timeProvider.GetElapsedTime(started);
+
+        LogDetected(capture.Id, detection.SplitX, detection.Confidence, (long)elapsed.TotalMilliseconds);
 
         return new CaptureSplit(capture.Id, detection.SplitX, SplitSource.Detected, detection.Confidence);
     }
@@ -147,4 +154,7 @@ internal sealed class PageSplitService(
     {
         return mode == CaptureMode.DoublePage ? _doubleSides : _singleSides;
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Split of capture {CaptureId} detected at {SplitX:0.000} (confidence {Confidence:0.00}) in {Milliseconds} ms.")]
+    private partial void LogDetected(Guid captureId, double splitX, double confidence, long milliseconds);
 }
