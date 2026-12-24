@@ -5,8 +5,11 @@ namespace Bindery.App.Features.Scan;
 public partial class ScanPage : ContentPage
 {
     private const uint FocusRingFadeMilliseconds = 900;
+    private const string PortraitState = "Portrait";
+    private const string LandscapeState = "Landscape";
 
     private readonly ScanViewModel _viewModel;
+    private bool? _isLandscape;
 
     public ScanPage(ScanViewModel viewModel)
     {
@@ -35,6 +38,31 @@ public partial class ScanPage : ContentPage
     {
         _viewModel.Disappear();
         base.OnDisappearing();
+    }
+
+    /// <summary>
+    /// Switches between the portrait layout and the landscape one, where the navigation bar is hidden so the
+    /// preview gets the full height (back still works with the system's back gesture).
+    /// </summary>
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        var isLandscape = width > height;
+
+        if (isLandscape == _isLandscape)
+        {
+            return;
+        }
+
+        _isLandscape = isLandscape;
+        VisualStateManager.GoToState(Root, isLandscape ? LandscapeState : PortraitState);
+        Shell.SetNavBarIsVisible(this, !isLandscape);
     }
 
     private async void OnPagesClicked(object? sender, EventArgs e)
