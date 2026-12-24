@@ -142,9 +142,11 @@ src/
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
     Analysis/            LuminanceImage, ProfileMath, InkMask (adaptive ink threshold) – shared measurements
-    Decoding/            ImageDecoder: downscaled decode + EXIF orientation (shared by all steps)
+    Decoding/            ImageDecoder: downscaled or reduced (no resampling) decode + EXIF orientation (shared by all steps)
     Thumbnails/          SkiaThumbnailRenderer
-    Splitting/           SkiaGutterDetector: column profiles (brightness, text density) → fold position
+    Splitting/           SkiaGutterDetector (≥ 1600 px reduced decode): GutterProfiles (8 stripes) → GapCue (blank strip
+                         between the pages' text, relative thresholds) + CreaseCue (narrow dark line through most
+                         stripes, tilt ±2°) → GutterAnalysis (position + confidence)
     Preparation/         SkiaPagePreparer: PageRegionDecoder (half page, reduced JPEG decode) → PageAreaFinder
                          (crop background) → SkewEstimator (projection profiles) → PageStraightener (rotate, gray)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
@@ -283,6 +285,10 @@ illustrations) are kept locally under `tools/ocr_benchmark/samples/live/<date>-<
 `captures.tsv` (split line, confidence, observations; no book text). Changes to splitting, page preparation
 or OCR are re-checked against them, not only against the benchmark – the benchmark photos are flatter and
 cleaner than real use. Findings go into issues as metrics only, never as book text.
+`samples/live/gutters.tsv` lists double pages with their fold measured by hand (`file`, `fold_x`, `gap_left`,
+`gap_right`, note; fractions of the upright width at mid height); the gutter detection is checked against it
+with `BINDERY_LIVE_SAMPLES=$PWD/tools/ocr_benchmark/samples/live dotnet test --project tests/Bindery.Imaging.Tests`
+(`LiveGutterSampleTests`, skipped without the variable, e.g. in CI).
 
 Scan stress test (memory over many captures): open a book's scan screen on the device, then
 `cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
