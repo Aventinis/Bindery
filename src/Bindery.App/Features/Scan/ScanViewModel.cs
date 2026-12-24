@@ -65,7 +65,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public partial int PageCount { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModeText), nameof(IsDoublePageMode))]
+    [NotifyPropertyChangedFor(nameof(ModeText), nameof(IsDoublePageMode), nameof(IsFoldGuideVertical), nameof(IsFoldGuideHorizontal))]
     public partial CaptureMode Mode { get; private set; } = CaptureMode.DoublePage;
 
     [ObservableProperty]
@@ -106,8 +106,27 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 
     public string CounterText => string.Format(AppResources.Culture, AppResources.ScanCounterFormat, CaptureCount, PageCount);
 
-    /// <summary>Shows the alignment guide for the fold in the camera preview.</summary>
     public bool IsDoublePageMode => Mode == CaptureMode.DoublePage;
+
+    /// <summary>
+    /// Whether the photo is turned by 90° relative to the screen (phone turned, screen not rotated).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFoldGuideVertical), nameof(IsFoldGuideHorizontal))]
+    public partial bool IsSidewaysToScreen { get; private set; }
+
+    /// <summary>
+    /// The fold of a double page runs from top to bottom of the photo. The guide shows it as a vertical line,
+    /// or as a horizontal one when the photo is sideways to the screen.
+    /// </summary>
+    public bool IsFoldGuideVertical => IsDoublePageMode && !IsSidewaysToScreen;
+
+    /// <inheritdoc cref="IsFoldGuideVertical"/>
+    public bool IsFoldGuideHorizontal => IsDoublePageMode && IsSidewaysToScreen;
+
+    /// <summary>Thumbnail of the newest capture, shown in landscape instead of the strip of recent captures.</summary>
+    [ObservableProperty]
+    public partial string? LatestThumbnailPath { get; private set; }
 
     public string ModeText => Mode == CaptureMode.DoublePage ? AppResources.ScanModeDouble : AppResources.ScanModeSingle;
 
@@ -142,6 +161,8 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         // every view model alive.
         _camera.ReadyChanged -= OnCameraReadyChanged;
         _camera.ReadyChanged += OnCameraReadyChanged;
+        _camera.OrientationChanged -= OnCameraOrientationChanged;
+        _camera.OrientationChanged += OnCameraOrientationChanged;
         await ApplyTargetModeAsync(cancellationToken);
         await LoadAsync(cancellationToken);
 
@@ -170,6 +191,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public void Disappear()
     {
         _camera.ReadyChanged -= OnCameraReadyChanged;
+        _camera.OrientationChanged -= OnCameraOrientationChanged;
         _camera.Stop();
         IsCameraReady = false;
         IsTorchOn = false;
@@ -345,9 +367,16 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         {
             RecentCaptures.Add(new RecentCaptureItem(recent.Capture.Id, recent.ThumbnailPath, recent.Capture.Position + 1));
         }
+
+        LatestThumbnailPath = RecentCaptures.Count > 0 ? RecentCaptures[^1].ThumbnailPath : null;
     }
 
     private void OnCameraReadyChanged(object? sender, EventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(UpdateCameraState);
+    }
+
+    private void OnCameraOrientationChanged(object? sender, EventArgs e)
     {
         MainThread.BeginInvokeOnMainThread(UpdateCameraState);
     }
@@ -356,5 +385,6 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     {
         IsCameraReady = _camera.IsReady;
         HasFlashUnit = _camera.HasFlashUnit;
+        IsSidewaysToScreen = _camera.IsSidewaysToScreen;
     }
 }

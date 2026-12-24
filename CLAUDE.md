@@ -159,7 +159,8 @@ src/
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
-                         Scan: ScanTarget = append / insert at a position / replace one capture (query parameters)
+                         Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
+                         one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
                          Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
@@ -169,7 +170,8 @@ src/
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
                          BackgroundProcessing (starts the processing worker once per process)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
-      Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera()
+      Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera(),
+                         ScanOrientationTracker: phone orientation (photos) vs. screen rotation (preview)
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
       Logging/           logcat logger (tag "Bindery") + AddAndroidLog()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
@@ -226,8 +228,10 @@ Further rules:
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
-  The fold runs from top to bottom of the upright photo: double pages are photographed in landscape or – as
-  real users do while the landscape scan screen is unusable (#38) – in portrait with the book upright.
+  The fold runs from top to bottom of the upright photo: double pages are photographed in landscape or in
+  portrait with the book upright. Photos follow the phone's orientation (the screen's while the phone lies
+  flat since the start), so they are upright even with auto-rotate off; the scan screen's fold guide shows
+  the line that runs from top to bottom of the photo.
   A book lying sideways in the photo needs a rotation (#30).
   A manual line is never replaced by detection unless the user asks for it.
 - **Prepared page images are transient.** `IPageImageService` creates them (cut, crop, deskew, grayscale,

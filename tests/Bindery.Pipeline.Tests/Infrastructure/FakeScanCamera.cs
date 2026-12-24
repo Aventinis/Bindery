@@ -9,9 +9,17 @@ internal sealed class FakeScanCamera : IScanCamera
 {
     public event EventHandler? ReadyChanged;
 
+    public event EventHandler? OrientationChanged
+    {
+        add { }
+        remove { }
+    }
+
     public bool IsReady => true;
 
     public bool HasFlashUnit => false;
+
+    public bool IsSidewaysToScreen => false;
 
     /// <summary>Files the camera was asked to write, in order.</summary>
     public List<string> CapturedPaths { get; } = [];
