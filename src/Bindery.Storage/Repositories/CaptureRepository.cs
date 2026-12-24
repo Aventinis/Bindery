@@ -373,7 +373,7 @@ internal sealed class CaptureRepository(
         return await command.ReadAllAsync(reader => reader.GetGuidValue(0), cancellationToken);
     }
 
-    private static ScanCapture Map(SqliteDataReader reader)
+    internal static ScanCapture Map(SqliteDataReader reader)
     {
         return new ScanCapture(
             reader.GetGuidValue(0),

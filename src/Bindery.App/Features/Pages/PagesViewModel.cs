@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using Bindery.App.Features.Shared;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Models;
+using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
@@ -12,13 +14,15 @@ namespace Bindery.App.Features.Pages;
 
 /// <summary>
 /// State of the page overview: all captures of a book in reading order, which can be reordered, retaken,
-/// switched between double and single page, or deleted.
+/// switched between double and single page, or deleted, and how far their text recognition is.
 /// </summary>
 public sealed partial class PagesViewModel(
     ICaptureService captureService,
     IPageSplitService splitService,
     ICaptureRepository captureRepository,
     IBookRepository bookRepository,
+    IPageRepository pageRepository,
+    IBookProcessingService processing,
     ILogger<PagesViewModel> logger) : ObservableObject, IQueryAttributable
 {
     /// <summary>Query parameter carrying the id of the book.</summary>
@@ -40,6 +44,23 @@ public sealed partial class PagesViewModel(
 
     public bool HasError => ErrorMessage is not null;
 
+    [ObservableProperty]
+    public partial string ProcessingText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool HasFailedPages { get; private set; }
+
+    /// <summary>Follows the processing progress of the book until <see cref="StopWatching"/>.</summary>
+    public void StartWatching()
+    {
+        processing.ProgressChanged += OnProgressChanged;
+    }
+
+    public void StopWatching()
+    {
+        processing.ProgressChanged -= OnProgressChanged;
+    }
+
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (query.TryGetValue(BookIdParameter, out var value) && Guid.TryParse(value?.ToString(), out var bookId))
@@ -60,8 +81,11 @@ public sealed partial class PagesViewModel(
             var book = await bookRepository.GetAsync(BookId, cancellationToken);
             BookTitle = book?.Title ?? string.Empty;
 
+            processing.Prioritize(BookId);
+
             var captures = await captureService.GetCapturesAsync(BookId, cancellationToken);
             ShowCaptures(captures);
+            await UpdateProcessingAsync(cancellationToken);
             await CreateMissingThumbnailsAsync(cancellationToken);
             await SplitCapturesAsync(cancellationToken);
         }
@@ -69,6 +93,13 @@ public sealed partial class PagesViewModel(
         {
             logger.LogError(exception, "Loading the page overview failed.");
         }
+    }
+
+    [RelayCommand]
+    private async Task RetryFailedAsync(CancellationToken cancellationToken)
+    {
+        await RunAsync(RetryFailedPagesAsync, cancellationToken);
+        await UpdateProcessingGuardedAsync();
     }
 
     /// <summary>Stores the order of <see cref="Items"/> after the user dragged a capture to a new place.</summary>
@@ -93,6 +124,55 @@ public sealed partial class PagesViewModel(
         ArgumentNullException.ThrowIfNull(item);
 
         return RunAndReloadAsync(cancellationToken => captureRepository.DeleteAsync(item.Capture.Id, cancellationToken));
+    }
+
+    private async Task RetryFailedPagesAsync(CancellationToken cancellationToken)
+    {
+        await processing.RetryFailedAsync(BookId, cancellationToken);
+    }
+
+    /// <summary>Shows the progress of text recognition and marks captures with failed pages.</summary>
+    private async Task UpdateProcessingAsync(CancellationToken cancellationToken)
+    {
+        var progress = await processing.GetProgressAsync(BookId, cancellationToken);
+        var pages = await pageRepository.GetByBookAsync(BookId, cancellationToken);
+        var failedCaptures = pages
+            .Where(page => page.ProcessingState == PageProcessingState.Failed)
+            .Select(page => page.CaptureId)
+            .ToHashSet();
+
+        ProcessingText = ProcessingStatusText.Count(progress);
+        HasFailedPages = progress.Failed > 0;
+
+        foreach (var item in Items)
+        {
+            item.HasFailedPage = failedCaptures.Contains(item.Capture.Id);
+        }
+    }
+
+    private async Task UpdateProcessingGuardedAsync()
+    {
+        try
+        {
+            await UpdateProcessingAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Updating the processing progress failed.");
+        }
+    }
+
+    private void OnProgressChanged(object? sender, Guid bookId)
+    {
+        if (bookId == BookId)
+        {
+            MainThread.BeginInvokeOnMainThread(RefreshProgress);
+        }
+    }
+
+    private async void RefreshProgress()
+    {
+        await UpdateProcessingGuardedAsync();
     }
 
     private async Task SaveCurrentOrderAsync(CancellationToken cancellationToken)

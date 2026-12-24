@@ -1,9 +1,12 @@
 using Bindery.Core.Preparation;
+using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Pipeline.Capturing;
 using Bindery.Pipeline.Preparation;
+using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -14,17 +17,33 @@ public static class BinderyPipelineServiceCollectionExtensions
 {
     /// <summary>
     /// Adds all services of <c>Bindery.Pipeline</c> to the service collection. They rely on the storage
-    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>) and a platform <c>IScanCamera</c>.
+    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), a platform <c>IScanCamera</c> and a
+    /// platform <c>IOcrEngine</c>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
+    /// <param name="workDirectory">
+    /// Where the processing worker writes the prepared image of the page in progress (e.g. the app's cache
+    /// directory); a folder in the temporary directory if omitted.
+    /// </param>
     /// <returns>The same service collection, for chaining.</returns>
-    public static IServiceCollection AddBinderyPipeline(this IServiceCollection services)
+    public static IServiceCollection AddBinderyPipeline(this IServiceCollection services, string? workDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        var directory = workDirectory ?? Path.Combine(Path.GetTempPath(), "bindery-processing");
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(new PageProcessingOptions(directory));
+        services.AddSingleton<ProcessingSignal>();
         services.AddSingleton<IPageSplitService, PageSplitService>();
         services.AddSingleton<ICaptureService, CaptureService>();
         services.AddSingleton<IPageImageService, PageImageService>();
+
+        // Steps run in this order.
+        services.AddSingleton<IPageProcessingStep, PrepareImageStep>();
+        services.AddSingleton<IPageProcessingStep, RecognizeTextStep>();
+        services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
+        services.AddSingleton<IBookProcessingService, BookProcessingService>();
 
         return services;
     }

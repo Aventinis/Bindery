@@ -3,6 +3,7 @@ using Bindery.Core.Models;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
+using Bindery.Pipeline.Processing;
 using Microsoft.Extensions.Logging;
 
 namespace Bindery.Pipeline.Capturing;
@@ -14,6 +15,7 @@ internal sealed partial class CaptureService(
     IBookFileStore files,
     IThumbnailRenderer thumbnails,
     IPageSplitService splitter,
+    ProcessingSignal signal,
     ILogger<CaptureService> logger) : ICaptureService
 {
     /// <summary>Longer edge of preview images in pixels.</summary>
@@ -187,8 +189,8 @@ internal sealed partial class CaptureService(
     }
 
     /// <summary>
-    /// Splits a capture into its pages. A failure only delays the split, never loses the capture: captures
-    /// without pages are split again later.
+    /// Splits a capture into its pages and wakes the processing worker. A failure only delays the split, never
+    /// loses the capture: the worker splits captures without pages again.
     /// </summary>
     private async Task SplitAsync(ScanCapture capture, CancellationToken cancellationToken)
     {
@@ -199,6 +201,10 @@ internal sealed partial class CaptureService(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogSplitFailed(exception, capture.Id);
+        }
+        finally
+        {
+            signal.Wake();
         }
     }
 

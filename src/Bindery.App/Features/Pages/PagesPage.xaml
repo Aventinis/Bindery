@@ -20,6 +20,16 @@
                 FontSize="13"
                 Text="{x:Static strings:AppResources.PagesHint}"
                 TextColor="{StaticResource Gray500}" />
+            <Label
+                AutomationId="PagesProcessing"
+                FontSize="13"
+                Text="{Binding ProcessingText}" />
+            <Button
+                Margin="0,4,0,0"
+                Command="{Binding RetryFailedCommand}"
+                HorizontalOptions="Start"
+                IsVisible="{Binding HasFailedPages}"
+                Text="{x:Static strings:AppResources.PagesRetryFailed}" />
         </VerticalStackLayout>
 
         <Label
@@ -63,6 +73,16 @@
                             Text="{x:Static strings:AppResources.PagesSplitUncertain}"
                             TextColor="White"
                             VerticalOptions="Start" />
+                        <Label
+                            Margin="4"
+                            Padding="6,2"
+                            BackgroundColor="#E6C0392B"
+                            FontSize="11"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding HasFailedPage}"
+                            Text="{x:Static strings:AppResources.PagesPageFailed}"
+                            TextColor="White"
+                            VerticalOptions="End" />
                         <Grid
                             Grid.Row="1"
                             Padding="6,2"

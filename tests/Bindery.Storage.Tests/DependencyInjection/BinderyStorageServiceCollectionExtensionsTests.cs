@@ -30,6 +30,7 @@ public sealed class BinderyStorageServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<ICaptureSplitRepository>());
         Assert.NotNull(provider.GetService<IPageRepository>());
         Assert.NotNull(provider.GetService<IPageTextRepository>());
+        Assert.NotNull(provider.GetService<IPageProcessingRepository>());
         Assert.NotNull(provider.GetService<IChapterRepository>());
         Assert.NotNull(provider.GetService<IBookFileStore>());
     }

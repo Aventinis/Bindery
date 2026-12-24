@@ -2,6 +2,7 @@ using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
+using Bindery.Pipeline.Processing;
 
 namespace Bindery.Pipeline.Splitting;
 
@@ -11,15 +12,36 @@ internal sealed class PageSplitService(
     ICaptureSplitRepository splits,
     IPageRepository pages,
     IBookFileStore files,
-    IGutterDetector detector) : IPageSplitService
+    IGutterDetector detector,
+    ProcessingSignal signal) : IPageSplitService
 {
     private static readonly PageSide[] _singleSides = [PageSide.Single];
     private static readonly PageSide[] _doubleSides = [PageSide.Left, PageSide.Right];
+
+    /// <summary>
+    /// Scanning and the processing worker may split the same capture at the same time; one change of splits
+    /// and pages at a time keeps them from detecting twice or resetting each other's pages.
+    /// </summary>
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public async Task<CaptureSplit?> EnsurePagesAsync(ScanCapture capture, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(capture);
 
+        await _gate.WaitAsync(cancellationToken);
+
+        try
+        {
+            return await EnsurePagesLockedAsync(capture, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<CaptureSplit?> EnsurePagesLockedAsync(ScanCapture capture, CancellationToken cancellationToken)
+    {
         var split = capture.Mode == CaptureMode.DoublePage
             ? await splits.GetAsync(capture.Id, cancellationToken) ?? await DetectAndStoreAsync(capture, cancellationToken)
             : null;
@@ -47,22 +69,40 @@ internal sealed class PageSplitService(
             throw new ArgumentOutOfRangeException(nameof(splitX), splitX, "The split position must lie inside the image.");
         }
 
-        var capture = await GetCaptureAsync(captureId, cancellationToken);
-        var split = new CaptureSplit(capture.Id, splitX, SplitSource.Manual, Confidence: null);
+        await _gate.WaitAsync(cancellationToken);
 
-        await StoreAndResetPagesAsync(capture, split, cancellationToken);
+        try
+        {
+            var capture = await GetCaptureAsync(captureId, cancellationToken);
+            var split = new CaptureSplit(capture.Id, splitX, SplitSource.Manual, Confidence: null);
 
-        return split;
+            await StoreAndResetPagesAsync(capture, split, cancellationToken);
+
+            return split;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public async Task<CaptureSplit> RedetectAsync(Guid captureId, CancellationToken cancellationToken = default)
     {
-        var capture = await GetCaptureAsync(captureId, cancellationToken);
-        var split = await DetectAsync(capture, cancellationToken);
+        await _gate.WaitAsync(cancellationToken);
 
-        await StoreAndResetPagesAsync(capture, split, cancellationToken);
+        try
+        {
+            var capture = await GetCaptureAsync(captureId, cancellationToken);
+            var split = await DetectAsync(capture, cancellationToken);
 
-        return split;
+            await StoreAndResetPagesAsync(capture, split, cancellationToken);
+
+            return split;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     private async Task<ScanCapture> GetCaptureAsync(Guid captureId, CancellationToken cancellationToken)
@@ -99,6 +139,7 @@ internal sealed class PageSplitService(
         if (capture.Mode == CaptureMode.DoublePage)
         {
             await pages.SetPagesForCaptureAsync(capture.Id, _doubleSides, cancellationToken);
+            signal.Wake();
         }
     }
 

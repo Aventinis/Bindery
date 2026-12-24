@@ -124,16 +124,20 @@ src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, Chapter + enums
-    Storage/             repository interfaces, IBookFileStore, IStorageMaintenance, EntityNotFoundException
+    Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue), IBookFileStore,
+                         IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
     Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
+    Processing/          IPageProcessingStep + PageProcessingContext, IPageProcessingWorker,
+                         IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
-    Repositories/        one repository per Core interface
+    Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
+                         fails pages atomically (state transitions on the pages table)
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
@@ -149,7 +153,9 @@ src/
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer
-                         (planned: persistent per-page processing queue, resumable)
+    Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
+                         claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep,
+                         ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
@@ -159,7 +165,9 @@ src/
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step)
     Controls/            custom MAUI controls (CameraPreview)
-    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
+    Features/Shared/     helpers used by several screens (ProcessingStatusText)
+    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
+                         BackgroundProcessing (starts the processing worker once per process)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
       Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera()
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
@@ -227,6 +235,13 @@ Further rules:
   the temporary file lives. Preparation decodes the photo at a reduced JPEG scale and holds at most one
   full-size bitmap. It never rotates by 90° (orientation, #30) and does not dewarp curved lines.
 - Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
+- **The processing queue is the pages table.** `pages.processing_state` (Pending → Processing →
+  Completed/Failed) only changes through `IPageProcessingRepository`: claiming is one atomic `UPDATE …
+  RETURNING` in reading order (preferred book first), completing and failing only apply to a page that is
+  still `Processing` – a page deleted, re-split or reset meanwhile simply drops the result. At start,
+  `Processing` pages from a killed run go back to `Pending`. OCR never overwrites text with source
+  `UserEdited`. The worker processes one page at a time; its work file lives in the cache directory and is
+  deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`.
 
 ## Commands
 

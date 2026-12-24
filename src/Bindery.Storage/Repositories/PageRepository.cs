@@ -192,7 +192,7 @@ internal sealed class PageRepository(SqliteConnectionFactory connections, IBookF
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static Page Map(SqliteDataReader reader)
+    internal static Page Map(SqliteDataReader reader)
     {
         return new Page(
             reader.GetGuidValue(0),

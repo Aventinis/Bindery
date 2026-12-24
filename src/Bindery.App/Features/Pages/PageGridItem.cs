@@ -18,6 +18,10 @@ public sealed partial class PageGridItem(ScanCapture capture, string? thumbnailP
     [ObservableProperty]
     public partial int Number { get; set; } = capture.Position + 1;
 
+    /// <summary>Whether text recognition failed on a page of this capture.</summary>
+    [ObservableProperty]
+    public partial bool HasFailedPage { get; set; }
+
     /// <summary>Whether the detected split line is uncertain and should be checked.</summary>
     [ObservableProperty]
     public partial bool NeedsSplitCheck { get; set; }

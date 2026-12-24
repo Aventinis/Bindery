@@ -171,4 +171,28 @@
   <data name="SplitFailed" xml:space="preserve">
     <value>Die Trennlinie konnte nicht geladen oder gespeichert werden.</value>
   </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Texterkennung: {0} %</value>
+  </data>
+  <data name="ProcessingRunningWithFailed" xml:space="preserve">
+    <value>Texterkennung: {0} % · {1} Seiten fehlgeschlagen</value>
+  </data>
+  <data name="ProcessingDone" xml:space="preserve">
+    <value>Text erkannt</value>
+  </data>
+  <data name="ProcessingFailed" xml:space="preserve">
+    <value>Text erkannt · {0} Seiten fehlgeschlagen</value>
+  </data>
+  <data name="PagesProcessingFormat" xml:space="preserve">
+    <value>Text auf {0} von {1} Seiten erkannt</value>
+  </data>
+  <data name="PagesProcessingFailedFormat" xml:space="preserve">
+    <value>Text auf {0} von {1} Seiten erkannt · {2} fehlgeschlagen</value>
+  </data>
+  <data name="PagesRetryFailed" xml:space="preserve">
+    <value>Fehlgeschlagene erneut versuchen</value>
+  </data>
+  <data name="PagesPageFailed" xml:space="preserve">
+    <value>Text fehlgeschlagen</value>
+  </data>
 </root>

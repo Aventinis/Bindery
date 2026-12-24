@@ -5,36 +5,59 @@ namespace Bindery.Pipeline.Tests.Infrastructure;
 
 /// <summary>
 /// Keeps pages in a list with the semantics of <see cref="IPageRepository.SetPagesForCaptureAsync"/>:
-/// kept sides keep their ids and are reset to pending.
+/// kept sides keep their ids and are reset to pending. Thread-safe, so a background worker and the test can
+/// use it at the same time. With a capture repository, pages get the book id of their capture.
 /// </summary>
-internal sealed class InMemoryPageRepository : IPageRepository
+internal sealed class InMemoryPageRepository(InMemoryCaptureRepository? captures = null) : IPageRepository
 {
     private readonly List<Page> _pages = [];
+    private readonly Lock _lock = new();
+    private int _setPagesCalls;
 
-    public int SetPagesCalls { get; private set; }
+    public int SetPagesCalls => Volatile.Read(ref _setPagesCalls);
+
+    /// <summary>A copy of all pages.</summary>
+    public IReadOnlyList<Page> Snapshot()
+    {
+        lock (_lock)
+        {
+            return [.. _pages];
+        }
+    }
+
+    /// <summary>Replaces a page under the lock if <paramref name="change"/> returns a new version of it.</summary>
+    /// <returns>Whether the page existed and was changed.</returns>
+    public bool TryChange(Guid pageId, Func<Page, Page?> change)
+    {
+        lock (_lock)
+        {
+            var index = _pages.FindIndex(page => page.Id == pageId);
+
+            if (index < 0 || change(_pages[index]) is not { } changed)
+            {
+                return false;
+            }
+
+            _pages[index] = changed;
+
+            return true;
+        }
+    }
 
     public Task<IReadOnlyList<Page>> SetPagesForCaptureAsync(
         Guid captureId,
         IReadOnlyCollection<PageSide> sides,
         CancellationToken cancellationToken = default)
     {
-        SetPagesCalls++;
-        _pages.RemoveAll(page => page.CaptureId == captureId && !sides.Contains(page.Side));
+        Interlocked.Increment(ref _setPagesCalls);
 
-        foreach (var side in sides)
+        lock (_lock)
         {
-            var existing = _pages.FindIndex(page => page.CaptureId == captureId && page.Side == side);
-            var page = existing >= 0
-                ? _pages[existing] with { ProcessingState = PageProcessingState.Pending, ProcessingError = null }
-                : new Page(Guid.CreateVersion7(), Guid.Empty, captureId, side, PageProcessingState.Pending, null);
+            _pages.RemoveAll(page => page.CaptureId == captureId && !sides.Contains(page.Side));
 
-            if (existing >= 0)
+            foreach (var side in sides)
             {
-                _pages[existing] = page;
-            }
-            else
-            {
-                _pages.Add(page);
+                SetPage(captureId, side);
             }
         }
 
@@ -43,9 +66,12 @@ internal sealed class InMemoryPageRepository : IPageRepository
 
     public Task<IReadOnlyList<Page>> GetByCaptureAsync(Guid captureId, CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<Page> result = [.. _pages.Where(page => page.CaptureId == captureId).OrderBy(page => page.Side)];
+        lock (_lock)
+        {
+            IReadOnlyList<Page> result = [.. _pages.Where(page => page.CaptureId == captureId).OrderBy(page => page.Side)];
 
-        return Task.FromResult(result);
+            return Task.FromResult(result);
+        }
     }
 
     public Task UpdateProcessingStateAsync(
@@ -54,19 +80,44 @@ internal sealed class InMemoryPageRepository : IPageRepository
         string? error = null,
         CancellationToken cancellationToken = default)
     {
-        var index = _pages.FindIndex(page => page.Id == pageId);
-        _pages[index] = _pages[index] with { ProcessingState = state, ProcessingError = error };
+        TryChange(pageId, page => page with { ProcessingState = state, ProcessingError = error });
 
         return Task.CompletedTask;
     }
 
     public Task<Page?> GetAsync(Guid pageId, CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(_pages.Find(page => page.Id == pageId));
+        lock (_lock)
+        {
+            return Task.FromResult(_pages.Find(page => page.Id == pageId));
+        }
     }
 
     public Task<IReadOnlyList<Page>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
         throw new NotSupportedException();
+    }
+
+    /// <summary>Removes the pages of a capture, like deleting the capture does.</summary>
+    public void RemoveCapture(Guid captureId)
+    {
+        lock (_lock)
+        {
+            _pages.RemoveAll(page => page.CaptureId == captureId);
+        }
+    }
+
+    private void SetPage(Guid captureId, PageSide side)
+    {
+        var existing = _pages.FindIndex(page => page.CaptureId == captureId && page.Side == side);
+
+        if (existing >= 0)
+        {
+            _pages[existing] = _pages[existing] with { ProcessingState = PageProcessingState.Pending, ProcessingError = null };
+            return;
+        }
+
+        var bookId = captures?.Captures.FirstOrDefault(capture => capture.Id == captureId)?.BookId ?? Guid.Empty;
+        _pages.Add(new Page(Guid.CreateVersion7(), bookId, captureId, side, PageProcessingState.Pending, null));
     }
 }

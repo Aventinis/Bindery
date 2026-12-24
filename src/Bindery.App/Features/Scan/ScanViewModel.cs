@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Models;
+using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -20,6 +21,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     private readonly ICaptureService _captureService;
     private readonly IBookRepository _bookRepository;
     private readonly ICaptureRepository _captureRepository;
+    private readonly IBookProcessingService _processing;
     private readonly ILogger<ScanViewModel> _logger;
     private ScanTarget _target = ScanTarget.FromQuery(new Dictionary<string, object>());
     private bool _targetModeApplied;
@@ -30,12 +32,14 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         ICaptureService captureService,
         IBookRepository bookRepository,
         ICaptureRepository captureRepository,
+        IBookProcessingService processing,
         ILogger<ScanViewModel> logger)
     {
         _camera = camera;
         _captureService = captureService;
         _bookRepository = bookRepository;
         _captureRepository = captureRepository;
+        _processing = processing;
         _logger = logger;
     }
 
@@ -285,6 +289,8 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     {
         try
         {
+            _processing.Prioritize(_target.BookId);
+
             var book = await _bookRepository.GetAsync(_target.BookId, cancellationToken);
             BookTitle = book?.Title ?? string.Empty;
 

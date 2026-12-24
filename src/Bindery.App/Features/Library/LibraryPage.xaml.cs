@@ -24,9 +24,16 @@ public partial class LibraryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _viewModel.StartWatching();
 
         // The view model handles its own errors; awaiting here only keeps the load in sequence.
         await _viewModel.LoadCommand.ExecuteAsync(null);
+    }
+
+    protected override void OnDisappearing()
+    {
+        _viewModel.StopWatching();
+        base.OnDisappearing();
     }
 
     private async void OnNewBookClicked(object? sender, EventArgs e)

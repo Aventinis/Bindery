@@ -6,12 +6,14 @@ public partial class App : Application
 {
     private readonly IServiceProvider _services;
     private readonly StartupMaintenance _maintenance;
+    private readonly BackgroundProcessing _processing;
 
-    public App(IServiceProvider services, StartupMaintenance maintenance)
+    public App(IServiceProvider services, StartupMaintenance maintenance, BackgroundProcessing processing)
     {
         InitializeComponent();
         _services = services;
         _maintenance = maintenance;
+        _processing = processing;
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
@@ -26,5 +28,6 @@ public partial class App : Application
     {
         base.OnStart();
         _maintenance.Start();
+        _processing.Start();
     }
 }
