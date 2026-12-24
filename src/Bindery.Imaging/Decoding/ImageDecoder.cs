@@ -8,6 +8,15 @@ namespace Bindery.Imaging.Decoding;
 /// </summary>
 internal static class ImageDecoder
 {
+    /// <summary>Reduced decoding of JPEG photos works in steps of 1/8 of the size.</summary>
+    private const int ReductionSteps = 8;
+
+    /// <summary>
+    /// How much larger than requested a reduced decode may stay before it is scaled down after all: images that
+    /// cannot be decoded reduced (other formats, very large photos) still end up near the requested size.
+    /// </summary>
+    private const int MaxOversize = 2;
+
     /// <summary>
     /// Decodes the image at <paramref name="path"/> so its longer edge is at most <paramref name="maxEdge"/>
     /// pixels (never enlarged) and turns it upright. The caller disposes the bitmap.
@@ -19,13 +28,52 @@ internal static class ImageDecoder
         using var codec = OpenCodec(path);
         var target = GetTargetSize(codec.Info.Size, maxEdge);
 
-        using var decoded = DecodeDownscaled(codec, target);
+        using var decoded = DecodeDownscaled(codec, (float)target.Width / codec.Info.Width);
         cancellationToken.ThrowIfCancellationRequested();
 
         using var resized = Resize(decoded, target);
         cancellationToken.ThrowIfCancellationRequested();
 
         return ApplyOrientation(resized, codec.EncodedOrigin);
+    }
+
+    /// <summary>
+    /// Decodes the image at <paramref name="path"/> at the strongest reduction the decoder offers that keeps its
+    /// longer edge at least <paramref name="minEdge"/> pixels, and turns it upright. Skips resampling, which
+    /// costs as much as the reduced decode itself: the bitmap's size depends on the photo's resolution. An image
+    /// that stays larger than twice <paramref name="minEdge"/> is scaled to <paramref name="minEdge"/>. The
+    /// caller disposes the bitmap.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="InvalidDataException">The file is not a readable image.</exception>
+    public static SKBitmap DecodeUprightReduced(string path, int minEdge, CancellationToken cancellationToken)
+    {
+        using var codec = OpenCodec(path);
+
+        using var decoded = DecodeDownscaled(codec, GetReduction(codec.Info.Size, minEdge));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (Math.Max(decoded.Width, decoded.Height) <= MaxOversize * minEdge)
+        {
+            return ApplyOrientation(decoded, codec.EncodedOrigin);
+        }
+
+        using var resized = Resize(decoded, GetTargetSize(decoded.Info.Size, minEdge));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return ApplyOrientation(resized, codec.EncodedOrigin);
+    }
+
+    /// <summary>
+    /// The smallest scale in steps of 1/8 that keeps the longer edge at least <paramref name="minEdge"/> pixels;
+    /// 1 for images that are not larger.
+    /// </summary>
+    internal static float GetReduction(SKSizeI source, int minEdge)
+    {
+        var longerEdge = Math.Max(source.Width, source.Height);
+        var steps = (int)Math.Ceiling((double)minEdge * ReductionSteps / longerEdge);
+
+        return (float)Math.Clamp(steps, 1, ReductionSteps) / ReductionSteps;
     }
 
     /// <summary>Size of the image before orientation, keeping the aspect ratio; never enlarged.</summary>
@@ -59,9 +107,8 @@ internal static class ImageDecoder
             ?? throw new InvalidDataException($"'{path}' is not a readable image.");
     }
 
-    private static SKBitmap DecodeDownscaled(SKCodec codec, SKSizeI target)
+    private static SKBitmap DecodeDownscaled(SKCodec codec, float scale)
     {
-        var scale = (float)target.Width / codec.Info.Width;
         var decodeSize = codec.GetScaledDimensions(scale);
         var info = new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         var bitmap = new SKBitmap(info);
