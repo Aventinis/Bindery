@@ -26,16 +26,22 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
     private ProcessCameraProvider? _provider;
     private readonly List<PreviewView> _previewViews = [];
     private CameraXCamera? _camera;
+    private Preview? _preview;
     private ImageCapture? _imageCapture;
-    private DeviceOrientationListener? _orientationListener;
+    private ScanOrientationTracker? _orientation;
+    private bool _isSidewaysToScreen;
     private ScanFlashMode _flashMode = ScanFlashMode.Off;
     private bool _started;
 
     public event EventHandler? ReadyChanged;
 
+    public event EventHandler? OrientationChanged;
+
     public bool IsReady => _camera is not null && _imageCapture is not null;
 
     public bool HasFlashUnit => _camera?.CameraInfo?.HasFlashUnit ?? false;
+
+    public bool IsSidewaysToScreen => _isSidewaysToScreen;
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
@@ -45,8 +51,14 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
         _provider ??= await GetProviderAsync(activity).WaitAsync(cancellationToken);
         _started = true;
 
-        _orientationListener ??= new DeviceOrientationListener(activity, OnRotationChanged);
-        _orientationListener.Enable();
+        if (_orientation is null)
+        {
+            _orientation = new ScanOrientationTracker(activity);
+            _orientation.Changed += OnOrientationChanged;
+        }
+
+        _orientation.Enable();
+        ApplyOrientation();
 
         Bind();
     }
@@ -54,7 +66,7 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
     public void Stop()
     {
         _started = false;
-        _orientationListener?.Disable();
+        _orientation?.Disable();
         Unbind();
     }
 
@@ -171,6 +183,7 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
 
         _provider.UnbindAll();
         _camera = _provider.BindToLifecycle(owner, selector, preview, imageCapture);
+        _preview = preview;
         _imageCapture = imageCapture;
 
         ReadyChanged?.Invoke(this, EventArgs.Empty);
@@ -182,6 +195,7 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
 
         _provider?.UnbindAll();
         _camera = null;
+        _preview = null;
         _imageCapture = null;
 
         if (wasReady)
@@ -192,10 +206,16 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
 
     // The bindings declare every builder result as nullable; the builders mutate themselves, so their
     // setters are called as statements and only Build() is checked.
-    private static Preview CreatePreview()
+    private Preview CreatePreview()
     {
         var builder = new Preview.Builder();
         builder.SetResolutionSelector(CreateResolutionSelector(highest: false));
+
+        if (_orientation is not null)
+        {
+            builder.SetTargetRotation((int)_orientation.DisplayRotation);
+        }
+
 
         return builder.Build() ?? throw new InvalidOperationException("Creating the camera preview failed.");
     }
@@ -207,6 +227,13 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
         builder.SetJpegQuality(JpegQuality);
         builder.SetFlashMode(ToCameraXFlashMode(_flashMode));
         builder.SetResolutionSelector(CreateResolutionSelector(highest: true));
+
+        // A new capture use case would otherwise start in the screen's rotation and only learn the phone's
+        // orientation at its next turn: a photo taken right after rebinding could come out sideways.
+        if (_orientation is not null)
+        {
+            builder.SetTargetRotation((int)_orientation.CaptureRotation);
+        }
 
         return builder.Build() ?? throw new InvalidOperationException("Creating the photo capture failed.");
     }
@@ -225,11 +252,38 @@ internal sealed partial class CameraXScanCamera(ILogger<CameraXScanCamera> logge
         return builder.Build() ?? throw new InvalidOperationException("Creating the resolution selector failed.");
     }
 
-    private void OnRotationChanged(SurfaceOrientation rotation)
+    private void OnOrientationChanged(object? sender, EventArgs e)
     {
+        ApplyOrientation();
+    }
+
+    /// <summary>
+    /// Photos follow the phone's orientation, the preview follows the screen's; both are set again whenever
+    /// either changes, because the activity is not recreated when the screen rotates.
+    /// </summary>
+    private void ApplyOrientation()
+    {
+        if (_orientation is null)
+        {
+            return;
+        }
+
         if (_imageCapture is not null)
         {
-            _imageCapture.TargetRotation = (int)rotation;
+            _imageCapture.TargetRotation = (int)_orientation.CaptureRotation;
+        }
+
+        if (_preview is not null)
+        {
+            _preview.TargetRotation = (int)_orientation.DisplayRotation;
+        }
+
+        var isSideways = _orientation.IsSidewaysToScreen;
+
+        if (isSideways != _isSidewaysToScreen)
+        {
+            _isSidewaysToScreen = isSideways;
+            OrientationChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 

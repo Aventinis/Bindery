@@ -15,6 +15,16 @@ public interface IScanCamera
     /// <summary>Whether the active camera has a flash unit (required for flash and torch).</summary>
     bool HasFlashUnit { get; }
 
+    /// <summary>Raised when <see cref="IsSidewaysToScreen"/> changes; may be raised on any thread.</summary>
+    event EventHandler? OrientationChanged;
+
+    /// <summary>
+    /// Whether the photo is turned by 90° relative to the screen: the phone was turned while the screen kept
+    /// its orientation (auto-rotate off). The fold of a double page then runs across the screen instead of
+    /// from top to bottom.
+    /// </summary>
+    bool IsSidewaysToScreen { get; }
+
     /// <summary>
     /// Opens the camera. It becomes ready as soon as a preview is attached as well.
     /// </summary>
