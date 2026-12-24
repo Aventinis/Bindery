@@ -7,8 +7,12 @@ namespace Bindery.Imaging.Splitting;
 /// <inheritdoc cref="IGutterDetector"/>
 internal sealed class SkiaGutterDetector : IGutterDetector
 {
-    /// <summary>Longer edge of the image the analysis runs on; enough to place the line within 0.1 %.</summary>
-    internal const int AnalysisMaxEdge = 1024;
+    /// <summary>
+    /// Shortest longer edge of the image the analysis runs on: enough to keep the crease of the fold (a few
+    /// pixels wide) and small print visible in a photo of a whole double page. Photos are decoded at the
+    /// reduction that comes closest from above (1632 px for a 3264 px photo), without resampling.
+    /// </summary>
+    internal const int AnalysisMinEdge = 1600;
 
     public Task<GutterDetection> DetectAsync(string imagePath, CancellationToken cancellationToken = default)
     {
@@ -22,7 +26,7 @@ internal sealed class SkiaGutterDetector : IGutterDetector
     {
         LuminanceImage luminance;
 
-        using (var upright = ImageDecoder.DecodeUpright(imagePath, AnalysisMaxEdge, cancellationToken))
+        using (var upright = ImageDecoder.DecodeUprightReduced(imagePath, AnalysisMinEdge, cancellationToken))
         {
             luminance = LuminanceImage.FromBitmap(upright);
         }
@@ -34,6 +38,6 @@ internal sealed class SkiaGutterDetector : IGutterDetector
             return new GutterDetection(0.5, 0);
         }
 
-        return GutterAnalysis.Find(ColumnProfiles.Measure(luminance));
+        return GutterAnalysis.Find(GutterProfiles.Measure(luminance));
     }
 }
