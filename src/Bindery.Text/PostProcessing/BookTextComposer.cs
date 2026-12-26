@@ -36,15 +36,29 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
                 skip = 1;
             }
 
-            paragraphs.AddRange(page.Paragraphs.Skip(skip));
+            var started = page.Paragraphs.Skip(skip).ToList();
+
+            if (skip == 0 && started.Count > 0)
+            {
+                started[0] = started[0] with { StartsPage = true };
+            }
+
+            paragraphs.AddRange(started);
             previous = page;
         }
 
         var text = paragraphs
-            .Select(paragraph => new TextParagraph(paragraph.PageId, LineJoiner.Join(paragraph.Lines, vocabulary), paragraph.Kind))
+            .Select(paragraph => ToText(paragraph, vocabulary))
             .ToList();
 
         return new BookText(text, removed);
+    }
+
+    private static TextParagraph ToText(DraftParagraph paragraph, BookVocabulary vocabulary)
+    {
+        var text = LineJoiner.Join(paragraph.Lines, vocabulary);
+
+        return new TextParagraph(paragraph.PageId, text, paragraph.Kind, paragraph.StartsPage);
     }
 
     /// <summary>Applies the rules and returns what they removed, in page order.</summary>

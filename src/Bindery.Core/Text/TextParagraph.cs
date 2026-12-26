@@ -6,4 +6,7 @@ namespace Bindery.Core.Text;
 /// <param name="PageId">The page the paragraph starts on; it may continue on the following pages.</param>
 /// <param name="Text">The paragraph's text on one line.</param>
 /// <param name="Kind">Running text or a heading.</param>
-public sealed record TextParagraph(Guid PageId, string Text, TextParagraphKind Kind);
+/// <param name="StartsPage">
+/// Whether the paragraph is the first on its page, at its top: no paragraph runs on into the page before it.
+/// </param>
+public sealed record TextParagraph(Guid PageId, string Text, TextParagraphKind Kind, bool StartsPage = false);

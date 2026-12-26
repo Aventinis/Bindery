@@ -85,6 +85,29 @@ public sealed class BookTextComposerTests
     }
 
     [Fact]
+    public void Compose_MarksTheParagraphsThatStartAtTheTopOfAPage()
+    {
+        var first = Lines.Page(Lines.Indented("The boat drifted slowly towards the"), Lines.Short("shore."), Lines.Indented("Nobody saw it."));
+        var second = Lines.Page(Lines.Centred("CHAPTER TWO", height: 2), Lines.Indented("The keel scraped the sand.", block: 1));
+
+        var text = _composer.Compose([first, second]);
+
+        Assert.Equal([true, false, true, false], text.Paragraphs.Select(paragraph => paragraph.StartsPage));
+    }
+
+    [Fact]
+    public void Compose_DoesNotMarkTheFirstParagraphOfAPageThatAParagraphRunsInto()
+    {
+        var first = Lines.Page(Lines.Indented("The boat drifted slowly towards the"), Lines.Full("shore, where nobody on the beach"));
+        var second = Lines.Page(Lines.Full("saw it come in until the keel"), Lines.Short("scraped the sand."), Lines.Indented("Then it was quiet."));
+
+        var text = _composer.Compose([first, second]);
+
+        Assert.Equal([true, false], text.Paragraphs.Select(paragraph => paragraph.StartsPage));
+        Assert.Equal(second.PageId, text.Paragraphs[1].PageId);
+    }
+
+    [Fact]
     public void Compose_CarriesAParagraphAcrossABlankPage()
     {
         var first = Lines.Page(Lines.Indented("The boat drifted slowly towards the"), Lines.Full("shore, where nobody on the beach"));

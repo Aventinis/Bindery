@@ -1,4 +1,5 @@
 using Bindery.Core.Text;
+using Bindery.Text.Chapters;
 using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
@@ -28,6 +29,8 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IPageFurnitureRule>(new RunningLineRule(PageEdge.Top));
         services.AddSingleton<IPageFurnitureRule>(new RunningLineRule(PageEdge.Bottom));
         services.AddSingleton<IBookTextComposer, BookTextComposer>();
+        services.AddSingleton<IChapterSuggester, ChapterSuggester>();
+        services.AddSingleton<IChapterDivider, ChapterDivider>();
 
         return services;
     }
