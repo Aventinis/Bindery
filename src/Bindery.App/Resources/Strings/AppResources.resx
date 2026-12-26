@@ -249,4 +249,136 @@
   <data name="PagesExcludedOne" xml:space="preserve">
     <value>1 page not in the book text</value>
   </data>
+  <data name="DialogSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PagesBookDetails" xml:space="preserve">
+    <value>Book details</value>
+  </data>
+  <data name="PagesSetCover" xml:space="preserve">
+    <value>Use as cover</value>
+  </data>
+  <data name="PagesStartChapter" xml:space="preserve">
+    <value>Chapter starts here…</value>
+  </data>
+  <data name="PagesCoverSet" xml:space="preserve">
+    <value>Cover set.</value>
+  </data>
+  <data name="PagePlaceFormat" xml:space="preserve">
+    <value>Photo {0}</value>
+  </data>
+  <data name="PagePlaceLeftFormat" xml:space="preserve">
+    <value>Photo {0} · left</value>
+  </data>
+  <data name="PagePlaceRightFormat" xml:space="preserve">
+    <value>Photo {0} · right</value>
+  </data>
+  <data name="BookDetailsTitle" xml:space="preserve">
+    <value>Book details</value>
+  </data>
+  <data name="BookDetailsTitleLabel" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="BookDetailsAuthorLabel" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="BookDetailsLanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="BookDetailsLanguageNone" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="BookDetailsCoverLabel" xml:space="preserve">
+    <value>Cover</value>
+  </data>
+  <data name="BookDetailsCoverDefaultFormat" xml:space="preserve">
+    <value>{0} (first page)</value>
+  </data>
+  <data name="BookDetailsCoverHint" xml:space="preserve">
+    <value>To use another page as cover, tap its photo in the page overview and choose “Use as cover”.</value>
+  </data>
+  <data name="BookDetailsCoverReset" xml:space="preserve">
+    <value>Use the first page</value>
+  </data>
+  <data name="BookDetailsNoPages" xml:space="preserve">
+    <value>No pages yet</value>
+  </data>
+  <data name="BookDetailsChaptersFormat" xml:space="preserve">
+    <value>Chapters ({0})</value>
+  </data>
+  <data name="BookDetailsSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BookDetailsSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="BookDetailsSaveFailed" xml:space="preserve">
+    <value>Saving failed.</value>
+  </data>
+  <data name="BookDetailsTitleRequired" xml:space="preserve">
+    <value>The title must not be empty.</value>
+  </data>
+  <data name="ChaptersTitle" xml:space="preserve">
+    <value>Chapters</value>
+  </data>
+  <data name="ChaptersHint" xml:space="preserve">
+    <value>Suggested chapters come from headings in the recognized text. Tap a chapter to rename or delete it.</value>
+  </data>
+  <data name="ChaptersLoading" xml:space="preserve">
+    <value>Reading the book text…</value>
+  </data>
+  <data name="ChaptersLoadFailed" xml:space="preserve">
+    <value>The chapters could not be loaded.</value>
+  </data>
+  <data name="ChaptersChangeFailed" xml:space="preserve">
+    <value>Changing the chapters failed.</value>
+  </data>
+  <data name="ChaptersAlreadyStarts" xml:space="preserve">
+    <value>A chapter already starts at this paragraph.</value>
+  </data>
+  <data name="ChaptersEmpty" xml:space="preserve">
+    <value>No chapters yet. They are suggested once pages are recognized, or add one yourself.</value>
+  </data>
+  <data name="ChaptersCountFormat" xml:space="preserve">
+    <value>{0} chapters</value>
+  </data>
+  <data name="ChaptersSuggested" xml:space="preserve">
+    <value>Suggested</value>
+  </data>
+  <data name="ChaptersAdd" xml:space="preserve">
+    <value>Add chapter</value>
+  </data>
+  <data name="ChaptersRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="ChaptersDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ChaptersTitlePrompt" xml:space="preserve">
+    <value>Chapter title</value>
+  </data>
+  <data name="ChaptersAddConfirm" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ChaptersDefaultTitleFormat" xml:space="preserve">
+    <value>Chapter {0}</value>
+  </data>
+  <data name="ChaptersPickHint" xml:space="preserve">
+    <value>Tap the paragraph the chapter starts with.</value>
+  </data>
+  <data name="ChaptersPickPositionFormat" xml:space="preserve">
+    <value>Photo {0} of {1}</value>
+  </data>
+  <data name="ChaptersPickNoText" xml:space="preserve">
+    <value>No paragraph begins on this photo: it is not recognized yet, not part of the book text, or a paragraph runs on over it.</value>
+  </data>
+  <data name="ChaptersPickPrevious" xml:space="preserve">
+    <value>Previous photo</value>
+  </data>
+  <data name="ChaptersPickNext" xml:space="preserve">
+    <value>Next photo</value>
+  </data>
+  <data name="ChaptersStartMarker" xml:space="preserve">
+    <value>Chapter start</value>
+  </data>
 </root>

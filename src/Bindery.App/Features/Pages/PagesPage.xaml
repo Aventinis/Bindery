@@ -8,6 +8,13 @@
     x:DataType="pages:PagesViewModel"
     Title="{x:Static strings:AppResources.PagesTitle}">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Clicked="OnBookDetailsClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.PagesBookDetails}" />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,Auto,*">
 
         <VerticalStackLayout Padding="16,12,16,4" Spacing="2">
@@ -38,12 +45,16 @@
                 Text="{x:Static strings:AppResources.PagesRetryFailed}" />
         </VerticalStackLayout>
 
-        <Label
-            Grid.Row="1"
-            Margin="16,4"
-            IsVisible="{Binding HasError}"
-            Text="{Binding ErrorMessage}"
-            TextColor="{StaticResource Primary}" />
+        <VerticalStackLayout Grid.Row="1" Margin="16,4">
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+            <Label
+                AutomationId="PagesInfo"
+                IsVisible="{Binding HasInfo}"
+                Text="{Binding InfoMessage}" />
+        </VerticalStackLayout>
 
         <CollectionView
             x:Name="PageGrid"
