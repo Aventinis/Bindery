@@ -1,4 +1,5 @@
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
 using Bindery.Core.Storage;
 using Bindery.Storage.Database;
@@ -57,9 +58,11 @@ internal sealed class PageProcessingRepository(
         Guid pageId,
         string text,
         double? confidence,
+        OcrResult layout,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(layout);
 
         if (confidence is < 0 or > 1)
         {
@@ -73,6 +76,8 @@ internal sealed class PageProcessingRepository(
         {
             return false;
         }
+
+        var updatedAt = SqliteValues.FromTimestamp(timeProvider.GetUtcNow());
 
         // Text the user corrected wins over a new recognition run.
         await using var command = connection
@@ -91,9 +96,10 @@ internal sealed class PageProcessingRepository(
             .WithParameter("$page", SqliteValues.FromGuid(pageId))
             .WithParameter("$text", text)
             .WithParameter("$confidence", confidence)
-            .WithParameter("$updated", SqliteValues.FromTimestamp(timeProvider.GetUtcNow()));
+            .WithParameter("$updated", updatedAt);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
+        await PageLayoutRepository.SaveAsync(connection, transaction, pageId, layout, updatedAt, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return true;

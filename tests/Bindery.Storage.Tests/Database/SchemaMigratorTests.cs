@@ -23,7 +23,7 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(connection, Ct));
         Assert.Equal("wal", await QueryStringAsync(connection, "PRAGMA journal_mode;"));
         Assert.Equal(
-            ["books", "capture_splits", "captures", "chapters", "page_texts", "pages"],
+            ["books", "capture_splits", "captures", "chapters", "page_layouts", "page_texts", "pages"],
             await QueryTableNamesAsync(connection));
     }
 
@@ -54,9 +54,41 @@ public sealed class SchemaMigratorTests : IDisposable
         var books = await _storage.Books.GetAllAsync(Ct);
 
         await using var upgraded = await OpenRawConnectionAsync();
-        Assert.Equal(2, await SchemaMigrator.GetVersionAsync(upgraded, Ct));
+        Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(upgraded, Ct));
         Assert.Contains("capture_splits", await QueryTableNamesAsync(upgraded));
         Assert.Equal("Old", Assert.Single(books).Title);
+    }
+
+    [Fact]
+    public async Task MigrateAsync_QueuesRecognizedPagesAgainForTheirLayout()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator([Migration001InitialSchema.Instance, Migration002CaptureSplits.Instance]).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                """
+                INSERT INTO books (id, title, status, created_at, updated_at) VALUES ('0190a000-0000-7000-8000-00000000000b', 'Old', 0, 0, 0);
+                INSERT INTO captures (id, book_id, position, mode, captured_at) VALUES ('0190a000-0000-7000-8000-00000000000c', '0190a000-0000-7000-8000-00000000000b', 0, 0, 0);
+                INSERT INTO pages (id, book_id, capture_id, side, processing_state, processing_error) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 1, 2, NULL),
+                    ('0190a000-0000-7000-8000-0000000000e0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 2, 2, NULL),
+                    ('0190a000-0000-7000-8000-0000000000f0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 0, 3, 'Engine crashed');
+                INSERT INTO page_texts (page_id, text, source, confidence, updated_at) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', 'Recognized', 0, 0.9, 0),
+                    ('0190a000-0000-7000-8000-0000000000e0', 'Corrected by hand', 1, NULL, 0);
+                """);
+        }
+
+        await _storage.Books.GetAllAsync(Ct);
+
+        await using var upgraded = await OpenRawConnectionAsync();
+        Assert.Equal("0", await QueryStringAsync(upgraded, "SELECT processing_state FROM pages WHERE id = '0190a000-0000-7000-8000-0000000000d0';"));
+        Assert.Equal("0", await QueryStringAsync(upgraded, "SELECT processing_state FROM pages WHERE id = '0190a000-0000-7000-8000-0000000000e0';"));
+        Assert.Equal("3", await QueryStringAsync(upgraded, "SELECT processing_state FROM pages WHERE id = '0190a000-0000-7000-8000-0000000000f0';"));
+        Assert.Equal("Corrected by hand", await QueryStringAsync(upgraded, "SELECT text FROM page_texts WHERE page_id = '0190a000-0000-7000-8000-0000000000e0';"));
+        Assert.Equal("0", await QueryStringAsync(upgraded, "SELECT COUNT(*) FROM page_layouts;"));
     }
 
     [Fact]

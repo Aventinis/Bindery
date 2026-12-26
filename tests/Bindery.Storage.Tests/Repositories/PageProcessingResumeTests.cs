@@ -63,7 +63,7 @@ public sealed class PageProcessingResumeTests : IDisposable
                 return;
             }
 
-            if (await _storage.Processing.CompleteAsync(page.Id, $"Text of {page.Id}", 0.9, Ct))
+            if (await _storage.Processing.CompleteAsync(page.Id, $"Text of {page.Id}", 0.9, TestData.Layout("Recognized"), Ct))
             {
                 completions[page.Id] = completions.GetValueOrDefault(page.Id) + 1;
             }

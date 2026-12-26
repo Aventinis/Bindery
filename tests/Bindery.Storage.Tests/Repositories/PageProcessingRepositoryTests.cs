@@ -1,4 +1,5 @@
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
 using Bindery.Storage.Tests.Infrastructure;
 
@@ -7,6 +8,8 @@ namespace Bindery.Storage.Tests.Repositories;
 public sealed class PageProcessingRepositoryTests : IDisposable
 {
     private readonly TestStorage _storage = new();
+
+    private static readonly OcrResult _layout = TestData.Layout("Recognized");
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -100,7 +103,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
         var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);
 
-        var completed = await _storage.Processing.CompleteAsync(left.Id, "Recognized", 0.9, Ct);
+        var completed = await _storage.Processing.CompleteAsync(left.Id, "Recognized", 0.9, _layout, Ct);
 
         Assert.True(completed);
         Assert.Equal(PageProcessingState.Completed, (await _storage.Pages.GetAsync(left.Id, Ct))?.ProcessingState);
@@ -111,6 +114,31 @@ public sealed class PageProcessingRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task CompleteAsync_StoresTheLayout()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+
+        await _storage.Processing.CompleteAsync(left.Id, "Recognized", 0.9, _layout, Ct);
+
+        var layout = await _storage.Layouts.GetAsync(left.Id, Ct);
+        Assert.Equal("Recognized", layout?.Text);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_ReplacesTheLayoutEvenWhenTheUserEditedTheText()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Texts.SaveAsync(left.Id, "Corrected by hand", PageTextSource.UserEdited, null, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+
+        await _storage.Processing.CompleteAsync(left.Id, "Recognized again", 0.7, TestData.Layout("Recognized again"), Ct);
+
+        Assert.Equal("Recognized again", (await _storage.Layouts.GetAsync(left.Id, Ct))?.Text);
+        Assert.Equal("Corrected by hand", (await _storage.Texts.GetAsync(left.Id, Ct))?.Text);
+    }
+
+    [Fact]
     public async Task CompleteAsync_DiscardsTheResultOfAPageThatWasResetMeanwhile()
     {
         var (_, capture, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
@@ -118,11 +146,12 @@ public sealed class PageProcessingRepositoryTests : IDisposable
 
         // E.g. the split line changed while the page was being recognized.
         await _storage.Pages.SetPagesForCaptureAsync(capture.Id, [PageSide.Left, PageSide.Right], Ct);
-        var completed = await _storage.Processing.CompleteAsync(left.Id, "Outdated", 0.9, Ct);
+        var completed = await _storage.Processing.CompleteAsync(left.Id, "Outdated", 0.9, _layout, Ct);
 
         Assert.False(completed);
         Assert.Equal(PageProcessingState.Pending, (await _storage.Pages.GetAsync(left.Id, Ct))?.ProcessingState);
         Assert.Null(await _storage.Texts.GetAsync(left.Id, Ct));
+        Assert.Null(await _storage.Layouts.GetAsync(left.Id, Ct));
     }
 
     [Fact]
@@ -132,7 +161,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
         await _storage.Processing.ClaimNextAsync(null, Ct);
         await _storage.Captures.DeleteAsync(capture.Id, Ct);
 
-        Assert.False(await _storage.Processing.CompleteAsync(left.Id, "Gone", null, Ct));
+        Assert.False(await _storage.Processing.CompleteAsync(left.Id, "Gone", null, _layout, Ct));
     }
 
     [Fact]
@@ -142,7 +171,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
         await _storage.Texts.SaveAsync(left.Id, "Corrected by hand", PageTextSource.UserEdited, null, Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);
 
-        var completed = await _storage.Processing.CompleteAsync(left.Id, "Recognized again", 0.7, Ct);
+        var completed = await _storage.Processing.CompleteAsync(left.Id, "Recognized again", 0.7, _layout, Ct);
 
         Assert.True(completed);
         var text = await _storage.Texts.GetAsync(left.Id, Ct);
@@ -157,7 +186,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
         await _storage.Texts.SaveAsync(left.Id, "Old recognition", PageTextSource.Ocr, 0.5, Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);
 
-        await _storage.Processing.CompleteAsync(left.Id, "New recognition", 0.8, Ct);
+        await _storage.Processing.CompleteAsync(left.Id, "New recognition", 0.8, _layout, Ct);
 
         Assert.Equal("New recognition", (await _storage.Texts.GetAsync(left.Id, Ct))?.Text);
     }
@@ -190,7 +219,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
     {
         var (_, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);
-        await _storage.Processing.CompleteAsync(left.Id, "Done", null, Ct);
+        await _storage.Processing.CompleteAsync(left.Id, "Done", null, _layout, Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);
 
         var reset = await _storage.Processing.ResetInterruptedAsync(Ct);
@@ -223,7 +252,7 @@ public sealed class PageProcessingRepositoryTests : IDisposable
         await _storage.Pages.SetPagesForCaptureAsync(captures[0].Id, [PageSide.Left, PageSide.Right], Ct);
         await _storage.Pages.SetPagesForCaptureAsync(captures[1].Id, [PageSide.Left, PageSide.Right], Ct);
         var first = await _storage.Processing.ClaimNextAsync(null, Ct);
-        await _storage.Processing.CompleteAsync(first!.Id, "Text", null, Ct);
+        await _storage.Processing.CompleteAsync(first!.Id, "Text", null, _layout, Ct);
         var second = await _storage.Processing.ClaimNextAsync(null, Ct);
         await _storage.Processing.FailAsync(second!.Id, "Broken", Ct);
         await _storage.Processing.ClaimNextAsync(null, Ct);

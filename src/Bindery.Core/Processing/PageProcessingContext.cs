@@ -18,6 +18,9 @@ public sealed class PageProcessingContext(Page page, string workFilePath)
     /// <summary>The image to recognize, once a step prepared it.</summary>
     public string? ImagePath { get; set; }
 
-    /// <summary>The recognized text, once a step recognized it.</summary>
+    /// <summary>The recognized layout, once a step recognized it.</summary>
     public OcrResult? Recognition { get; set; }
+
+    /// <summary>The page's text in reading order, once a step arranged it; otherwise the engine's order is used.</summary>
+    public string? Text { get; set; }
 }

@@ -1,4 +1,5 @@
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
 
 namespace Bindery.Core.Storage;
@@ -19,11 +20,17 @@ public interface IPageProcessingRepository
     Task<Page?> ClaimNextAsync(Guid? preferredBookId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores the recognized text and marks the page completed, in one transaction – only if the page is still
-    /// processing (it may have been reset or deleted meanwhile). Text the user edited is kept.
+    /// Stores the recognized text and layout and marks the page completed, in one transaction – only if the page
+    /// is still processing (it may have been reset or deleted meanwhile). Text the user edited is kept; the
+    /// layout is always replaced.
     /// </summary>
     /// <returns>Whether the page was completed.</returns>
-    Task<bool> CompleteAsync(Guid pageId, string text, double? confidence, CancellationToken cancellationToken = default);
+    Task<bool> CompleteAsync(
+        Guid pageId,
+        string text,
+        double? confidence,
+        OcrResult layout,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Marks the page failed with <paramref name="error"/>, only if it is still processing.</summary>
     /// <returns>Whether the page was marked.</returns>

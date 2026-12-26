@@ -55,6 +55,24 @@ public sealed class PageProcessingWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task RunAsync_StoresTheArrangedTextAndTheLayout()
+    {
+        _step.Behavior = (context, _) =>
+        {
+            context.Text = "Arranged text";
+
+            return Task.CompletedTask;
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+
+        await RunUntilAsync(AllCompleted);
+
+        var page = Assert.Single(_pages.Snapshot());
+        Assert.Equal("Arranged text", _queue.Texts[page.Id].Text);
+        Assert.Equal($"Text of {page.Id}", _queue.Layouts[page.Id].Text);
+    }
+
+    [Fact]
     public async Task RunAsync_SplitsCapturesWithoutPagesBeforeProcessing()
     {
         await AddCaptureAsync(CaptureMode.DoublePage);

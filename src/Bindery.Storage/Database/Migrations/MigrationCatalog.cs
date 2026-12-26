@@ -9,5 +9,6 @@ internal static class MigrationCatalog
     [
         Migration001InitialSchema.Instance,
         Migration002CaptureSplits.Instance,
+        Migration003PageLayouts.Instance,
     ];
 }
