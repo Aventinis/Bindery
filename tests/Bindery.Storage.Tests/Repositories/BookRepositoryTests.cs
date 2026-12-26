@@ -114,7 +114,7 @@ public sealed class BookRepositoryTests : IDisposable
     {
         var (book, capture, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
         await _storage.Texts.SaveAsync(left.Id, "Chapter one", PageTextSource.Ocr, 0.9, Ct);
-        await _storage.Chapters.AddAsync(left.Id, "One", Ct);
+        await _storage.Chapters.AddAsync(left.Id, 0, "One", Ct);
         await _storage.Books.UpdateAsync(book with { CoverPageId = left.Id }, Ct);
         var bookDirectory = _storage.Files.GetBookDirectory(book.Id);
 
