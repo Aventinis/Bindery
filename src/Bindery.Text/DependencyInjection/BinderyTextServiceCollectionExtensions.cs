@@ -1,4 +1,5 @@
 using Bindery.Core.Text;
+using Bindery.Text.PageRoles;
 using Bindery.Text.ReadingOrder;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public static class BinderyTextServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IReadingOrder, ReadingOrderArranger>();
+        services.AddSingleton<IPageRoleClassifier, PageRoleClassifier>();
 
         return services;
     }

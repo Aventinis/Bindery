@@ -11,9 +11,6 @@ namespace Bindery.Text.ReadingOrder;
 /// </remarks>
 internal sealed class ReadingOrderArranger : IReadingOrder
 {
-    /// <summary>Pieces with fewer characters (page numbers, drop caps) do not count for the typical word height.</summary>
-    private const int MinTypicalLength = 3;
-
     public string Arrange(OcrResult recognition)
     {
         ArgumentNullException.ThrowIfNull(recognition);
@@ -29,17 +26,9 @@ internal sealed class ReadingOrderArranger : IReadingOrder
             return string.Empty;
         }
 
-        var lineHeight = TypicalHeight(pieces);
+        var lineHeight = LineHeight.Typical(pieces);
         var regions = LayoutRegions.Split(pieces, lineHeight);
 
         return string.Join("\n\n", regions.Select(region => string.Join('\n', RowBuilder.Rows(region, lineHeight))));
-    }
-
-    private static double TypicalHeight(List<TextPiece> pieces)
-    {
-        var typical = pieces.Where(piece => piece.Text.Length >= MinTypicalLength).ToList();
-        var heights = (typical.Count > 0 ? typical : pieces).Select(piece => piece.WordHeight).Order().ToList();
-
-        return heights[heights.Count / 2];
     }
 }
