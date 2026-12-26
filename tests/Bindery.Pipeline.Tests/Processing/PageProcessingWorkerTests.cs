@@ -73,6 +73,43 @@ public sealed class PageProcessingWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task RunAsync_StoresTheSuggestedRole()
+    {
+        _step.Behavior = (context, _) =>
+        {
+            context.SuggestedRole = PageRole.Illustration;
+
+            return Task.CompletedTask;
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+
+        await RunUntilAsync(AllCompleted);
+
+        var page = Assert.Single(_pages.Snapshot());
+        Assert.Equal(PageRole.Illustration, page.Role);
+        Assert.Equal(PageRoleSource.Suggested, page.RoleSource);
+    }
+
+    [Fact]
+    public async Task RunAsync_KeepsTheRoleTheUserChose()
+    {
+        _step.Behavior = (context, _) =>
+        {
+            context.SuggestedRole = PageRole.Illustration;
+
+            return Task.CompletedTask;
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+        await _pages.SetRoleAsync(Assert.Single(_pages.Snapshot()).Id, PageRole.Skip, Token);
+
+        await RunUntilAsync(AllCompleted);
+
+        var page = Assert.Single(_pages.Snapshot());
+        Assert.Equal(PageRole.Skip, page.Role);
+        Assert.Equal(PageRoleSource.User, page.RoleSource);
+    }
+
+    [Fact]
     public async Task RunAsync_SplitsCapturesWithoutPagesBeforeProcessing()
     {
         await AddCaptureAsync(CaptureMode.DoublePage);

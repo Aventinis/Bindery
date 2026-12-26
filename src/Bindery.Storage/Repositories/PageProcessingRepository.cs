@@ -1,5 +1,4 @@
 using Bindery.Core.Models;
-using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
 using Bindery.Core.Storage;
 using Bindery.Storage.Database;
@@ -17,9 +16,11 @@ internal sealed class PageProcessingRepository(
     private const int Completed = (int)PageProcessingState.Completed;
     private const int Failed = (int)PageProcessingState.Failed;
     private const int UserEdited = (int)PageTextSource.UserEdited;
+    private const int SuggestedRole = (int)PageRoleSource.Suggested;
 
     /// <summary>The page columns in the order <see cref="PageRepository.Map"/> reads them; RETURNING allows no alias.</summary>
-    private const string ReturnedColumns = "id, book_id, capture_id, side, processing_state, processing_error";
+    private const string ReturnedColumns =
+        "id, book_id, capture_id, side, processing_state, processing_error, role, role_source";
 
     public async Task<int> ResetInterruptedAsync(CancellationToken cancellationToken = default)
     {
@@ -56,17 +57,24 @@ internal sealed class PageProcessingRepository(
 
     public async Task<bool> CompleteAsync(
         Guid pageId,
-        string text,
-        double? confidence,
-        OcrResult layout,
+        PageRecognition recognition,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(recognition);
+        ArgumentNullException.ThrowIfNull(recognition.Text, nameof(recognition));
+        ArgumentNullException.ThrowIfNull(recognition.Layout, nameof(recognition));
 
-        if (confidence is < 0 or > 1)
+        if (recognition.Confidence is < 0 or > 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(confidence), confidence, "Confidence must be between 0 and 1.");
+            throw new ArgumentOutOfRangeException(
+                nameof(recognition),
+                recognition.Confidence,
+                "Confidence must be between 0 and 1.");
+        }
+
+        if (!Enum.IsDefined(recognition.SuggestedRole))
+        {
+            throw new ArgumentOutOfRangeException(nameof(recognition), recognition.SuggestedRole, "Unknown page role.");
         }
 
         await using var connection = await connections.OpenAsync(cancellationToken);
@@ -79,27 +87,9 @@ internal sealed class PageProcessingRepository(
 
         var updatedAt = SqliteValues.FromTimestamp(timeProvider.GetUtcNow());
 
-        // Text the user corrected wins over a new recognition run.
-        await using var command = connection
-            .CreateCommand(
-                $"""
-                INSERT INTO page_texts (page_id, text, source, confidence, updated_at)
-                VALUES ($page, $text, {(int)PageTextSource.Ocr}, $confidence, $updated)
-                ON CONFLICT (page_id) DO UPDATE SET
-                    text = excluded.text,
-                    source = excluded.source,
-                    confidence = excluded.confidence,
-                    updated_at = excluded.updated_at
-                WHERE page_texts.source <> {UserEdited};
-                """,
-                transaction)
-            .WithParameter("$page", SqliteValues.FromGuid(pageId))
-            .WithParameter("$text", text)
-            .WithParameter("$confidence", confidence)
-            .WithParameter("$updated", updatedAt);
-
-        await command.ExecuteNonQueryAsync(cancellationToken);
-        await PageLayoutRepository.SaveAsync(connection, transaction, pageId, layout, updatedAt, cancellationToken);
+        await SaveTextAsync(connection, transaction, pageId, recognition, updatedAt, cancellationToken);
+        await PageLayoutRepository.SaveAsync(connection, transaction, pageId, recognition.Layout, updatedAt, cancellationToken);
+        await SuggestRoleAsync(connection, transaction, pageId, recognition.SuggestedRole, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return true;
@@ -160,6 +150,52 @@ internal sealed class PageProcessingRepository(
             """);
 
         return await command.ReadAllAsync(CaptureRepository.Map, cancellationToken);
+    }
+
+    /// <summary>Stores the recognized text, unless the user corrected it: their text wins over a new run.</summary>
+    private static async Task SaveTextAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Guid pageId,
+        PageRecognition recognition,
+        long updatedAt,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection
+            .CreateCommand(
+                $"""
+                INSERT INTO page_texts (page_id, text, source, confidence, updated_at)
+                VALUES ($page, $text, {(int)PageTextSource.Ocr}, $confidence, $updated)
+                ON CONFLICT (page_id) DO UPDATE SET
+                    text = excluded.text,
+                    source = excluded.source,
+                    confidence = excluded.confidence,
+                    updated_at = excluded.updated_at
+                WHERE page_texts.source <> {UserEdited};
+                """,
+                transaction)
+            .WithParameter("$page", SqliteValues.FromGuid(pageId))
+            .WithParameter("$text", recognition.Text)
+            .WithParameter("$confidence", recognition.Confidence)
+            .WithParameter("$updated", updatedAt);
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Replaces a suggested role with the new suggestion; a role the user chose stays.</summary>
+    private static async Task SuggestRoleAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        Guid pageId,
+        PageRole role,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection
+            .CreateCommand($"UPDATE pages SET role = $role WHERE id = $id AND role_source = {SuggestedRole};", transaction)
+            .WithParameter("$id", SqliteValues.FromGuid(pageId))
+            .WithParameter("$role", SqliteValues.FromEnum(role));
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>Moves a page from processing to <paramref name="state"/>; does nothing in any other state.</summary>

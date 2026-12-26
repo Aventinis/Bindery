@@ -10,10 +10,14 @@ namespace Bindery.Core.Models;
 /// <param name="Side">Which part of the capture this page is.</param>
 /// <param name="ProcessingState">Progress of image processing and OCR for this page.</param>
 /// <param name="ProcessingError">Error message of the last failed processing attempt.</param>
+/// <param name="Role">What the page contributes to the book.</param>
+/// <param name="RoleSource">Whether the role was suggested or chosen by the user.</param>
 public sealed record Page(
     Guid Id,
     Guid BookId,
     Guid CaptureId,
     PageSide Side,
     PageProcessingState ProcessingState,
-    string? ProcessingError);
+    string? ProcessingError,
+    PageRole Role = PageRole.Text,
+    PageRoleSource RoleSource = PageRoleSource.Suggested);

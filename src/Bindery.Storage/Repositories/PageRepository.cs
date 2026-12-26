@@ -8,7 +8,8 @@ namespace Bindery.Storage.Repositories;
 /// <inheritdoc cref="IPageRepository"/>
 internal sealed class PageRepository(SqliteConnectionFactory connections, IBookFileStore files) : IPageRepository
 {
-    private const string Columns = "p.id, p.book_id, p.capture_id, p.side, p.processing_state, p.processing_error";
+    private const string Columns =
+        "p.id, p.book_id, p.capture_id, p.side, p.processing_state, p.processing_error, p.role, p.role_source";
 
     public async Task<IReadOnlyList<Page>> SetPagesForCaptureAsync(
         Guid captureId,
@@ -87,6 +88,26 @@ internal sealed class PageRepository(SqliteConnectionFactory connections, IBookF
         await using var connection = await connections.OpenAsync(cancellationToken);
 
         return await GetByCaptureAsync(connection, transaction: null, captureId, cancellationToken);
+    }
+
+    public async Task SetRoleAsync(Guid pageId, PageRole role, CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(role))
+        {
+            throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown page role.");
+        }
+
+        await using var connection = await connections.OpenAsync(cancellationToken);
+        await using var command = connection
+            .CreateCommand("UPDATE pages SET role = $role, role_source = $source WHERE id = $id;")
+            .WithParameter("$id", SqliteValues.FromGuid(pageId))
+            .WithParameter("$role", SqliteValues.FromEnum(role))
+            .WithParameter("$source", SqliteValues.FromEnum(PageRoleSource.User));
+
+        if (await command.ExecuteNonQueryAsync(cancellationToken) == 0)
+        {
+            throw new EntityNotFoundException(nameof(Page), pageId);
+        }
     }
 
     public async Task UpdateProcessingStateAsync(
@@ -200,6 +221,8 @@ internal sealed class PageRepository(SqliteConnectionFactory connections, IBookF
             reader.GetGuidValue(2),
             (PageSide)reader.GetInt32(3),
             (PageProcessingState)reader.GetInt32(4),
-            reader.GetNullableString(5));
+            reader.GetNullableString(5),
+            (PageRole)reader.GetInt32(6),
+            (PageRoleSource)reader.GetInt32(7));
     }
 }

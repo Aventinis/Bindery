@@ -35,6 +35,14 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyText_RegistersThePageRoleClassifier()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IPageRoleClassifier>());
+    }
+
+    [Fact]
     public void AddBinderyText_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

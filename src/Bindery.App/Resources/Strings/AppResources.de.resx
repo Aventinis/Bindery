@@ -195,4 +195,55 @@
   <data name="PagesPageFailed" xml:space="preserve">
     <value>Text fehlgeschlagen</value>
   </data>
+  <data name="PagesSetRole" xml:space="preserve">
+    <value>Seitenrolle…</value>
+  </data>
+  <data name="PagesRoleSideTitle" xml:space="preserve">
+    <value>Welche Seite?</value>
+  </data>
+  <data name="PagesRoleSideLeft" xml:space="preserve">
+    <value>Linke Seite</value>
+  </data>
+  <data name="PagesRoleSideRight" xml:space="preserve">
+    <value>Rechte Seite</value>
+  </data>
+  <data name="PagesRoleSideBoth" xml:space="preserve">
+    <value>Beide Seiten</value>
+  </data>
+  <data name="PagesRoleTitle" xml:space="preserve">
+    <value>Rolle der Seite</value>
+  </data>
+  <data name="PagesRoleNotReady" xml:space="preserve">
+    <value>Die Seiten dieses Fotos werden noch erstellt. Versuche es gleich noch einmal.</value>
+  </data>
+  <data name="PageRoleText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="PageRoleIllustration" xml:space="preserve">
+    <value>Illustration</value>
+  </data>
+  <data name="PageRoleContents" xml:space="preserve">
+    <value>Inhaltsverzeichnis</value>
+  </data>
+  <data name="PageRoleSkip" xml:space="preserve">
+    <value>Überspringen</value>
+  </data>
+  <data name="PageRoleBadgeText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="PageRoleBadgeIllustration" xml:space="preserve">
+    <value>Bild</value>
+  </data>
+  <data name="PageRoleBadgeContents" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="PageRoleBadgeSkip" xml:space="preserve">
+    <value>Übersprungen</value>
+  </data>
+  <data name="PagesExcludedFormat" xml:space="preserve">
+    <value>{0} Seiten nicht im Buchtext</value>
+  </data>
+  <data name="PagesExcludedOne" xml:space="preserve">
+    <value>1 Seite nicht im Buchtext</value>
+  </data>
 </root>

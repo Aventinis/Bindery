@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Storage.Database;
 using Bindery.Storage.Database.Migrations;
 using Bindery.Storage.Tests.Infrastructure;
@@ -89,6 +90,31 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal("3", await QueryStringAsync(upgraded, "SELECT processing_state FROM pages WHERE id = '0190a000-0000-7000-8000-0000000000f0';"));
         Assert.Equal("Corrected by hand", await QueryStringAsync(upgraded, "SELECT text FROM page_texts WHERE page_id = '0190a000-0000-7000-8000-0000000000e0';"));
         Assert.Equal("0", await QueryStringAsync(upgraded, "SELECT COUNT(*) FROM page_layouts;"));
+    }
+
+    [Fact]
+    public async Task MigrateAsync_MakesExistingPagesTextWithASuggestedRole()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator(MigrationCatalog.All.Take(3).ToList()).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                """
+                INSERT INTO books (id, title, status, created_at, updated_at) VALUES ('0190a000-0000-7000-8000-00000000000b', 'Old', 0, 0, 0);
+                INSERT INTO captures (id, book_id, position, mode, captured_at) VALUES ('0190a000-0000-7000-8000-00000000000c', '0190a000-0000-7000-8000-00000000000b', 0, 1, 0);
+                INSERT INTO pages (id, book_id, capture_id, side, processing_state, processing_error) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 0, 2, NULL);
+                """);
+        }
+
+        var page = await _storage.Pages.GetAsync(Guid.Parse("0190a000-0000-7000-8000-0000000000d0"), Ct);
+
+        Assert.NotNull(page);
+        Assert.Equal(PageRole.Text, page.Role);
+        Assert.Equal(PageRoleSource.Suggested, page.RoleSource);
+        Assert.Equal(PageProcessingState.Completed, page.ProcessingState);
     }
 
     [Fact]
