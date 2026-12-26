@@ -132,12 +132,14 @@ src/
     Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
+    Text/                IReadingOrder (recognized layout → text in reading order)
     Processing/          IPageProcessingStep + PageProcessingContext, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
-                         fails pages atomically (state transitions on the pages table)
+                         fails pages atomically (state transitions on the pages table); PageLayoutRepository
+    Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
   Bindery.Imaging/       image processing with SkiaSharp
@@ -154,14 +156,18 @@ src/
                          FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw)
-  Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
+  Bindery.Text/          text from recognized layouts; later paragraphs, dehyphenation, headers/footers, chapters
+    ReadingOrder/        ReadingOrderArranger (IReadingOrder): LayoutRegions (bands at wide gaps, columns only if
+                         both sides hold running text) → RowBuilder (pieces join a row where the facing word ends
+                         lie level; drop caps go in front of the first line beside them)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
-                         claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep,
+                         claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
+                         ArrangeTextStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
@@ -171,7 +177,7 @@ src/
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
                          Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
-                         optionally after page preparation (switches per step)
+                         optionally after page preparation (switches per step) and in reading order
     Controls/            custom MAUI controls (CameraPreview)
     Features/Shared/     helpers used by several screens (ProcessingStatusText)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
@@ -253,7 +259,9 @@ Further rules:
   RETURNING` in reading order (preferred book first), completing and failing only apply to a page that is
   still `Processing` – a page deleted, re-split or reset meanwhile simply drops the result. At start,
   `Processing` pages from a killed run go back to `Pending`. OCR never overwrites text with source
-  `UserEdited`. The worker processes one page at a time; its work file lives in the cache directory and is
+  `UserEdited`. Completing a page also stores its recognized layout (`page_layouts`: blocks, lines and words
+  with positions in the prepared image, as JSON) – the source the page text is derived from in reading order;
+  the layout is replaced even when the text was edited by the user. The worker processes one page at a time; its work file lives in the cache directory and is
   deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`.
 
 ## Commands

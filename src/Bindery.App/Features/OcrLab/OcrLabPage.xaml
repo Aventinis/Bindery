@@ -23,7 +23,7 @@
             Grid.Row="2"
             ColumnDefinitions="Auto,*,Auto,*"
             ColumnSpacing="8"
-            RowDefinitions="Auto,Auto">
+            RowDefinitions="Auto,Auto,Auto">
             <Switch IsToggled="{Binding PreparePages}" VerticalOptions="Center" />
             <Label
                 Grid.Column="1"
@@ -55,6 +55,15 @@
                 Grid.Row="1"
                 Grid.Column="3"
                 Text="Grayscale"
+                VerticalOptions="Center" />
+            <Switch
+                Grid.Row="2"
+                IsToggled="{Binding ArrangeText}"
+                VerticalOptions="Center" />
+            <Label
+                Grid.Row="2"
+                Grid.Column="1"
+                Text="Reading order"
                 VerticalOptions="Center" />
         </Grid>
 

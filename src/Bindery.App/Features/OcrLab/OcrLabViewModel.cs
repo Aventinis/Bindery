@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Bindery.Core.Imaging;
 using Bindery.Core.Ocr;
+using Bindery.Core.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -17,10 +18,14 @@ public sealed partial class OcrLabViewModel : ObservableObject
     private readonly OcrLabRunner _runner;
     private readonly ILogger<OcrLabViewModel> _logger;
 
-    public OcrLabViewModel(IEnumerable<IOcrEngine> engines, IPagePreparer preparer, ILogger<OcrLabViewModel> logger)
+    public OcrLabViewModel(
+        IEnumerable<IOcrEngine> engines,
+        IPagePreparer preparer,
+        IReadingOrder readingOrder,
+        ILogger<OcrLabViewModel> logger)
     {
         _engines = engines.ToList();
-        _runner = new OcrLabRunner(preparer);
+        _runner = new OcrLabRunner(preparer, readingOrder);
         _logger = logger;
         EngineNames = _engines.Select(engine => engine.Name).ToList();
         SelectedEngine = EngineNames.FirstOrDefault();
@@ -50,6 +55,10 @@ public sealed partial class OcrLabViewModel : ObservableObject
     [ObservableProperty]
     public partial bool Grayscale { get; set; } = true;
 
+    /// <summary>Whether the text is rebuilt in reading order from the line positions (#40) instead of the engine's block order.</summary>
+    [ObservableProperty]
+    public partial bool ArrangeText { get; set; }
+
     [RelayCommand]
     private async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -68,7 +77,7 @@ public sealed partial class OcrLabViewModel : ObservableObject
 
         try
         {
-            await _runner.RunAsync(engine, options, preparation, progress, cancellationToken);
+            await _runner.RunAsync(engine, options, preparation, ArrangeText, progress, cancellationToken);
         }
         catch (OperationCanceledException)
         {

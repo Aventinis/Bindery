@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
 using Bindery.Core.Storage;
 
@@ -16,6 +17,9 @@ internal sealed class InMemoryPageProcessingRepository(
 
     /// <summary>Stored texts and confidences by page id.</summary>
     public ConcurrentDictionary<Guid, (string Text, double? Confidence)> Texts { get; } = new();
+
+    /// <summary>Stored layouts by page id.</summary>
+    public ConcurrentDictionary<Guid, OcrResult> Layouts { get; } = new();
 
     /// <summary>Order in which pages were claimed.</summary>
     public ConcurrentQueue<Guid> Claimed { get; } = new();
@@ -67,13 +71,19 @@ internal sealed class InMemoryPageProcessingRepository(
         }
     }
 
-    public Task<bool> CompleteAsync(Guid pageId, string text, double? confidence, CancellationToken cancellationToken = default)
+    public Task<bool> CompleteAsync(
+        Guid pageId,
+        string text,
+        double? confidence,
+        OcrResult layout,
+        CancellationToken cancellationToken = default)
     {
         var completed = pages.TryChange(pageId, page => FromProcessing(page, PageProcessingState.Completed, null));
 
         if (completed)
         {
             Texts[pageId] = (text, confidence);
+            Layouts[pageId] = layout;
         }
 
         return Task.FromResult(completed);

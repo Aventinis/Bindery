@@ -120,7 +120,8 @@ internal sealed partial class PageProcessingWorker(
             var recognition = context.Recognition
                 ?? throw new InvalidOperationException("No processing step recognized the text.");
             var confidence = recognition.AverageWordConfidence is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
-            var completed = await queue.CompleteAsync(page.Id, recognition.Text, confidence, cancellationToken);
+            var text = context.Text ?? recognition.Text;
+            var completed = await queue.CompleteAsync(page.Id, text, confidence, recognition, cancellationToken);
 
             LogProcessed(page.Id, completed, (long)timeProvider.GetElapsedTime(started).TotalMilliseconds);
         }

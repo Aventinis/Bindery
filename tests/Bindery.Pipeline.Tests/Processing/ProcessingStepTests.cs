@@ -53,6 +53,26 @@ public sealed class ProcessingStepTests : IDisposable
             () => new RecognizeTextStep(new FakeOcrEngine()).ExecuteAsync(CreateContext(), Token));
     }
 
+    [Fact]
+    public async Task ArrangeTextStep_PutsTheRecognizedTextIntoReadingOrder()
+    {
+        var readingOrder = new FakeReadingOrder();
+        var context = CreateContext();
+        context.Recognition = FakeProcessingStep.Result("Recognized");
+
+        await new ArrangeTextStep(readingOrder).ExecuteAsync(context, Token);
+
+        Assert.Same(context.Recognition, Assert.Single(readingOrder.Calls));
+        Assert.Equal("Arranged: Recognized", context.Text);
+    }
+
+    [Fact]
+    public async Task ArrangeTextStep_NeedsARecognition()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new ArrangeTextStep(new FakeReadingOrder()).ExecuteAsync(CreateContext(), Token));
+    }
+
     private PageProcessingContext CreateContext()
     {
         Directory.CreateDirectory(_files.Root);

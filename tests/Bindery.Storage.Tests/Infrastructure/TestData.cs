@@ -1,4 +1,5 @@
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 
 namespace Bindery.Storage.Tests.Infrastructure;
 
@@ -50,5 +51,19 @@ internal static class TestData
     public static IReadOnlyList<Guid> Ids(IEnumerable<ScanCapture> captures)
     {
         return captures.Select(capture => capture.Id).ToList();
+    }
+
+    /// <summary>A recognized layout with one block that holds one line per entry of <paramref name="lines"/>.</summary>
+    public static OcrResult Layout(params string[] lines)
+    {
+        var ocrLines = lines
+            .Select((text, index) => new OcrLine(
+                text,
+                new OcrBoundingBox(10, 20 + (index * 30), 400, 24),
+                0.9,
+                [new OcrWord(text, new OcrBoundingBox(10, 20 + (index * 30), 400, 24), 0.9)]))
+            .ToList();
+
+        return new OcrResult(500, 800, [new OcrBlock(new OcrBoundingBox(10, 20, 400, lines.Length * 30), ocrLines)]);
     }
 }
