@@ -1,5 +1,6 @@
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
+using Bindery.Core.Processing;
 
 namespace Bindery.Storage.Tests.Infrastructure;
 
@@ -65,5 +66,15 @@ internal static class TestData
             .ToList();
 
         return new OcrResult(500, 800, [new OcrBlock(new OcrBoundingBox(10, 20, 400, lines.Length * 30), ocrLines)]);
+    }
+
+    /// <summary>What processing hands to the queue for a completed page.</summary>
+    public static PageRecognition Recognition(
+        string text,
+        double? confidence,
+        OcrResult layout,
+        PageRole role = PageRole.Text)
+    {
+        return new PageRecognition(text, confidence, layout, role);
     }
 }

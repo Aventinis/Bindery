@@ -10,7 +10,7 @@ public interface IPageRepository
     /// <summary>
     /// Defines which pages a capture consists of: either only <see cref="PageSide.Single"/>, or
     /// <see cref="PageSide.Left"/> and/or <see cref="PageSide.Right"/>. Existing pages whose side is kept
-    /// keep their id (so chapters and texts stay attached) and are reset to
+    /// keep their id (so chapters, texts and roles stay attached) and are reset to
     /// <see cref="PageProcessingState.Pending"/>; pages of removed sides are deleted with their files.
     /// Returns the pages of the capture in reading order.
     /// </summary>
@@ -29,6 +29,14 @@ public interface IPageRepository
 
     /// <summary>Returns the pages of a capture in reading order; empty if it has none (yet).</summary>
     Task<IReadOnlyList<Page>> GetByCaptureAsync(Guid captureId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the role the user chose for a page; later recognition runs keep it. The page's text and processing
+    /// state stay as they are.
+    /// </summary>
+    /// <exception cref="EntityNotFoundException">The page does not exist.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not a defined role.</exception>
+    Task SetRoleAsync(Guid pageId, PageRole role, CancellationToken cancellationToken = default);
 
     /// <summary>Records the processing progress of a page.</summary>
     /// <exception cref="EntityNotFoundException">The page does not exist.</exception>

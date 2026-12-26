@@ -84,6 +84,6 @@ public sealed class PageLayoutRepositoryTests : IDisposable
     private async Task CompleteAsync(Guid pageId, OcrResult layout)
     {
         await _storage.Processing.ClaimNextAsync(null, Ct);
-        Assert.True(await _storage.Processing.CompleteAsync(pageId, layout.Text, null, layout, Ct));
+        Assert.True(await _storage.Processing.CompleteAsync(pageId, TestData.Recognition(layout.Text, null, layout), Ct));
     }
 }

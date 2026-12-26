@@ -23,4 +23,7 @@ public sealed class PageProcessingContext(Page page, string workFilePath)
 
     /// <summary>The page's text in reading order, once a step arranged it; otherwise the engine's order is used.</summary>
     public string? Text { get; set; }
+
+    /// <summary>The role suggested from the layout, once a step classified the page; otherwise the page is text.</summary>
+    public PageRole? SuggestedRole { get; set; }
 }

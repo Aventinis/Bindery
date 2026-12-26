@@ -85,6 +85,16 @@ internal sealed class InMemoryPageRepository(InMemoryCaptureRepository? captures
         return Task.CompletedTask;
     }
 
+    public Task SetRoleAsync(Guid pageId, PageRole role, CancellationToken cancellationToken = default)
+    {
+        if (!TryChange(pageId, page => page with { Role = role, RoleSource = PageRoleSource.User }))
+        {
+            throw new EntityNotFoundException(nameof(Page), pageId);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<Page?> GetAsync(Guid pageId, CancellationToken cancellationToken = default)
     {
         lock (_lock)

@@ -141,6 +141,68 @@ public sealed class PageRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task SetPagesForCaptureAsync_CreatesTextPagesWithASuggestedRole()
+    {
+        var (_, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+
+        Assert.All([left, right], page => Assert.Equal(PageRole.Text, page.Role));
+        Assert.All([left, right], page => Assert.Equal(PageRoleSource.Suggested, page.RoleSource));
+    }
+
+    [Fact]
+    public async Task SetRoleAsync_StoresTheRoleAsTheUsersChoice()
+    {
+        var (_, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+
+        await _storage.Pages.SetRoleAsync(left.Id, PageRole.Contents, Ct);
+
+        Assert.Equal(left with { Role = PageRole.Contents, RoleSource = PageRoleSource.User }, await _storage.Pages.GetAsync(left.Id, Ct));
+        Assert.Equal(right, await _storage.Pages.GetAsync(right.Id, Ct));
+    }
+
+    [Fact]
+    public async Task SetRoleAsync_KeepsTheTextAndTheProcessingState()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+        await _storage.Processing.CompleteAsync(left.Id, TestData.Recognition("Recognized", 0.9, TestData.Layout("Recognized")), Ct);
+
+        await _storage.Pages.SetRoleAsync(left.Id, PageRole.Skip, Ct);
+
+        var page = await _storage.Pages.GetAsync(left.Id, Ct);
+        Assert.Equal(PageProcessingState.Completed, page!.ProcessingState);
+        Assert.Equal("Recognized", (await _storage.Texts.GetAsync(left.Id, Ct))!.Text);
+    }
+
+    [Fact]
+    public async Task SetPagesForCaptureAsync_KeepsTheRoleOfKeptSides()
+    {
+        var (_, capture, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Pages.SetRoleAsync(left.Id, PageRole.Illustration, Ct);
+
+        var pages = await _storage.Pages.SetPagesForCaptureAsync(capture.Id, [PageSide.Left, PageSide.Right], Ct);
+
+        Assert.Equal(PageRole.Illustration, pages[0].Role);
+        Assert.Equal(PageRoleSource.User, pages[0].RoleSource);
+    }
+
+    [Fact]
+    public async Task SetRoleAsync_ThrowsForUnknownPage()
+    {
+        await Assert.ThrowsAsync<EntityNotFoundException>(
+            () => _storage.Pages.SetRoleAsync(Guid.CreateVersion7(), PageRole.Skip, Ct));
+    }
+
+    [Fact]
+    public async Task SetRoleAsync_RejectsAnUndefinedRole()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => _storage.Pages.SetRoleAsync(left.Id, (PageRole)42, Ct));
+    }
+
+    [Fact]
     public async Task UpdateProcessingStateAsync_StoresStateAndError()
     {
         var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);

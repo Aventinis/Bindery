@@ -73,17 +73,15 @@ internal sealed class InMemoryPageProcessingRepository(
 
     public Task<bool> CompleteAsync(
         Guid pageId,
-        string text,
-        double? confidence,
-        OcrResult layout,
+        PageRecognition recognition,
         CancellationToken cancellationToken = default)
     {
-        var completed = pages.TryChange(pageId, page => FromProcessing(page, PageProcessingState.Completed, null));
+        var completed = pages.TryChange(pageId, page => Complete(page, recognition.SuggestedRole));
 
         if (completed)
         {
-            Texts[pageId] = (text, confidence);
-            Layouts[pageId] = layout;
+            Texts[pageId] = (recognition.Text, recognition.Confidence);
+            Layouts[pageId] = recognition.Layout;
         }
 
         return Task.FromResult(completed);
@@ -132,6 +130,16 @@ internal sealed class InMemoryPageProcessingRepository(
         return page.ProcessingState == PageProcessingState.Processing
             ? page with { ProcessingState = PageProcessingState.Pending }
             : null;
+    }
+
+    /// <summary>Completes a processing page; a suggested role is replaced, one the user chose stays.</summary>
+    private static Page? Complete(Page page, PageRole suggestedRole)
+    {
+        var completed = FromProcessing(page, PageProcessingState.Completed, null);
+
+        return completed is not null && completed.RoleSource == PageRoleSource.Suggested
+            ? completed with { Role = suggestedRole }
+            : completed;
     }
 
     private static Page? FromProcessing(Page page, PageProcessingState state, string? error)
