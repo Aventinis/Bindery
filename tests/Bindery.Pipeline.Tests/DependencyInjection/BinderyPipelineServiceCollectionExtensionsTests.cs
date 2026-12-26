@@ -38,6 +38,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());
+        Assert.NotNull(provider.GetService<IBookTextService>());
         Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
@@ -64,6 +65,10 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IOcrEngine, FakeOcrEngine>();
         services.AddSingleton<IReadingOrder, FakeReadingOrder>();
         services.AddSingleton<IPageRoleClassifier, FakePageRoleClassifier>();
+        services.AddSingleton<IPageTextRepository, InMemoryPageTextRepository>();
+        services.AddSingleton<IPageLayoutRepository, InMemoryPageLayoutRepository>();
+        services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
+        services.AddSingleton<IBookTextComposer, RecordingBookTextComposer>();
         services.AddSingleton<IPageProcessingRepository>(provider => new InMemoryPageProcessingRepository(
             (InMemoryPageRepository)provider.GetRequiredService<IPageRepository>(),
             (InMemoryCaptureRepository)provider.GetRequiredService<ICaptureRepository>()));

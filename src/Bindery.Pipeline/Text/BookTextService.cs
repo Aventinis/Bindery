@@ -1,0 +1,57 @@
+using Bindery.Core.Models;
+using Bindery.Core.Storage;
+using Bindery.Core.Text;
+
+namespace Bindery.Pipeline.Text;
+
+/// <inheritdoc cref="IBookTextService"/>
+/// <remarks>
+/// A page's lines come from the text the user edited, else from the stored layout – with positions, for the
+/// best paragraphs – and, for a page recognized before layouts were stored, from its text. Each layout is
+/// loaded, turned into lines and dropped before the next page, so the book never holds more than one layout.
+/// </remarks>
+internal sealed class BookTextService(
+    IPageRepository pages,
+    IPageTextRepository texts,
+    IPageLayoutRepository layouts,
+    IPageLineExtractor extractor,
+    IBookTextComposer composer) : IBookTextService
+{
+    public async Task<BookText> ComposeAsync(Guid bookId, CancellationToken cancellationToken = default)
+    {
+        var bookPages = await pages.GetByBookAsync(bookId, cancellationToken);
+        var lines = new List<PageLines>();
+
+        foreach (var page in bookPages.Where(page => page.Role.IsBookText()))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await LinesOfAsync(page.Id, cancellationToken) is { } pageLines)
+            {
+                lines.Add(pageLines);
+            }
+        }
+
+        return composer.Compose(lines);
+    }
+
+    /// <summary>The lines of a page, or <see langword="null"/> if it has no text yet.</summary>
+    private async Task<PageLines?> LinesOfAsync(Guid pageId, CancellationToken cancellationToken)
+    {
+        var text = await texts.GetAsync(pageId, cancellationToken);
+
+        if (text?.Source == PageTextSource.UserEdited)
+        {
+            return extractor.FromText(pageId, text.Text);
+        }
+
+        var layout = await layouts.GetAsync(pageId, cancellationToken);
+
+        if (layout is not null)
+        {
+            return extractor.FromLayout(pageId, layout);
+        }
+
+        return text is null ? null : extractor.FromText(pageId, text.Text);
+    }
+}
