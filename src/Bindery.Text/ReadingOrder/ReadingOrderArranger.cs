@@ -5,30 +5,20 @@ namespace Bindery.Text.ReadingOrder;
 
 /// <inheritdoc cref="IReadingOrder"/>
 /// <remarks>
-/// Uses only the positions of the recognized lines: the page is cut into regions (<see cref="LayoutRegions"/>),
-/// and the pieces of each region are joined into rows (<see cref="RowBuilder"/>). The engine's blocks are
-/// ignored; they often split a curved paragraph into fragments that come out of order.
+/// Uses only the positions of the recognized lines (<see cref="ArrangedPage"/>): regions are separated by a
+/// blank line, their rows by a line break.
 /// </remarks>
 internal sealed class ReadingOrderArranger : IReadingOrder
 {
     public string Arrange(OcrResult recognition)
     {
-        ArgumentNullException.ThrowIfNull(recognition);
+        var page = ArrangedPage.From(recognition);
 
-        var pieces = recognition.Blocks
-            .SelectMany(block => block.Lines)
-            .Select(TextPiece.From)
-            .Where(piece => piece.Text.Length > 0 && piece.Bounds.Height > 0)
-            .ToList();
+        return string.Join("\n\n", page.Regions.Select(RegionText));
+    }
 
-        if (pieces.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var lineHeight = LineHeight.Typical(pieces);
-        var regions = LayoutRegions.Split(pieces, lineHeight);
-
-        return string.Join("\n\n", regions.Select(region => string.Join('\n', RowBuilder.Rows(region, lineHeight))));
+    private static string RegionText(IReadOnlyList<ArrangedRow> rows)
+    {
+        return string.Join('\n', rows.Select(row => row.Text));
     }
 }

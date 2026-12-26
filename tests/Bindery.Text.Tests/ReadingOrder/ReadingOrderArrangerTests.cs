@@ -96,6 +96,18 @@ public sealed class ReadingOrderArrangerTests
     }
 
     [Fact]
+    public void Arrange_PutsADropCapInFrontOfTheFirstLineThatTouchesIt()
+    {
+        // The rectangle of the line beside the drop cap reaches a few pixels into the drop cap's.
+        var result = Page(
+            Block(Line("hen the story began", 96, Row(0), 444), Line("it was raining", 96, Row(1), 444)),
+            Block(Line("W", 40, Row(0), 60, height: 2 * LinePitch + LineHeight)),
+            Block(Line("and the third line", 40, Row(2), 500)));
+
+        Assert.Equal("When the story began\nit was raining\nand the third line", _arranger.Arrange(result));
+    }
+
+    [Fact]
     public void Arrange_SeparatesAHeadingAndAPageNumber()
     {
         var result = Page(
