@@ -5,6 +5,7 @@ using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
+using Bindery.Core.Text;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -37,7 +38,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());
-        Assert.Equal(["prepare", "recognize"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
+        Assert.Equal(["prepare", "recognize", "arrange"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
     [Fact]
@@ -61,6 +62,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IGutterDetector, FakeGutterDetector>();
         services.AddSingleton<IPagePreparer, FakePagePreparer>();
         services.AddSingleton<IOcrEngine, FakeOcrEngine>();
+        services.AddSingleton<IReadingOrder, FakeReadingOrder>();
         services.AddSingleton<IPageProcessingRepository>(provider => new InMemoryPageProcessingRepository(
             (InMemoryPageRepository)provider.GetRequiredService<IPageRepository>(),
             (InMemoryCaptureRepository)provider.GetRequiredService<ICaptureRepository>()));

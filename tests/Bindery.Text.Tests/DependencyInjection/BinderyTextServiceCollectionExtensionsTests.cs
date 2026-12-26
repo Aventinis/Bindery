@@ -1,3 +1,4 @@
+using Bindery.Core.Text;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bindery.Text.Tests.DependencyInjection;
@@ -23,6 +24,14 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider(options);
 
         Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void AddBinderyText_RegistersTheReadingOrder()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IReadingOrder>());
     }
 
     [Fact]

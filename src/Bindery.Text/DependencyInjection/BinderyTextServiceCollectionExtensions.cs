@@ -1,3 +1,6 @@
+using Bindery.Core.Text;
+using Bindery.Text.ReadingOrder;
+
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
@@ -13,6 +16,8 @@ public static class BinderyTextServiceCollectionExtensions
     public static IServiceCollection AddBinderyText(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IReadingOrder, ReadingOrderArranger>();
 
         return services;
     }
