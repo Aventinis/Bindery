@@ -18,6 +18,7 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakeThumbnailRenderer _renderer = new();
     private readonly FakePageSplitService _splitter = new();
+    private readonly RecordingPageDecisionTransfer _decisions = new();
     private readonly ProcessingSignal _signal = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly CaptureService _service;
@@ -25,7 +26,7 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     public CaptureServiceSplittingTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _signal, NullLogger<CaptureService>.Instance);
+        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _decisions, _signal, NullLogger<CaptureService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -111,6 +112,31 @@ public sealed class CaptureServiceSplittingTests : IDisposable
 
         Assert.Equal(CaptureMode.SinglePage, Assert.Single(_captures.Captures).Mode);
         Assert.Equal(capture with { Mode = CaptureMode.SinglePage }, _splitter.SplitCaptures[^1]);
+    }
+
+    [Fact]
+    public async Task SetModeAsync_CarriesTheUsersDecisionsOverToTheNewPagesAfterSplitting()
+    {
+        var capture = (await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token)).Capture;
+        var splitsBeforeApply = -1;
+        _decisions.BeforeApply = () => splitsBeforeApply = _splitter.SplitCaptures.Count;
+
+        await _service.SetModeAsync(capture.Id, CaptureMode.SinglePage, Token);
+
+        Assert.Equal([capture.Id], _decisions.ReadCaptures);
+        Assert.Equal([(capture.Id, capture.Id)], _decisions.Applied);
+        Assert.Equal(_splitter.SplitCaptures.Count, splitsBeforeApply);
+    }
+
+    [Fact]
+    public async Task SetModeAsync_LeavesTheDecisionsAloneWhenTheModeStaysTheSame()
+    {
+        var capture = (await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token)).Capture;
+
+        await _service.SetModeAsync(capture.Id, CaptureMode.DoublePage, Token);
+
+        Assert.Empty(_decisions.ReadCaptures);
+        Assert.Empty(_decisions.Applied);
     }
 
     [Fact]

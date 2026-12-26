@@ -15,6 +15,7 @@ internal sealed partial class CaptureService(
     IBookFileStore files,
     IThumbnailRenderer thumbnails,
     IPageSplitService splitter,
+    IPageDecisionTransfer decisions,
     ProcessingSignal signal,
     ILogger<CaptureService> logger) : ICaptureService
 {
@@ -61,8 +62,11 @@ internal sealed partial class CaptureService(
             ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
 
         // The new photo takes the old position (the old capture moves back by one) before the old one is
-        // deleted, so no moment exists without a photo of this page.
+        // deleted, so no moment exists without a photo of this page. The user's chapters, cover and roles move
+        // to the new pages first.
+        var decided = await decisions.ReadAsync(old, cancellationToken);
         var replacement = await TakeAndStoreAsync(StoreAtOldPosition, cancellationToken);
+        await decisions.ApplyAsync(decided, replacement.Capture.Id, CancellationToken.None);
         await captures.DeleteAsync(old.Id, CancellationToken.None);
 
         return replacement with { Capture = replacement.Capture with { Position = old.Position } };
@@ -75,12 +79,22 @@ internal sealed partial class CaptureService(
 
     public async Task SetModeAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default)
     {
+        var old = await captures.GetAsync(captureId, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
+
+        // Changing the mode deletes the pages; the user's chapters, cover and roles go to the new ones.
+        var decided = old.Mode == mode ? null : await decisions.ReadAsync(old, cancellationToken);
         await captures.SetModeAsync(captureId, mode, cancellationToken);
 
         var capture = await captures.GetAsync(captureId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(ScanCapture), captureId);
 
         await SplitAsync(capture, cancellationToken);
+
+        if (decided is not null)
+        {
+            await decisions.ApplyAsync(decided, captureId, CancellationToken.None);
+        }
     }
 
     public async Task<IReadOnlyList<CaptureThumbnail>> GetCapturesAsync(Guid bookId, CancellationToken cancellationToken = default)

@@ -1,0 +1,77 @@
+using Bindery.Core.Models;
+using Bindery.Core.Storage;
+using Bindery.Core.Text;
+using Bindery.Pipeline.Tests.Infrastructure;
+using Bindery.Pipeline.Text;
+
+namespace Bindery.Pipeline.Tests.Text;
+
+public sealed class BookContentServiceTests
+{
+    private static readonly Guid _bookId = Guid.CreateVersion7();
+    private static readonly Guid _firstPage = Guid.CreateVersion7();
+    private static readonly Guid _secondPage = Guid.CreateVersion7();
+
+    private readonly InMemoryBookRepository _books = new();
+    private readonly RecordingChapterDivider _divider = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ComposeAsync_DividesTheOutlineIntoChapters()
+    {
+        var book = _books.Add(_bookId, "The Silver Lake");
+        var chapter = new Chapter(Guid.CreateVersion7(), _bookId, "One", _secondPage, 0, ChapterSource.User);
+        var outline = new BookOutline(BookText.Empty, [_firstPage, _secondPage], [chapter]);
+
+        var content = await Service(outline).ComposeAsync(_bookId, Token);
+
+        Assert.Equal(book, content.Book);
+        Assert.Equal([_firstPage, _secondPage], _divider.PageOrder);
+        Assert.Equal([chapter], _divider.Chapters);
+        Assert.Equal([chapter.Id], content.Sections.Select(section => section.ChapterId));
+    }
+
+    [Fact]
+    public async Task ComposeAsync_UsesTheChosenCover()
+    {
+        _books.Add(_bookId, coverPageId: _secondPage);
+
+        var content = await Service(new BookOutline(BookText.Empty, [_firstPage, _secondPage], [])).ComposeAsync(_bookId, Token);
+
+        Assert.Equal(_secondPage, content.CoverPageId);
+    }
+
+    [Fact]
+    public async Task ComposeAsync_UsesTheFirstPageAsCoverIfNoneWasChosen()
+    {
+        _books.Add(_bookId);
+
+        var content = await Service(new BookOutline(BookText.Empty, [_firstPage, _secondPage], [])).ComposeAsync(_bookId, Token);
+
+        Assert.Equal(_firstPage, content.CoverPageId);
+    }
+
+    [Fact]
+    public async Task ComposeAsync_HasNoCoverWithoutPages()
+    {
+        _books.Add(_bookId);
+
+        var content = await Service(new BookOutline(BookText.Empty, [], [])).ComposeAsync(_bookId, Token);
+
+        Assert.Null(content.CoverPageId);
+        Assert.Empty(content.Sections);
+    }
+
+    [Fact]
+    public async Task ComposeAsync_ThrowsForUnknownBook()
+    {
+        await Assert.ThrowsAsync<EntityNotFoundException>(
+            () => Service(new BookOutline(BookText.Empty, [], [])).ComposeAsync(_bookId, Token));
+    }
+
+    private BookContentService Service(BookOutline outline)
+    {
+        return new BookContentService(_books, new FixedBookOutlineService(outline), _divider);
+    }
+}
