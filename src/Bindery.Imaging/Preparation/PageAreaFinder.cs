@@ -1,87 +1,135 @@
-using Bindery.Imaging.Analysis;
 using SkiaSharp;
 
 namespace Bindery.Imaging.Preparation;
 
 /// <summary>
-/// Finds the paper in a photo of a page by removing background from the edges inwards: columns and rows
-/// that are mostly far darker than the paper (table, the book's cover, a dark gap). It is deliberately
-/// cautious: paper in shadow, e.g. towards the fold, is much brighter than background and is kept, so the
-/// crop never cuts into text.
+/// Finds the area of the prepared page: the rectangle, turned to level the text lines, that holds the page.
+/// Its edges come from <see cref="PageEdges"/>. Text is never cut: text cells within the edges, and text lines
+/// close to them, are always inside, also where a corner of a keystoned page reaches past the median edge.
+/// Past the edges only level lines count, so the pattern of a cloth next to the page does not. On a page with text the
+/// area reaches at most a small margin past the text, so background that passes for paper next to the page
+/// (a light blanket, a grey cloth) stays out; only empty paper is lost. Without a page, the whole image is
+/// turned into the area.
 /// </summary>
 internal static class PageAreaFinder
 {
-    /// <summary>The paper's brightness is taken as this percentile of all pixels.</summary>
-    private const double PaperPercentile = 0.9;
+    /// <summary>Text this far outside the edges (share of the page's size) still belongs to the page.</summary>
+    private const double TextMargin = 0.06;
 
-    /// <summary>A pixel is background if it is darker than this share of the paper's brightness.</summary>
-    private const double BackgroundShare = 0.5;
+    /// <summary>A text cell lies on a line if this many text cells (itself included) share its row nearby.</summary>
+    private const int MinLineCells = 4;
 
-    /// <summary>A column or row is background if at least this share of its pixels is.</summary>
-    private const double MinBackgroundShare = 0.5;
+    /// <summary>How far along the row (in cells) the cells of a line are looked for.</summary>
+    private const double LineReach = 3.5;
 
-    /// <summary>A page narrower or lower than this share of the photo is a misdetection; the whole photo is kept.</summary>
-    private const double MinPageShare = 0.3;
+    /// <summary>The area reaches at most this far past the text, as a share of the page's size.</summary>
+    private const double TextPadding = 0.04;
 
-    /// <summary>Returns the page area in the image's pixel coordinates; the whole image if none is clear.</summary>
-    public static SKRectI Find(LuminanceImage image)
+    /// <summary>An area smaller than this share of the image is a misdetection; the whole image is taken.</summary>
+    private const double MinAreaShare = 0.15;
+
+    /// <summary>Returns the area for text lines that rise to the right by <paramref name="degrees"/>.</summary>
+    public static PageArea Find(PaperMask paper, TextCells text, double degrees)
     {
-        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(paper);
+        ArgumentNullException.ThrowIfNull(text);
 
-        var whole = new SKRectI(0, 0, image.Width, image.Height);
-        var threshold = (float)(image.Percentile(PaperPercentile) * BackgroundShare);
+        var frame = new TurnedFrame(paper.Width, paper.Height, degrees);
+        var whole = frame.Area(frame.Bounds(new SKRect(0, 0, paper.Width, paper.Height)));
 
-        var columns = BackgroundShares(image, threshold, whole, byColumn: true);
-        var (left, right) = InnerRange(columns);
-        var rows = BackgroundShares(image, threshold, new SKRectI(left, 0, right, image.Height), byColumn: false);
-        var (top, bottom) = InnerRange(rows);
+        if (!paper.IsFound)
+        {
+            return whole;
+        }
 
-        var area = new SKRectI(left, top, right, bottom);
-        var isPlausible = area.Width >= image.Width * MinPageShare && area.Height >= image.Height * MinPageShare;
+        var edges = PageEdges.Measure(paper, frame);
+
+        if (edges.IsEmpty)
+        {
+            return whole;
+        }
+
+        var reach = SKRect.Inflate(edges, (float)(edges.Width * TextMargin), (float)(edges.Height * TextMargin));
+        var near = TextPoints(text, frame).Where(reach.Contains).ToList();
+        var kept = Kept(near, edges, paper.CellSize);
+        var area = frame.Area(AroundText(edges, kept, paper.CellSize));
+        var isPlausible = area.Size.Width * area.Size.Height >= MinAreaShare * paper.Width * paper.Height;
 
         return isPlausible ? area : whole;
     }
 
-    private static double[] BackgroundShares(LuminanceImage image, float threshold, SKRectI area, bool byColumn)
+    /// <summary>The centres of the text cells in the turned frame.</summary>
+    private static List<SKPoint> TextPoints(TextCells text, TurnedFrame frame)
     {
-        var shares = new double[byColumn ? image.Width : image.Height];
-        var count = byColumn ? area.Height : area.Width;
+        var points = new List<SKPoint>();
 
-        for (var y = area.Top; y < area.Bottom; y++)
+        for (var row = 0; row < text.Rows; row++)
         {
-            for (var x = area.Left; x < area.Right; x++)
+            for (var column = 0; column < text.Columns; column++)
             {
-                if (image[x, y] < threshold)
+                if (text[column, row])
                 {
-                    shares[byColumn ? x : y]++;
+                    points.Add(frame.Turn(CellCentre(text.CellSize, column, row)));
                 }
             }
         }
 
-        for (var index = 0; index < shares.Length; index++)
-        {
-            shares[index] /= Math.Max(1, count);
-        }
-
-        return shares;
+        return points;
     }
 
-    /// <summary>The range left after removing background entries from both ends.</summary>
-    private static (int Start, int End) InnerRange(double[] shares)
+    /// <summary>
+    /// The text cells that belong to the page: every cell within its edges (a page number stands alone), and
+    /// past the edges only cells on level lines in the turned frame. Words and lines are rows of cells, while
+    /// the pattern of a cloth or the edge of the page block run at other angles.
+    /// </summary>
+    private static List<SKPoint> Kept(List<SKPoint> cells, SKRect edges, int cellSize)
     {
-        var start = 0;
-        var end = shares.Length;
+        var rows = cells.GroupBy(cell => RowOf(cell, cellSize)).ToDictionary(row => row.Key, row => row.ToList());
+        var reach = (float)(LineReach * cellSize);
+        var kept = new List<SKPoint>();
 
-        while (start < end && shares[start] >= MinBackgroundShare)
+        foreach (var cell in cells)
         {
-            start++;
+            var neighbours = rows[RowOf(cell, cellSize)].Count(other => Math.Abs(other.X - cell.X) <= reach);
+
+            if (edges.Contains(cell) || neighbours >= MinLineCells)
+            {
+                kept.Add(cell);
+            }
         }
 
-        while (end > start && shares[end - 1] >= MinBackgroundShare)
+        return kept;
+    }
+
+    private static int RowOf(SKPoint cell, int cellSize)
+    {
+        return (int)Math.Round(cell.Y / cellSize);
+    }
+
+    /// <summary>
+    /// The page's edges grown to hold every text cell, but no further than a margin past the text. The text
+    /// cells' centres lie half a cell inside the text.
+    /// </summary>
+    private static SKRect AroundText(SKRect edges, List<SKPoint> text, int cellSize)
+    {
+        if (text.Count == 0)
         {
-            end--;
+            return edges;
         }
 
-        return end > start ? (start, end) : (0, shares.Length);
+        var half = cellSize / 2f;
+        var bounds = new SKRect(
+            text.Min(point => point.X) - half,
+            text.Min(point => point.Y) - half,
+            text.Max(point => point.X) + half,
+            text.Max(point => point.Y) + half);
+        var margin = SKRect.Inflate(bounds, (float)(edges.Width * TextPadding), (float)(edges.Height * TextPadding));
+
+        return SKRect.Intersect(SKRect.Union(edges, bounds), margin);
+    }
+
+    private static SKPoint CellCentre(int cellSize, int column, int row)
+    {
+        return new SKPoint((column + 0.5f) * cellSize, (row + 0.5f) * cellSize);
     }
 }

@@ -1,19 +1,19 @@
 using System.Diagnostics;
 using Bindery.Core.Imaging;
-using Bindery.Imaging.Analysis;
-using Bindery.Imaging.Decoding;
 using SkiaSharp;
 
 namespace Bindery.Imaging.Preparation;
 
 /// <inheritdoc cref="IPagePreparer"/>
+/// <remarks>
+/// Works in two passes: a small copy of the page shows where the paper is and how the lines slant; then only
+/// the part of the photo that becomes the page is decoded, as sharp as the page's size allows, and drawn
+/// turned and cut in one step. The size limit therefore applies to the page, not to the half photo.
+/// </remarks>
 internal sealed class SkiaPagePreparer : IPagePreparer
 {
     /// <summary>The page area and the slant are measured on a copy this large; enough for lines of text.</summary>
-    private const int AnalysisMaxEdge = 1000;
-
-    /// <summary>The page area is shrunk by this share on every side, to drop the paper's edge.</summary>
-    private const double CropInset = 0.01;
+    internal const int AnalysisMaxEdge = 1000;
 
     private const int JpegQuality = 90;
 
@@ -31,24 +31,26 @@ internal sealed class SkiaPagePreparer : IPagePreparer
         return Task.Run(() => Prepare(request, destination, cancellationToken), cancellationToken);
     }
 
-    private static PreparedPage Prepare(PagePreparationRequest request, Stream destination, CancellationToken cancellationToken)
+    /// <summary>Analyses the page of <paramref name="request"/> on a small copy; returns the copy's size too.</summary>
+    internal static (PageAnalysis Analysis, SKSizeI Size) Analyze(PagePreparationRequest request, CancellationToken cancellationToken)
     {
-        var started = Stopwatch.GetTimestamp();
-        var options = request.Options;
-
-        using var page = PageRegionDecoder.Decode(
+        using var small = PageRegionDecoder.Decode(
             request.ImagePath,
             request.Side,
             request.SplitX,
-            options.MaxLongEdge,
+            AnalysisMaxEdge,
             cancellationToken);
 
-        var analysis = Analyze(page, options);
+        return (PageAnalyzer.Analyze(small, request.Options), small.Info.Size);
+    }
+
+    private static PreparedPage Prepare(PagePreparationRequest request, Stream destination, CancellationToken cancellationToken)
+    {
+        var started = Stopwatch.GetTimestamp();
+        var (analysis, analysedSize) = Analyze(request, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var degrees = analysis.Skew.IsReliable ? analysis.Skew.Degrees : 0;
-
-        using var prepared = PageStraightener.Render(page, analysis.Area, degrees, analysis.Paper, options.Grayscale);
+        using var prepared = Render(request, analysis, analysedSize, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!prepared.Encode(destination, SKEncodedImageFormat.Jpeg, JpegQuality))
@@ -56,84 +58,60 @@ internal sealed class SkiaPagePreparer : IPagePreparer
             throw new InvalidOperationException("Encoding the prepared page failed.");
         }
 
+        var skew = analysis.Skew;
+
         return new PreparedPage(
             new PixelSize(prepared.Width, prepared.Height),
-            degrees,
-            analysis.Skew.IsReliable,
+            skew.IsReliable ? skew.Degrees : 0,
+            skew.IsReliable,
             (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
     }
 
-    /// <summary>Finds the page area, the slant and the paper colour on a small copy, in the page's pixels.</summary>
-    private static PageAnalysis Analyze(SKBitmap page, PagePreparationOptions options)
+    /// <summary>Decodes the part of the photo under the page area and draws the prepared page from it.</summary>
+    private static SKBitmap Render(
+        PagePreparationRequest request,
+        PageAnalysis analysis,
+        SKSizeI analysedSize,
+        CancellationToken cancellationToken)
     {
-        LuminanceImage luminance;
+        var area = analysis.Area;
+        var fullPage = PageRegionDecoder.MeasurePage(request.ImagePath, request.Side, request.SplitX);
+        var fullPerAnalysed = fullPage.Width / analysedSize.Width;
+        var longEdge = Math.Max(area.Size.Width, area.Size.Height) * fullPerAnalysed;
+        var scale = Math.Min(1.0, request.Options.MaxLongEdge / longEdge);
+        var output = new SKSizeI(
+            Math.Max(1, (int)Math.Round(area.Size.Width * fullPerAnalysed * scale)),
+            Math.Max(1, (int)Math.Round(area.Size.Height * fullPerAnalysed * scale)));
 
-        using (var small = ResizeForAnalysis(page))
-        {
-            luminance = LuminanceImage.FromBitmap(small);
-        }
+        var bounds = area.Bounds();
+        var part = new SKRect(
+            bounds.Left / analysedSize.Width,
+            bounds.Top / analysedSize.Height,
+            bounds.Right / analysedSize.Width,
+            bounds.Bottom / analysedSize.Height);
 
-        var ink = InkMask.Create(luminance);
-        var whole = new SKRectI(0, 0, luminance.Width, luminance.Height);
-        var area = options.CropToPage ? PageAreaFinder.Find(luminance) : whole;
-        var skew = options.Deskew ? SkewEstimator.Estimate(ink, area) : SkewEstimate.None;
-        var paper = PaperColour(luminance, ink, area);
+        using var decoded = PageRegionDecoder.DecodePart(
+            request.ImagePath,
+            request.Side,
+            request.SplitX,
+            part,
+            scale,
+            cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        var factor = (float)page.Width / luminance.Width;
-        var pageArea = ToPagePixels(area, factor, page, options.CropToPage ? CropInset : 0);
+        var matrix = PartToAnalysed(decoded, analysedSize).PostConcat(area.ToOutput(output));
 
-        return new PageAnalysis(pageArea, skew, paper);
+        return PageStraightener.Render(decoded.Bitmap, matrix, output, analysis.Paper, request.Options.Grayscale);
     }
 
-    /// <summary>
-    /// A small copy for measuring. The page is at most about twice the size, so plain linear filtering keeps
-    /// thin strokes without the cost of building mipmaps.
-    /// </summary>
-    private static SKBitmap ResizeForAnalysis(SKBitmap page)
+    /// <summary>The transformation from the decoded part's pixels to the pixels of the analysed copy.</summary>
+    private static SKMatrix PartToAnalysed(PagePart part, SKSizeI analysedSize)
     {
-        var target = ImageDecoder.GetTargetSize(page.Info.Size, AnalysisMaxEdge);
-        var info = new SKImageInfo(target.Width, target.Height, page.ColorType, page.AlphaType);
+        var covered = part.Covered;
+        var scaleX = covered.Width * analysedSize.Width / part.Bitmap.Width;
+        var scaleY = covered.Height * analysedSize.Height / part.Bitmap.Height;
+        var matrix = SKMatrix.CreateScale(scaleX, scaleY);
 
-        return page.Resize(info, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None))
-            ?? throw new InvalidOperationException("Scaling the page for analysis failed.");
+        return matrix.PostConcat(SKMatrix.CreateTranslation(covered.Left * analysedSize.Width, covered.Top * analysedSize.Height));
     }
-
-    private static SKRectI ToPagePixels(SKRectI area, float factor, SKBitmap page, double inset)
-    {
-        var dx = (float)(area.Width * inset);
-        var dy = (float)(area.Height * inset);
-        var scaled = SKRectI.Round(new SKRect(
-            (area.Left + dx) * factor,
-            (area.Top + dy) * factor,
-            (area.Right - dx) * factor,
-            (area.Bottom - dy) * factor));
-        scaled.Intersect(new SKRectI(0, 0, page.Width, page.Height));
-
-        return scaled.IsEmpty ? new SKRectI(0, 0, page.Width, page.Height) : scaled;
-    }
-
-    /// <summary>The average brightness of the paper (everything but ink) as a gray colour.</summary>
-    private static SKColor PaperColour(LuminanceImage image, InkMask ink, SKRectI area)
-    {
-        var sum = 0.0;
-        var count = 0;
-
-        for (var y = area.Top; y < area.Bottom; y++)
-        {
-            for (var x = area.Left; x < area.Right; x++)
-            {
-                if (!ink[x, y])
-                {
-                    sum += image[x, y];
-                    count++;
-                }
-            }
-        }
-
-        var level = (byte)Math.Clamp(count == 0 ? 255 : Math.Round(sum / count), 0, 255);
-
-        return new SKColor(level, level, level);
-    }
-
-    private readonly record struct PageAnalysis(SKRectI Area, SkewEstimate Skew, SKColor Paper);
 }

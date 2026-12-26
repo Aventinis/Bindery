@@ -3,50 +3,43 @@ using SkiaSharp;
 namespace Bindery.Imaging.Preparation;
 
 /// <summary>
-/// Draws the prepared page: the page area, turned so that its text lines run horizontally, with corners
-/// that the rotation uncovers filled in the paper's colour, optionally in grayscale (one byte per pixel).
-/// Rotation happens in colour: Skia's grayscale drawing is slower.
+/// Draws the prepared page in one pass: the decoded part of the page, turned so that its text lines run
+/// horizontally, scaled and cut to the page area. Parts of the area outside the decoded part are filled in
+/// the paper's colour. Optionally the result is grayscale (one byte per pixel); turning happens in colour
+/// because Skia's grayscale drawing is slower.
 /// </summary>
 internal static class PageStraightener
 {
-    /// <summary>Slants below this are not worth the blur of resampling.</summary>
-    private const double MinDegrees = 0.05;
+    /// <summary>Drawing smaller than this share of the source size builds mipmaps, so thin strokes stay.</summary>
+    private const float MipmapBelowScale = 0.5f;
 
     /// <summary>
-    /// Returns the area of <paramref name="page"/> turned by <paramref name="skewDegrees"/> around its centre
-    /// (positive: lines that rise to the right become level). The caller disposes the result.
+    /// Returns a page of <paramref name="size"/> drawn from <paramref name="source"/> with
+    /// <paramref name="matrix"/> (source pixels to page pixels). The caller disposes the result.
     /// </summary>
-    public static SKBitmap Render(SKBitmap page, SKRectI area, double skewDegrees, SKColor paper, bool grayscale)
+    public static SKBitmap Render(SKBitmap source, SKMatrix matrix, SKSizeI size, SKColor paper, bool grayscale)
     {
-        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(source);
 
-        var output = new SKBitmap(new SKImageInfo(area.Width, area.Height, page.ColorType, page.AlphaType));
+        var output = new SKBitmap(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
 
-        using (var image = SKImage.FromBitmap(page))
+        using (var image = SKImage.FromBitmap(source))
         using (var canvas = new SKCanvas(output))
         {
-            Draw(canvas, image, area, skewDegrees, paper);
+            canvas.Clear(paper);
+            canvas.SetMatrix(matrix);
+            canvas.DrawImage(image, 0, 0, Sampling(matrix), paint: null);
         }
 
         return grayscale ? ToGray(output) : output;
     }
 
-    private static void Draw(SKCanvas canvas, SKImage image, SKRectI area, double skewDegrees, SKColor paper)
+    private static SKSamplingOptions Sampling(SKMatrix matrix)
     {
-        canvas.Clear(paper);
+        var scale = (float)Math.Sqrt(Math.Abs((matrix.ScaleX * matrix.ScaleY) - (matrix.SkewX * matrix.SkewY)));
+        var mipmaps = scale < MipmapBelowScale ? SKMipmapMode.Linear : SKMipmapMode.None;
 
-        // Skia rotates clockwise for positive angles in y-down coordinates, which levels rising lines.
-        canvas.Translate(area.Width / 2f, area.Height / 2f);
-
-        if (Math.Abs(skewDegrees) >= MinDegrees)
-        {
-            canvas.RotateDegrees((float)skewDegrees);
-        }
-
-        canvas.Translate(-area.MidX, -area.MidY);
-
-        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
-        canvas.DrawImage(image, 0, 0, sampling, paint: null);
+        return new SKSamplingOptions(SKFilterMode.Linear, mipmaps);
     }
 
     private static SKBitmap ToGray(SKBitmap colour)
