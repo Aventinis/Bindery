@@ -22,6 +22,9 @@ internal sealed record PageSpec
 
     public SKColor Background { get; init; } = new(70, 58, 48);
 
+    /// <summary>Colour of a knitted pattern (squares and diagonal stripes) on the background; none if null.</summary>
+    public SKColor? PatternColor { get; init; }
+
     public SKColor PaperColor { get; init; } = new(236, 232, 222);
 
     /// <summary>Colour of the text, or of the picture.</summary>
