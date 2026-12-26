@@ -74,6 +74,14 @@ plain engine run on the skew variants.
 Debug builds run managed code in the interpreter (for Hot Reload), which makes preparation about twice as
 slow; build with `-p:UseInterpreter=false` for representative timings.
 
+### Reading order (#40)
+
+With **Reading order** switched on, the text is rebuilt from the positions of the recognized lines
+(`IReadingOrder`, as the processing pipeline stores it) instead of joining the engine's blocks in the order
+the engine reports them. The run name gets `+order`, e.g. `runs/mlkit+crop+deskew+gray+order/`. Every run
+also writes `{sample}.lines.tsv` next to the text: block, line rectangle, word rectangles and line text, to
+study the layout off the device.
+
 ## Metrics
 
 - **CER / WER** – character / word edit distance divided by the reference length (order-sensitive)

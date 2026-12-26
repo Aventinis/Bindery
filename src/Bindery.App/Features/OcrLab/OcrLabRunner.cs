@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
+using Bindery.Core.Text;
 
 namespace Bindery.App.Features.OcrLab;
 
@@ -14,7 +16,7 @@ namespace Bindery.App.Features.OcrLab;
 /// the engine's name plus the steps, e.g. <c>mlkit+crop+deskew</c>; <c>milliseconds</c> then covers
 /// preparation and recognition.
 /// </summary>
-internal sealed class OcrLabRunner(IPagePreparer preparer)
+internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder readingOrder)
 {
     private const string ResultsHeader =
         "engine\tvariant\tsample\twidth\theight\tmilliseconds\tvm_rss_kib\tvm_hwm_kib\tconfidence\tcharacters"
@@ -27,6 +29,7 @@ internal sealed class OcrLabRunner(IPagePreparer preparer)
         IOcrEngine engine,
         OcrOptions options,
         PagePreparationOptions? preparation,
+        bool arrangeText,
         IProgress<string> progress,
         CancellationToken cancellationToken)
     {
@@ -38,8 +41,8 @@ internal sealed class OcrLabRunner(IPagePreparer preparer)
             return;
         }
 
-        var runName = engine.Name + StepSuffix(preparation);
-        var run = new LabRun(engine, runName, options, preparation);
+        var runName = engine.Name + StepSuffix(preparation) + (arrangeText ? "+order" : string.Empty);
+        var run = new LabRun(engine, runName, options, preparation, arrangeText);
         var runDirectory = Path.Combine(LabDirectory, "runs", runName);
         Directory.CreateDirectory(runDirectory);
 
@@ -89,10 +92,11 @@ internal sealed class OcrLabRunner(IPagePreparer preparer)
             stopwatch.Stop();
 
             var memory = ProcessMemory.Read();
-            var text = result.Text;
+            var text = run.ArrangeText ? readingOrder.Arrange(result) : result.Text;
             var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page);
 
             await File.WriteAllTextAsync(Path.Combine(outputDirectory, sample + ".txt"), text, cancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(outputDirectory, sample + ".lines.tsv"), FormatLines(result), cancellationToken);
             await File.AppendAllTextAsync(
                 resultsPath,
                 FormatRow(run.Name, variant, sample, result, measurement),
@@ -102,6 +106,32 @@ internal sealed class OcrLabRunner(IPagePreparer preparer)
                 + $"peak {memory.PeakResidentKiB / 1024} MiB, {text.Length} chars"
                 + (prepared is null ? string.Empty : $", skew {prepared.Page.SkewDegrees:0.00}°"));
         }
+    }
+
+    /// <summary>
+    /// The recognized lines with their block, rectangle and word rectangles (<c>left,top,width,height</c>
+    /// separated by <c>;</c>), to study the layout (#40). Stays on the device like the recognized text.
+    /// </summary>
+    private static string FormatLines(OcrResult result)
+    {
+        var builder = new StringBuilder("block\tleft\ttop\twidth\theight\twords\ttext\n");
+
+        for (var index = 0; index < result.Blocks.Count; index++)
+        {
+            foreach (var line in result.Blocks[index].Lines)
+            {
+                var box = line.Bounds;
+                var words = string.Join(';', line.Words.Select(word => FormatBox(word.Bounds)));
+                builder.Append(CultureInfo.InvariantCulture, $"{index}\t{box.Left}\t{box.Top}\t{box.Width}\t{box.Height}\t{words}\t{line.Text}\n");
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static string FormatBox(OcrBoundingBox box)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{box.Left},{box.Top},{box.Width},{box.Height}");
     }
 
     private static string StepSuffix(PagePreparationOptions? preparation)
@@ -154,7 +184,12 @@ internal sealed class OcrLabRunner(IPagePreparer preparer)
             page?.SkewDegrees.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty) + "\n";
     }
 
-    private sealed record LabRun(IOcrEngine Engine, string Name, OcrOptions Options, PagePreparationOptions? Preparation);
+    private sealed record LabRun(
+        IOcrEngine Engine,
+        string Name,
+        OcrOptions Options,
+        PagePreparationOptions? Preparation,
+        bool ArrangeText);
 
     private sealed record PreparedSample(string Path, PreparedPage Page);
 
