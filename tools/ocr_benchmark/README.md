@@ -82,6 +82,16 @@ the engine reports them. The run name gets `+order`, e.g. `runs/mlkit+crop+deske
 also writes `{sample}.lines.tsv` next to the text: block, line rectangle, word rectangles and line text, to
 study the layout off the device.
 
+### Page roles (#39) and double pages
+
+Every result row ends with `role`: the role processing would suggest for the page (`Text`, `Contents` or
+`Illustration`, see `IPageRoleClassifier`). To check it on real captures, put photos of double pages into a
+variant directory together with a `splits.tsv` (header line, then `file` and `split_x` – the fold as a fraction
+of the upright photo width, e.g. `fold_x` from `samples/live/gutters.tsv`). With **Prepare pages** switched on,
+each listed photo is recognized as its left and right page (`{sample}-left`, `{sample}-right`), as the pipeline
+does; photos not listed stay single pages. The suggestion should only ever leave out the printed contents and
+pictures such as maps – a title page, a dedication, a short chapter end or a blank page must stay `Text`.
+
 ## Metrics
 
 - **CER / WER** – character / word edit distance divided by the reference length (order-sensitive)

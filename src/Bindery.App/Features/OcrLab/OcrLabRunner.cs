@@ -15,12 +15,18 @@ namespace Bindery.App.Features.OcrLab;
 /// With page preparation each sample is first prepared like a single page (#8) and the run is stored under
 /// the engine's name plus the steps, e.g. <c>mlkit+crop+deskew</c>; <c>milliseconds</c> then covers
 /// preparation and recognition.
+/// A variant directory may hold a <c>splits.tsv</c> (<c>file</c>, <c>split_x</c> as a fraction of the upright width):
+/// with page preparation, the listed photos are double pages and are recognized as their left and right page
+/// (<c>{sample}-left</c>, <c>{sample}-right</c>), like the pipeline does. Every result row carries the role the
+/// page would be suggested (#39).
 /// </summary>
-internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder readingOrder)
+internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder readingOrder, IPageRoleClassifier classifier)
 {
     private const string ResultsHeader =
         "engine\tvariant\tsample\twidth\theight\tmilliseconds\tvm_rss_kib\tvm_hwm_kib\tconfidence\tcharacters"
-        + "\tprepare_milliseconds\tskew_degrees";
+        + "\tprepare_milliseconds\tskew_degrees\trole";
+
+    private const string SplitsFile = "splits.tsv";
 
     public static string LabDirectory =>
         Path.Combine(Android.App.Application.Context.GetExternalFilesDir(null)!.AbsolutePath, "ocr-lab");
@@ -77,35 +83,92 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
         var outputDirectory = Path.Combine(runDirectory, variant);
         Directory.CreateDirectory(outputDirectory);
 
+        var splits = await ReadSplitsAsync(variantDirectory, cancellationToken);
+
         foreach (var samplePath in Directory.GetFiles(variantDirectory, "*.jpg").Order(StringComparer.Ordinal))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var sample = Path.GetFileNameWithoutExtension(samplePath);
-            progress.Report($"{run.Name} · {variant} · {sample} …");
-
-            var stopwatch = Stopwatch.StartNew();
-            var prepared = run.Preparation is { } preparation
-                ? await PrepareAsync(samplePath, preparation, cancellationToken)
-                : null;
-            var result = await run.Engine.RecognizeAsync(prepared?.Path ?? samplePath, run.Options, cancellationToken);
-            stopwatch.Stop();
-
-            var memory = ProcessMemory.Read();
-            var text = run.ArrangeText ? readingOrder.Arrange(result) : result.Text;
-            var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page);
-
-            await File.WriteAllTextAsync(Path.Combine(outputDirectory, sample + ".txt"), text, cancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(outputDirectory, sample + ".lines.tsv"), FormatLines(result), cancellationToken);
-            await File.AppendAllTextAsync(
-                resultsPath,
-                FormatRow(run.Name, variant, sample, result, measurement),
-                cancellationToken);
-
-            progress.Report($"{run.Name} · {variant} · {sample}: {stopwatch.ElapsedMilliseconds} ms, "
-                + $"peak {memory.PeakResidentKiB / 1024} MiB, {text.Length} chars"
-                + (prepared is null ? string.Empty : $", skew {prepared.Page.SkewDegrees:0.00}°"));
+            foreach (var page in PagesOf(samplePath, run.Preparation is null ? null : splits))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await RunPageAsync(run, variant, page, outputDirectory, resultsPath, progress, cancellationToken);
+            }
         }
+    }
+
+    private async Task RunPageAsync(
+        LabRun run,
+        string variant,
+        LabPage page,
+        string outputDirectory,
+        string resultsPath,
+        IProgress<string> progress,
+        CancellationToken cancellationToken)
+    {
+        progress.Report($"{run.Name} · {variant} · {page.Name} …");
+
+        var stopwatch = Stopwatch.StartNew();
+        var prepared = run.Preparation is { } preparation
+            ? await PrepareAsync(page, preparation, cancellationToken)
+            : null;
+        var result = await run.Engine.RecognizeAsync(prepared?.Path ?? page.SamplePath, run.Options, cancellationToken);
+        stopwatch.Stop();
+
+        var memory = ProcessMemory.Read();
+        var text = run.ArrangeText ? readingOrder.Arrange(result) : result.Text;
+        var role = classifier.Suggest(result);
+        var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page, role);
+
+        await File.WriteAllTextAsync(Path.Combine(outputDirectory, page.Name + ".txt"), text, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(outputDirectory, page.Name + ".lines.tsv"), FormatLines(result), cancellationToken);
+        await File.AppendAllTextAsync(
+            resultsPath,
+            FormatRow(run.Name, variant, page.Name, result, measurement),
+            cancellationToken);
+
+        progress.Report($"{run.Name} · {variant} · {page.Name}: {stopwatch.ElapsedMilliseconds} ms, "
+            + $"peak {memory.PeakResidentKiB / 1024} MiB, {text.Length} chars, {role}"
+            + (prepared is null ? string.Empty : $", skew {prepared.Page.SkewDegrees:0.00}°"));
+    }
+
+    /// <summary>The split lines of the double pages in a variant, by file name; empty without <c>splits.tsv</c>.</summary>
+    private static async Task<Dictionary<string, double>> ReadSplitsAsync(string variantDirectory, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(variantDirectory, SplitsFile);
+        var splits = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        if (!File.Exists(path))
+        {
+            return splits;
+        }
+
+        foreach (var line in (await File.ReadAllLinesAsync(path, cancellationToken)).Skip(1))
+        {
+            var fields = line.Split('\t');
+
+            if (fields.Length >= 2 && double.TryParse(fields[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var splitX))
+            {
+                splits[fields[0]] = splitX;
+            }
+        }
+
+        return splits;
+    }
+
+    /// <summary>The pages of a sample: its left and right page if it is a listed double page, else the whole photo.</summary>
+    private static IEnumerable<LabPage> PagesOf(string samplePath, Dictionary<string, double>? splits)
+    {
+        var sample = Path.GetFileNameWithoutExtension(samplePath);
+
+        if (splits is null || !splits.TryGetValue(Path.GetFileName(samplePath), out var splitX))
+        {
+            return [new LabPage(samplePath, sample, PageSide.Single, null)];
+        }
+
+        return
+        [
+            new LabPage(samplePath, sample + "-left", PageSide.Left, splitX),
+            new LabPage(samplePath, sample + "-right", PageSide.Right, splitX),
+        ];
     }
 
     /// <summary>
@@ -148,14 +211,14 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
         return suffix.Length == 0 ? "+resize" : suffix;
     }
 
-    /// <summary>Prepares the sample as a single page into one reused file in the cache directory.</summary>
+    /// <summary>Prepares the page of the sample into one reused file in the cache directory.</summary>
     private async Task<PreparedSample> PrepareAsync(
-        string samplePath,
+        LabPage labPage,
         PagePreparationOptions preparation,
         CancellationToken cancellationToken)
     {
         var path = Path.Combine(FileSystem.CacheDirectory, "ocr-lab-prepared.jpg");
-        var request = new PagePreparationRequest(samplePath, PageSide.Single, null, preparation);
+        var request = new PagePreparationRequest(labPage.SamplePath, labPage.Side, labPage.SplitX, preparation);
 
         await using var output = File.Create(path);
         var page = await preparer.PrepareAsync(request, output, cancellationToken);
@@ -181,7 +244,8 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
             confidence,
             result.Text.Length.ToString(CultureInfo.InvariantCulture),
             page?.Milliseconds.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            page?.SkewDegrees.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty) + "\n";
+            page?.SkewDegrees.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty,
+            measurement.Role.ToString()) + "\n";
     }
 
     private sealed record LabRun(
@@ -193,5 +257,7 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
 
     private sealed record PreparedSample(string Path, PreparedPage Page);
 
-    private sealed record Measurement(long Milliseconds, ProcessMemory Memory, PreparedPage? Prepared);
+    private sealed record LabPage(string SamplePath, string Name, PageSide Side, double? SplitX);
+
+    private sealed record Measurement(long Milliseconds, ProcessMemory Memory, PreparedPage? Prepared, PageRole Role);
 }
