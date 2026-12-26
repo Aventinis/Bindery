@@ -147,8 +147,12 @@ src/
     Splitting/           SkiaGutterDetector (≥ 1600 px reduced decode): GutterProfiles (8 stripes) → GapCue (blank strip
                          between the pages' text, relative thresholds) + CreaseCue (narrow dark line through most
                          stripes, tilt ±2°) → GutterAnalysis (position + confidence)
-    Preparation/         SkiaPagePreparer: PageRegionDecoder (half page, reduced JPEG decode) → PageAreaFinder
-                         (crop background) → SkewEstimator (projection profiles) → PageStraightener (rotate, gray)
+    Preparation/         SkiaPagePreparer, two passes. Analysis on a ≤ 1000 px copy (PageAnalyzer): PaperMask
+                         (cells, white balance on the paper, flood fill from the centre) → TextCells (inked paper
+                         cells) → SkewEstimator (projection profiles of a band across the text, ±20°, both halves
+                         must agree) → PageAreaFinder (turned rectangle: PageEdges + text, never cuts text) →
+                         PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
+                         size allows) → PageStraightener (turn, cut, scale and gray in one draw)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
@@ -238,8 +242,10 @@ Further rules:
   A manual line is never replaced by detection unless the user asks for it.
 - **Prepared page images are transient.** `IPageImageService` creates them (cut, crop, deskew, grayscale,
   ≤ 2048 px for ML Kit) right before OCR and they are thrown away afterwards; the pipeline (#9) decides where
-  the temporary file lives. Preparation decodes the photo at a reduced JPEG scale and holds at most one
-  full-size bitmap. It never rotates by 90° (orientation, #30) and does not dewarp curved lines.
+  the temporary file lives. The size limit applies to the prepared page, not to the photo: preparation
+  decodes only the page's area at the reduced JPEG scale that page needs and holds at most one such bitmap.
+  It never rotates by 90° (orientation, #30), does not correct perspective (#32) and does not dewarp curved
+  lines.
 - Stream images to disk (`IBookFileStore.WriteFileAsync`); never buffer a whole image in memory.
 - **The processing queue is the pages table.** `pages.processing_state` (Pending → Processing →
   Completed/Failed) only changes through `IPageProcessingRepository`: claiming is one atomic `UPDATE …
@@ -289,6 +295,10 @@ cleaner than real use. Findings go into issues as metrics only, never as book te
 `gap_right`, note; fractions of the upright width at mid height); the gutter detection is checked against it
 with `BINDERY_LIVE_SAMPLES=$PWD/tools/ocr_benchmark/samples/live dotnet test --project tests/Bindery.Imaging.Tests`
 (`LiveGutterSampleTests`, skipped without the variable, e.g. in CI).
+`samples/live/pages.tsv` lists pages of those double pages with hand measurements for page preparation
+(`file`, `side`, `slope_deg` at the text block's mid height, paper corners, points on the outer edge of the
+text, note; fractions of the upright half page). `LivePageSampleTests` checks the same way that the corrected
+angle is within 2.5° of the slope, no text is cut and at most 25 % of the area shows background.
 
 Scan stress test (memory over many captures): open a book's scan screen on the device, then
 `cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
