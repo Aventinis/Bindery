@@ -50,20 +50,106 @@ internal static class PageRegionDecoder
         }
     }
 
+    /// <summary>The size of the upright page (one half of the photo, or all of it) at full resolution.</summary>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="InvalidDataException">The file is not a readable image.</exception>
+    /// <exception cref="ArgumentException">A half page is requested without a split line inside the photo.</exception>
+    public static SKSize MeasurePage(string path, PageSide side, double? splitX)
+    {
+        using var codec = ImageDecoder.OpenCodec(path);
+        var orientation = OrientationTransform.For(codec.EncodedOrigin, codec.Info.Width, codec.Info.Height);
+
+        return GetUprightPageArea(orientation.Width, orientation.Height, side, splitX).Size;
+    }
+
+    /// <summary>
+    /// Decodes a <paramref name="part"/> of the upright page (fractions of its width and height; whatever lies
+    /// outside the page is left out) at no less than <paramref name="scale"/> of the full resolution, upright.
+    /// The photo is decoded at the JPEG reduction that comes closest from above, without resampling, so the
+    /// caller scales only once. At most one full-size bitmap exists at a time. The caller disposes the result.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="InvalidDataException">The file is not a readable image or the part lies outside the page.</exception>
+    /// <exception cref="ArgumentException">A half page is requested without a split line inside the photo.</exception>
+    public static PagePart DecodePart(string path, PageSide side, double? splitX, SKRect part, double scale, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(scale);
+
+        using var codec = ImageDecoder.OpenCodec(path);
+        var stored = codec.Info.Size;
+        var orientation = OrientationTransform.For(codec.EncodedOrigin, stored.Width, stored.Height);
+        var page = GetUprightPageArea(orientation.Width, orientation.Height, side, splitX);
+        var clipped = SKRect.Intersect(part, new SKRect(0, 0, 1, 1));
+
+        if (clipped.IsEmpty)
+        {
+            throw new InvalidDataException("The part lies outside the page.");
+        }
+
+        var upright = new SKRect(
+            page.Left + (clipped.Left * page.Width),
+            page.Top + (clipped.Top * page.Height),
+            page.Left + (clipped.Right * page.Width),
+            page.Top + (clipped.Bottom * page.Height));
+        var storedPart = ToStored(orientation, upright);
+
+        using var decoded = DecodeReduced(codec, scale);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var factor = (float)decoded.Width / stored.Width;
+        var area = Outwards(storedPart, factor);
+        area.Intersect(new SKRectI(0, 0, decoded.Width, decoded.Height));
+
+        if (area.IsEmpty)
+        {
+            throw new InvalidDataException("The part lies outside the image.");
+        }
+
+        using var subset = new SKBitmap();
+
+        if (!decoded.ExtractSubset(subset, area))
+        {
+            throw new InvalidOperationException("Cutting out the part failed.");
+        }
+
+        var bitmap = ImageDecoder.ApplyOrientation(subset, codec.EncodedOrigin);
+        var covered = orientation.Matrix.MapRect(new SKRect(area.Left / factor, area.Top / factor, area.Right / factor, area.Bottom / factor));
+
+        return new PagePart(bitmap, new SKRect(
+            (covered.Left - page.Left) / page.Width,
+            (covered.Top - page.Top) / page.Height,
+            (covered.Right - page.Left) / page.Width,
+            (covered.Bottom - page.Top) / page.Height));
+    }
+
     /// <summary>
     /// The page's area in stored pixel coordinates. The page is defined on the upright photo; the
     /// orientation's inverse maps it back to the stored pixels (always a rectangle for EXIF orientations).
     /// </summary>
     internal static SKRect GetStoredPageArea(OrientationTransform orientation, PageSide side, double? splitX)
     {
-        var upright = GetUprightPageArea(orientation.Width, orientation.Height, side, splitX);
+        return ToStored(orientation, GetUprightPageArea(orientation.Width, orientation.Height, side, splitX));
+    }
 
+    /// <summary>Maps a rectangle of the upright photo back to the stored pixels (a rectangle for EXIF orientations).</summary>
+    private static SKRect ToStored(OrientationTransform orientation, SKRect upright)
+    {
         if (!orientation.Matrix.TryInvert(out var inverse))
         {
             throw new InvalidOperationException("The orientation cannot be inverted.");
         }
 
         return inverse.MapRect(upright);
+    }
+
+    /// <summary>Scales a rectangle and rounds it outwards to whole pixels, so no pixel of it is lost.</summary>
+    private static SKRectI Outwards(SKRect rect, float factor)
+    {
+        return new SKRectI(
+            (int)Math.Floor(rect.Left * factor),
+            (int)Math.Floor(rect.Top * factor),
+            (int)Math.Ceiling(rect.Right * factor),
+            (int)Math.Ceiling(rect.Bottom * factor));
     }
 
     private static SKRect GetUprightPageArea(int width, int height, PageSide side, double? splitX)

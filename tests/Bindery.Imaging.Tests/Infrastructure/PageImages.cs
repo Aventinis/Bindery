@@ -10,17 +10,17 @@ internal static class PageImages
     private const int LineSpacing = 24;
     private const int LineHeight = 10;
     private const int WordGap = 10;
+    private const int PatternStep = 60;
+
+    /// <summary>Text starts this far inside the paper, as a share of the paper's width.</summary>
+    private const float TextInset = 0.1f;
 
     /// <summary>Draws the upright photo described by <paramref name="spec"/>. The caller disposes it.</summary>
     public static SKBitmap Draw(PageSpec spec)
     {
         var bitmap = new SKBitmap(spec.Width, spec.Height);
         var random = new Random(spec.Seed);
-        var paper = new SKRect(
-            spec.Paper.Left * spec.Width,
-            spec.Paper.Top * spec.Height,
-            spec.Paper.Right * spec.Width,
-            spec.Paper.Bottom * spec.Height);
+        var paper = PaperRect(spec);
 
         using (var canvas = new SKCanvas(bitmap))
         {
@@ -30,6 +30,22 @@ internal static class PageImages
         Shade(bitmap, spec.LeftLight);
 
         return bitmap;
+    }
+
+    /// <summary>The corners of the paper in the photo (top left, top right, bottom right, bottom left), in pixels.</summary>
+    public static SKPoint[] PaperCorners(PageSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+
+        return Corners(spec, PaperRect(spec));
+    }
+
+    /// <summary>The corners of the block that holds the text, in pixels of the photo.</summary>
+    public static SKPoint[] TextCorners(PageSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+
+        return Corners(spec, ContentRect(PaperRect(spec)));
     }
 
     public static string WriteJpeg(string directory, PageSpec spec)
@@ -46,14 +62,18 @@ internal static class PageImages
 
         canvas.Clear(spec.Background);
 
+        if (spec.PatternColor is { } pattern)
+        {
+            DrawPattern(canvas, spec, pattern);
+        }
+
         // Skia turns clockwise for positive angles (y points down); lines rising to the right need the opposite.
         canvas.Translate(paper.MidX, paper.MidY);
         canvas.RotateDegrees((float)-spec.SkewDegrees);
         canvas.Translate(-paper.MidX, -paper.MidY);
         canvas.DrawRect(paper, paperPaint);
 
-        var margin = paper.Width * 0.1f;
-        var content = new SKRect(paper.Left + margin, paper.Top + margin, paper.Right - margin, paper.Bottom - margin);
+        var content = ContentRect(paper);
 
         switch (spec.Content)
         {
@@ -67,6 +87,56 @@ internal static class PageImages
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(spec), spec.Content, "Unknown page content.");
+        }
+    }
+
+    private static SKRect PaperRect(PageSpec spec)
+    {
+        return new SKRect(
+            spec.Paper.Left * spec.Width,
+            spec.Paper.Top * spec.Height,
+            spec.Paper.Right * spec.Width,
+            spec.Paper.Bottom * spec.Height);
+    }
+
+    private static SKRect ContentRect(SKRect paper)
+    {
+        var margin = paper.Width * TextInset;
+
+        return new SKRect(paper.Left + margin, paper.Top + margin, paper.Right - margin, paper.Bottom - margin);
+    }
+
+    /// <summary>The corners of <paramref name="rect"/> turned with the paper, as <see cref="DrawPage"/> turns it.</summary>
+    private static SKPoint[] Corners(PageSpec spec, SKRect rect)
+    {
+        var paper = PaperRect(spec);
+        var turn = SKMatrix.CreateRotationDegrees((float)-spec.SkewDegrees, paper.MidX, paper.MidY);
+
+        return turn.MapPoints(
+        [
+            new SKPoint(rect.Left, rect.Top),
+            new SKPoint(rect.Right, rect.Top),
+            new SKPoint(rect.Right, rect.Bottom),
+            new SKPoint(rect.Left, rect.Bottom),
+        ]);
+    }
+
+    /// <summary>Squares and diagonal stripes, like a knitted blanket: dark and light edges in every direction.</summary>
+    private static void DrawPattern(SKCanvas canvas, PageSpec spec, SKColor color)
+    {
+        using var paint = new SKPaint { Color = color, IsAntialias = true, StrokeWidth = 8 };
+
+        for (var y = 0; y < spec.Height; y += PatternStep)
+        {
+            for (var x = (y / PatternStep % 2) * (PatternStep / 2); x < spec.Width; x += PatternStep)
+            {
+                canvas.DrawRect(x, y, PatternStep / 3f, PatternStep / 3f, paint);
+            }
+        }
+
+        for (var start = -spec.Height; start < spec.Width; start += PatternStep * 2)
+        {
+            canvas.DrawLine(start, 0, start + spec.Height, spec.Height, paint);
         }
     }
 

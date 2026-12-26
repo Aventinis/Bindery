@@ -83,6 +83,68 @@ public sealed class PageRegionDecoderTests : IDisposable
         Assert.Equal(1100, page.Height);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData((ushort)6)]
+    [InlineData((ushort)8)]
+    public void MeasurePage_ReturnsTheUprightPageAtFullSize(ushort? exifOrientation)
+    {
+        var path = WriteDoublePage(exifOrientation);
+
+        var size = PageRegionDecoder.MeasurePage(path, PageSide.Right, 0.4);
+
+        Assert.Equal(new SKSize(960, 1100), size);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData((ushort)6)]
+    [InlineData((ushort)8)]
+    public void DecodePart_CutsThePartOfTheUprightPage(ushort? exifOrientation)
+    {
+        var path = WriteDoublePage(exifOrientation);
+        var part = new SKRect(0.25f, 0.5f, 0.75f, 1);
+
+        using var decoded = PageRegionDecoder.DecodePart(path, PageSide.Right, 0.4, part, 1, TestContext.Current.CancellationToken);
+
+        AssertCovers(decoded.Covered, part);
+        Assert.Equal(decoded.Covered.Width * 960, decoded.Bitmap.Width, 1.0);
+        Assert.Equal(decoded.Covered.Height * 1100, decoded.Bitmap.Height, 1.0);
+        Assert.True(IsBluish(decoded.Bitmap.GetPixel(decoded.Bitmap.Width / 2, decoded.Bitmap.Height / 2)), "The part is not on the right page.");
+    }
+
+    [Fact]
+    public void DecodePart_DecodesAtTheRequestedScale()
+    {
+        var path = WriteDoublePage(exifOrientation: 6);
+        var part = new SKRect(0, 0, 1, 1);
+
+        using var decoded = PageRegionDecoder.DecodePart(path, PageSide.Left, 0.4, part, 0.5, TestContext.Current.CancellationToken);
+
+        AssertCovers(decoded.Covered, part);
+        Assert.InRange(decoded.Bitmap.Width, 320, 639);
+        Assert.InRange(decoded.Bitmap.Height, 550, 1099);
+        Assert.True(IsReddish(decoded.Bitmap.GetPixel(decoded.Bitmap.Width / 2, decoded.Bitmap.Height / 2)), "The part is not on the left page.");
+    }
+
+    [Fact]
+    public void DecodePart_ClipsAPartThatReachesPastThePage()
+    {
+        var path = WriteDoublePage(exifOrientation: null);
+
+        using var decoded = PageRegionDecoder.DecodePart(path, PageSide.Right, 0.4, new SKRect(-0.2f, 0.9f, 0.5f, 1.3f), 1, TestContext.Current.CancellationToken);
+
+        AssertCovers(decoded.Covered, new SKRect(0, 0.9f, 0.5f, 1));
+    }
+
+    [Fact]
+    public void DecodePart_RejectsAPartOutsideThePage()
+    {
+        var path = WriteDoublePage(exifOrientation: null);
+
+        Assert.Throws<InvalidDataException>(() => PageRegionDecoder.DecodePart(path, PageSide.Right, 0.4, new SKRect(1.1f, 0, 1.5f, 1), 1, TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public void GetDecodeSize_UsesTheJpegReductionThatStillCoversThePage()
     {
@@ -114,6 +176,17 @@ public sealed class PageRegionDecoderTests : IDisposable
     private static bool IsBluish(SKColor color)
     {
         return color.Blue - color.Red > 50;
+    }
+
+    /// <summary>The decoded part holds the requested one; rounding outwards adds at most a pixel or two.</summary>
+    private static void AssertCovers(SKRect covered, SKRect part)
+    {
+        const float Pixel = 0.003f;
+
+        Assert.InRange(covered.Left, part.Left - Pixel, part.Left);
+        Assert.InRange(covered.Top, part.Top - Pixel, part.Top);
+        Assert.InRange(covered.Right, part.Right, part.Right + Pixel);
+        Assert.InRange(covered.Bottom, part.Bottom, part.Bottom + Pixel);
     }
 
     private string WriteDoublePage(ushort? exifOrientation)

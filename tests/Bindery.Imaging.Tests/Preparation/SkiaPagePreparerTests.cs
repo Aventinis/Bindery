@@ -48,12 +48,13 @@ public sealed class SkiaPagePreparerTests : IDisposable
     [Fact]
     public async Task PrepareAsync_KeepsPaperInShadow()
     {
-        // The paper's left half lies in shadow but is still far brighter than the background.
-        var spec = new PageSpec { Paper = new SKRect(0.1f, 0.1f, 0.9f, 0.9f), LeftLight = 0.55 };
+        // The paper's left half lies in shadow but is still far brighter than the background. Without text the
+        // whole paper is the page.
+        var spec = new PageSpec { Paper = new SKRect(0.1f, 0.1f, 0.9f, 0.9f), LeftLight = 0.55, Content = PageContent.Blank };
 
         var (page, _) = await PrepareAsync(spec, Options() with { Deskew = false });
 
-        Assert.InRange(page.Size.Width, spec.Width * 0.76, spec.Width * 0.8);
+        Assert.InRange(page.Size.Width, spec.Width * 0.77, spec.Width * 0.82);
     }
 
     [Fact]
@@ -63,7 +64,8 @@ public sealed class SkiaPagePreparerTests : IDisposable
 
         using (prepared)
         {
-            var remaining = SkewEstimator.Estimate(Ink(prepared), new SKRectI(0, 0, prepared.Width, prepared.Height));
+            var whole = new SKRectI(0, 0, prepared.Width, prepared.Height);
+            var remaining = SkewEstimator.Estimate(Ink(prepared), PaperMask.Whole(prepared), whole);
 
             Assert.True(remaining.IsReliable);
             Assert.InRange(remaining.Degrees, -SkewTolerance, SkewTolerance);
@@ -90,8 +92,9 @@ public sealed class SkiaPagePreparerTests : IDisposable
 
         using (prepared)
         {
-            Assert.InRange(page.Size.Width, spec.Width * 0.55, spec.Width * 0.6);
-            Assert.InRange(page.Size.Height, spec.Height * 0.7, spec.Height * 0.75);
+            // At least the text (inset by a tenth of the paper's width), at most the paper.
+            Assert.InRange(page.Size.Width, spec.Width * 0.48, spec.Width * 0.6);
+            Assert.InRange(page.Size.Height, spec.Height * 0.66, spec.Height * 0.75);
             Assert.True(IsPaper(prepared.GetPixel(2, 2)), "The corner still shows background.");
             Assert.True(IsPaper(prepared.GetPixel(prepared.Width - 3, prepared.Height - 3)), "The corner still shows background.");
         }
@@ -159,6 +162,28 @@ public sealed class SkiaPagePreparerTests : IDisposable
         var (page, _) = await PrepareAsync(spec, Options() with { CropToPage = false, Deskew = false, MaxLongEdge = 1000 });
 
         Assert.Equal(new PixelSize(625, 1000), page.Size);
+    }
+
+    [Fact]
+    public async Task PrepareAsync_UsesTheLimitForThePageNotForThePhoto()
+    {
+        // The page covers only part of a large photo: it still gets the whole size limit.
+        var spec = new PageSpec { Width = 4000, Height = 3000, Paper = new SKRect(0.2f, 0.1f, 0.8f, 0.9f), Content = PageContent.Blank };
+
+        var (page, _) = await PrepareAsync(spec, Options() with { Deskew = false });
+
+        Assert.Equal(2048, Math.Max(page.Size.Width, page.Size.Height));
+    }
+
+    [Fact]
+    public async Task PrepareAsync_KeepsTheFullResolutionOfASmallPage()
+    {
+        var spec = new PageSpec { Width = 4000, Height = 3000, Paper = new SKRect(0.3f, 0.2f, 0.7f, 0.8f), Content = PageContent.Blank };
+
+        var (page, _) = await PrepareAsync(spec, Options() with { Deskew = false });
+
+        Assert.InRange(page.Size.Width, 1560, 1640);
+        Assert.InRange(page.Size.Height, 1760, 1840);
     }
 
     [Fact]
