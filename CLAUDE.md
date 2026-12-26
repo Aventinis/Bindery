@@ -123,7 +123,8 @@ Directory.Packages.props central package versions – add new packages here, not
 src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
-    Models/              Book, ScanCapture, Page, PageText, Chapter + enums
+    Models/              Book, ScanCapture, Page, PageText, Chapter + enums; PageRole (+ IsBookText(): the one
+                         rule which pages make up the book text), PageRoleSource
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue), IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
@@ -132,8 +133,8 @@ src/
     Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
-    Text/                IReadingOrder (recognized layout → text in reading order)
-    Processing/          IPageProcessingStep + PageProcessingContext, IPageProcessingWorker,
+    Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier
+    Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
@@ -159,7 +160,10 @@ src/
   Bindery.Text/          text from recognized layouts; later paragraphs, dehyphenation, headers/footers, chapters
     ReadingOrder/        ReadingOrderArranger (IReadingOrder): LayoutRegions (bands at wide gaps, columns only if
                          both sides hold running text) → RowBuilder (pieces join a row where the facing word ends
-                         lie level; drop caps go in front of the first line beside them)
+                         lie level; drop caps go in front of the first line beside them), LineHeight
+    PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (page numbers set apart from their
+                         titles) → Contents, IllustrationCue (short labels scattered over the area, no running
+                         text) → Illustration, everything else stays Text
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
@@ -167,17 +171,19 @@ src/
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
-                         ArrangeTextStep,
+                         ArrangeTextStep → ClassifyPageStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
-                         Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete
+                         Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
+                         page role per side (badge per capture, count of pages left out of the book text)
                          Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
-                         optionally after page preparation (switches per step) and in reading order
+                         optionally after page preparation (switches per step) and in reading order;
+                         double pages via splits.tsv, suggested role per page in results.tsv
     Controls/            custom MAUI controls (CameraPreview)
     Features/Shared/     helpers used by several screens (ProcessingStatusText)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
@@ -238,6 +244,11 @@ Further rules:
   files, `*.tmp` files and directories of deleted books – only files written before the app started, so
   it never races with a capture in progress. Never rely on it for normal deletes.
 - A capture's pages depend on its mode: changing the mode deletes its pages; the pipeline recreates them.
+- **Page roles** (`pages.role`, `pages.role_source`): every page is `Text` unless processing suggests
+  `Contents` or `Illustration` from its layout, or the user chooses a role. A suggestion is replaced by the
+  next recognition, a role the user chose never is; re-splitting keeps the role. Only `PageRole.IsBookText()`
+  decides which pages text post-processing, review and export use. The suggestion is deliberately strict: in
+  doubt a page stays text (title pages, dedications, short chapter ends and blank pages are text).
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
@@ -261,7 +272,8 @@ Further rules:
   `Processing` pages from a killed run go back to `Pending`. OCR never overwrites text with source
   `UserEdited`. Completing a page also stores its recognized layout (`page_layouts`: blocks, lines and words
   with positions in the prepared image, as JSON) – the source the page text is derived from in reading order;
-  the layout is replaced even when the text was edited by the user. The worker processes one page at a time; its work file lives in the cache directory and is
+  the layout is replaced even when the text was edited by the user. Completing a page also stores the suggested
+  role unless the user chose one. The worker processes one page at a time; its work file lives in the cache directory and is
   deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`.
 
 ## Commands
