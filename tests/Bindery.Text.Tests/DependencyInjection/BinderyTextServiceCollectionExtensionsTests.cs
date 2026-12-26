@@ -1,4 +1,5 @@
 using Bindery.Core.Text;
+using Bindery.Text.PostProcessing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bindery.Text.Tests.DependencyInjection;
@@ -40,6 +41,26 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
         using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
 
         Assert.NotNull(provider.GetService<IPageRoleClassifier>());
+    }
+
+    [Fact]
+    public void AddBinderyText_RegistersTheTextPostProcessing()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IPageLineExtractor>());
+        Assert.NotNull(provider.GetService<IBookTextComposer>());
+    }
+
+    [Fact]
+    public void AddBinderyText_RunsThePageNumberRuleBeforeTheRunningLines()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        var rules = provider.GetServices<IPageFurnitureRule>().ToList();
+
+        Assert.IsType<PageNumberRule>(rules[0]);
+        Assert.Equal([PageEdge.Top, PageEdge.Bottom], rules.Skip(1).Cast<RunningLineRule>().Select(rule => rule.Edge));
     }
 
     [Fact]

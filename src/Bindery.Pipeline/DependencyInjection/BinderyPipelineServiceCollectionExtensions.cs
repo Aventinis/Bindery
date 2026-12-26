@@ -2,10 +2,12 @@ using Bindery.Core.Preparation;
 using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
+using Bindery.Core.Text;
 using Bindery.Pipeline.Capturing;
 using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
+using Bindery.Pipeline.Text;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -17,8 +19,8 @@ public static class BinderyPipelineServiceCollectionExtensions
 {
     /// <summary>
     /// Adds all services of <c>Bindery.Pipeline</c> to the service collection. They rely on the storage
-    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), a platform <c>IScanCamera</c> and a
-    /// platform <c>IOcrEngine</c>.
+    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), text (<c>AddBinderyText</c>), a platform
+    /// <c>IScanCamera</c> and a platform <c>IOcrEngine</c>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <param name="workDirectory">
@@ -46,6 +48,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageProcessingStep, ClassifyPageStep>();
         services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
         services.AddSingleton<IBookProcessingService, BookProcessingService>();
+        services.AddSingleton<IBookTextService, BookTextService>();
 
         return services;
     }

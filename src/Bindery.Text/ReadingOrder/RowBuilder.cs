@@ -21,8 +21,8 @@ internal static class RowBuilder
     /// <summary>… and holds at most this many characters.</summary>
     private const int DropCapLength = 2;
 
-    /// <summary>Returns the text of the region's rows, top to bottom, one row per line.</summary>
-    public static List<string> Rows(IReadOnlyList<TextPiece> pieces, double lineHeight)
+    /// <summary>Returns the region's rows, top to bottom.</summary>
+    public static List<ArrangedRow> Rows(IReadOnlyList<TextPiece> pieces, double lineHeight)
     {
         ArgumentNullException.ThrowIfNull(pieces);
 
@@ -43,15 +43,17 @@ internal static class RowBuilder
             }
         }
 
-        var ordered = rows.OrderBy(row => row.Average(piece => piece.MidY)).ToList();
-        var texts = ordered.Select(RowText).ToList();
+        var arranged = rows
+            .OrderBy(row => row.Average(piece => piece.MidY))
+            .Select(Arrange)
+            .ToList();
 
         foreach (var dropCap in dropCaps)
         {
-            PlaceDropCap(dropCap, ordered, texts);
+            PlaceDropCap(dropCap, arranged, lineHeight);
         }
 
-        return texts;
+        return arranged;
     }
 
     private static bool IsDropCap(TextPiece piece, double lineHeight)
@@ -110,27 +112,47 @@ internal static class RowBuilder
         return (double)first.VerticalOverlap(second) / Math.Max(1, Math.Min(first.Height, second.Height));
     }
 
-    private static string RowText(List<TextPiece> row)
+    private static ArrangedRow Arrange(List<TextPiece> row)
     {
-        return string.Join(' ', row.OrderBy(piece => piece.Bounds.Left).Select(piece => piece.Text));
+        var text = string.Join(' ', row.OrderBy(piece => piece.Bounds.Left).Select(piece => piece.Text));
+        var bounds = new PieceBox(
+            row.Min(piece => piece.Bounds.Left),
+            row.Min(piece => piece.Bounds.Top),
+            row.Max(piece => piece.Bounds.Right),
+            row.Max(piece => piece.Bounds.Bottom));
+        var heights = row.Select(piece => piece.WordHeight).Order().ToList();
+
+        return new ArrangedRow(text, bounds, heights[heights.Count / 2]);
     }
 
-    /// <summary>Puts the drop cap in front of the first row beside it, or keeps it as a row of its own.</summary>
-    private static void PlaceDropCap(TextPiece dropCap, List<List<TextPiece>> rows, List<string> texts)
+    /// <summary>
+    /// Puts the drop cap in front of the first row beside it, or keeps it as a row of its own. Every row beside
+    /// it starts where it starts: those rows line up with the column below, they are not indented.
+    /// </summary>
+    private static void PlaceDropCap(TextPiece dropCap, List<ArrangedRow> rows, double lineHeight)
     {
+        var placed = false;
+        var tolerance = SideOverlapTolerance * lineHeight;
+
         for (var index = 0; index < rows.Count; index++)
         {
-            var isBeside = rows[index].Any(piece => piece.Bounds.VerticalOverlap(dropCap.Bounds) > 0
-                && piece.Bounds.Left >= dropCap.Bounds.Right - 1);
+            var row = rows[index];
+            var isBeside = row.Bounds.VerticalOverlap(dropCap.Bounds) > 0 && row.Bounds.Left >= dropCap.Bounds.Right - tolerance;
 
-            if (isBeside)
+            if (!isBeside)
             {
-                texts[index] = dropCap.Text + texts[index];
-
-                return;
+                continue;
             }
+
+            var bounds = row.Bounds with { Left = dropCap.Bounds.Left };
+            var text = placed ? row.Text : dropCap.Text + row.Text;
+            rows[index] = row with { Text = text, Bounds = bounds };
+            placed = true;
         }
 
-        texts.Add(dropCap.Text);
+        if (!placed)
+        {
+            rows.Add(new ArrangedRow(dropCap.Text, dropCap.Bounds, dropCap.WordHeight));
+        }
     }
 }

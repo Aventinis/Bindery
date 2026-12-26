@@ -92,6 +92,15 @@ each listed photo is recognized as its left and right page (`{sample}-left`, `{s
 does; photos not listed stay single pages. The suggestion should only ever leave out the printed contents and
 pictures such as maps – a title page, a dedication, a short chapter end or a blank page must stay `Text`.
 
+### Text post-processing (#10)
+
+With **Reading order** switched on, every variant directory of a run also gets `book.txt`: its text pages in
+file order, composed as if they were one book (`IBookTextComposer`) – paragraphs separated by a blank line,
+headings marked with `#`, each page's first paragraph preceded by `[{sample}]`. `removed.tsv` lists the lines
+that were left out (`page`, `reason` – `PageNumber`, `RunningHeader` or `RunningFooter` – and `text`). Name the
+live captures so that file order is reading order (as the app's ids already are) to check paragraphs across
+page boundaries, running headers and page numbers. Like all run output, both files stay local.
+
 ## Metrics
 
 - **CER / WER** – character / word edit distance divided by the reference length (order-sensitive)

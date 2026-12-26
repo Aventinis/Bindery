@@ -1,5 +1,6 @@
 using Bindery.Core.Text;
 using Bindery.Text.PageRoles;
+using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,13 @@ public static class BinderyTextServiceCollectionExtensions
 
         services.AddSingleton<IReadingOrder, ReadingOrderArranger>();
         services.AddSingleton<IPageRoleClassifier, PageRoleClassifier>();
+        services.AddSingleton<IPageLineExtractor, PageLineExtractor>();
+
+        // Page furniture rules run in this order.
+        services.AddSingleton<IPageFurnitureRule, PageNumberRule>();
+        services.AddSingleton<IPageFurnitureRule>(new RunningLineRule(PageEdge.Top));
+        services.AddSingleton<IPageFurnitureRule>(new RunningLineRule(PageEdge.Bottom));
+        services.AddSingleton<IBookTextComposer, BookTextComposer>();
 
         return services;
     }

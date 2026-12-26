@@ -133,7 +133,10 @@ src/
     Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
-    Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier
+    Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
+                         text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
+                         with TextLineMetrics), IBookTextComposer (pages → BookText: TextParagraphs + RemovedLines),
+                         IBookTextService (stored book → BookText)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
@@ -157,10 +160,17 @@ src/
                          FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw)
-  Bindery.Text/          text from recognized layouts; later paragraphs, dehyphenation, headers/footers, chapters
-    ReadingOrder/        ReadingOrderArranger (IReadingOrder): LayoutRegions (bands at wide gaps, columns only if
-                         both sides hold running text) → RowBuilder (pieces join a row where the facing word ends
-                         lie level; drop caps go in front of the first line beside them), LineHeight
+  Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing; later chapters
+    ReadingOrder/        ArrangedPage: LayoutRegions (bands at wide gaps, columns only if both sides hold running
+                         text) → RowBuilder (pieces join a row where the facing word ends lie level; drop caps go in
+                         front of the first line beside them) → ArrangedRows with geometry, LineHeight;
+                         ReadingOrderArranger (IReadingOrder) joins them into text
+    PostProcessing/      PageLineExtractor (rows → lines; metrics against ColumnEdges, slanted in photos taken at an
+                         angle); BookTextComposer: IPageFurnitureRules in order – PageNumberRule (PageNumberPattern,
+                         old-style misreads, small roman numerals), RunningLineRule top/bottom (first/last line
+                         recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
+                         indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
+                         Hyphenation (the book's own BookVocabulary decides real hyphens)
     PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (page numbers set apart from their
                          titles) → Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
@@ -173,6 +183,7 @@ src/
                          claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
                          ArrangeTextStep → ClassifyPageStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
+    Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
@@ -183,7 +194,8 @@ src/
                          Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
-                         double pages via splits.tsv, suggested role per page in results.tsv
+                         double pages via splits.tsv, suggested role per page in results.tsv; with reading order
+                         book.txt + removed.tsv per variant (post-processing over its text pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview)
     Features/Shared/     helpers used by several screens (ProcessingStatusText)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
@@ -249,6 +261,13 @@ Further rules:
   next recognition, a role the user chose never is; re-splitting keeps the role. Only `PageRole.IsBookText()`
   decides which pages text post-processing, review and export use. The suggestion is deliberately strict: in
   doubt a page stays text (title pages, dedications, short chapter ends and blank pages are text).
+- **Book text is derived, not stored.** Page texts stay what the page shows, line by line in reading order –
+  the review (#12) compares them with the photo. The running text (paragraphs, hyphenation resolved, page
+  numbers and running headers/footers removed) is composed on demand by `IBookTextService` from the stored
+  layouts, or from the text where the user edited it, so improved rules apply to existing books without OCR.
+  It loads one layout at a time and keeps only the compact `PageLines`. In doubt a line stays in the text:
+  furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
+  Text the user edits uses a blank line to separate paragraphs.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.

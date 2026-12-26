@@ -18,9 +18,14 @@ namespace Bindery.App.Features.OcrLab;
 /// A variant directory may hold a <c>splits.tsv</c> (<c>file</c>, <c>split_x</c> as a fraction of the upright width):
 /// with page preparation, the listed photos are double pages and are recognized as their left and right page
 /// (<c>{sample}-left</c>, <c>{sample}-right</c>), like the pipeline does. Every result row carries the role the
-/// page would be suggested (#39).
+/// page would be suggested (#39). With the reading order, every variant also gets the text post-processing of
+/// its pages in file order as if they were one book (<see cref="OcrLabBookWriter"/>, #10).
 /// </summary>
-internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder readingOrder, IPageRoleClassifier classifier)
+internal sealed class OcrLabRunner(
+    IPagePreparer preparer,
+    IReadingOrder readingOrder,
+    IPageRoleClassifier classifier,
+    OcrLabBookWriter bookWriter)
 {
     private const string ResultsHeader =
         "engine\tvariant\tsample\twidth\theight\tmilliseconds\tvm_rss_kib\tvm_hwm_kib\tconfidence\tcharacters"
@@ -84,14 +89,21 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
         Directory.CreateDirectory(outputDirectory);
 
         var splits = await ReadSplitsAsync(variantDirectory, cancellationToken);
+        var book = bookWriter.NewBook();
 
         foreach (var samplePath in Directory.GetFiles(variantDirectory, "*.jpg").Order(StringComparer.Ordinal))
         {
             foreach (var page in PagesOf(samplePath, run.Preparation is null ? null : splits))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await RunPageAsync(run, variant, page, outputDirectory, resultsPath, progress, cancellationToken);
+                await RunPageAsync(run, variant, page, outputDirectory, resultsPath, book, progress, cancellationToken);
             }
+        }
+
+        if (run.ArrangeText)
+        {
+            await bookWriter.WriteAsync(book, outputDirectory, cancellationToken);
+            progress.Report($"{run.Name} · {variant}: book.txt from {book.Count} text pages");
         }
     }
 
@@ -101,6 +113,7 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
         LabPage page,
         string outputDirectory,
         string resultsPath,
+        OcrLabBook book,
         IProgress<string> progress,
         CancellationToken cancellationToken)
     {
@@ -116,6 +129,11 @@ internal sealed class OcrLabRunner(IPagePreparer preparer, IReadingOrder reading
         var memory = ProcessMemory.Read();
         var text = run.ArrangeText ? readingOrder.Arrange(result) : result.Text;
         var role = classifier.Suggest(result);
+
+        if (role.IsBookText())
+        {
+            book.Add(page.Name, result);
+        }
         var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page, role);
 
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, page.Name + ".txt"), text, cancellationToken);
