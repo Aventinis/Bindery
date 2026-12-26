@@ -4,7 +4,7 @@ namespace Bindery.Imaging.Tests.Infrastructure;
 
 /// <summary>
 /// Draws synthetic photos of an open book: background, two pages with lines of "words" (dark bars), a
-/// shadowed fold and optional noise. No real book content is used.
+/// shadowed fold or a thin crease, optional drawing, finger, tilt and noise. No real book content is used.
 /// </summary>
 internal static class DoublePageImages
 {
@@ -23,16 +23,21 @@ internal static class DoublePageImages
         using (var canvas = new SKCanvas(bitmap))
         {
             canvas.Clear(spec.Background);
+            canvas.RotateDegrees((float)spec.TiltDegrees, spec.Width / 2f, spec.Height / 2f);
             DrawPaper(canvas, new SKRect(book.Left, book.Top, gutter, book.Bottom), spec.LeftPaper);
             DrawPaper(canvas, new SKRect(gutter, book.Top, book.Right, book.Bottom), spec.RightPaper);
             DrawShadow(canvas, spec, book, gutter);
+            DrawCrease(canvas, spec, book, gutter);
+            DrawPages(canvas, random, spec, book, gutter);
 
-            if (spec.HasText)
+            if (spec.HasDrawing)
             {
-                var inner = (float)(spec.InnerMargin * spec.Width);
-                var outer = 0.05f * spec.Width;
-                DrawText(canvas, random, new SKRect(book.Left + outer, book.Top + 60, gutter - inner, book.Bottom - 60));
-                DrawText(canvas, random, new SKRect(gutter + inner, book.Top + 60, book.Right - outer, book.Bottom - 60));
+                DrawDrawing(canvas, random, spec, new SKRect(book.Left, book.Top, book.Right, book.MidY));
+            }
+
+            if (spec.HasFinger)
+            {
+                DrawFinger(canvas, book, gutter);
             }
         }
 
@@ -90,22 +95,82 @@ internal static class DoublePageImages
         }
     }
 
-    private static void DrawText(SKCanvas canvas, Random random, SKRect area)
+    private static void DrawCrease(SKCanvas canvas, DoublePageSpec spec, SKRect book, float gutter)
     {
-        using var ink = new SKPaint { Color = new SKColor(35, 32, 30) };
+        if (spec.CreaseDepth <= 0)
+        {
+            return;
+        }
 
-        for (var y = area.Top; y + LineHeight <= area.Bottom; y += LineSpacing)
+        using var paint = new SKPaint { Color = new SKColor(0, 0, 0, (byte)Math.Clamp(spec.CreaseDepth, 0, 255)) };
+        canvas.DrawRect(gutter - (spec.CreaseWidth / 2f), book.Top, spec.CreaseWidth, book.Height, paint);
+    }
+
+    private static void DrawPages(SKCanvas canvas, Random random, DoublePageSpec spec, SKRect book, float gutter)
+    {
+        if (!spec.HasText)
+        {
+            return;
+        }
+
+        var leftInner = (float)(spec.InnerMargin * spec.Width);
+        var rightInner = (float)((spec.RightInnerMargin ?? spec.InnerMargin) * spec.Width);
+        var outer = 0.05f * spec.Width;
+
+        if (!spec.LeftPageBlank)
+        {
+            DrawText(canvas, random, spec, new SKRect(book.Left + outer, book.Top + 60, gutter - leftInner, book.Bottom - 60));
+        }
+
+        DrawText(canvas, random, spec, new SKRect(gutter + rightInner, book.Top + 60, book.Right - outer, book.Bottom - 60));
+    }
+
+    private static void DrawText(SKCanvas canvas, Random random, DoublePageSpec spec, SKRect area)
+    {
+        using var ink = new SKPaint { Color = spec.Ink };
+        var scale = (float)spec.TextScale;
+        var lineHeight = Math.Max(1, LineHeight * scale);
+        var lineSpacing = Math.Max(2, LineSpacing * scale);
+
+        for (var y = area.Top; y + lineHeight <= area.Bottom; y += lineSpacing)
         {
             var lineEnd = random.Next(8) == 0 ? area.Left + (area.Width * 0.5f) : area.Right;
             var x = area.Left;
 
             while (x < lineEnd)
             {
-                var wordWidth = Math.Min(random.Next(14, 70), lineEnd - x);
-                canvas.DrawRect(x, y, wordWidth, LineHeight, ink);
-                x += wordWidth + WordGap;
+                var wordWidth = Math.Min(random.Next(14, 70) * scale, lineEnd - x);
+                canvas.DrawRect(x, y, wordWidth, lineHeight, ink);
+                x += wordWidth + (WordGap * scale);
             }
         }
+    }
+
+    /// <summary>Wavy strokes across the area, like the hatching of a map or illustration.</summary>
+    private static void DrawDrawing(SKCanvas canvas, Random random, DoublePageSpec spec, SKRect area)
+    {
+        using var pen = new SKPaint { Color = spec.Ink, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true };
+
+        for (var stroke = 0; stroke < 40; stroke++)
+        {
+            var baseline = area.Top + (float)(random.NextDouble() * area.Height);
+            var previous = new SKPoint(area.Left, baseline);
+
+            for (var x = area.Left + 25; x < area.Right; x += 25)
+            {
+                var next = new SKPoint(x, baseline + (float)(random.NextDouble() * 24) - 12);
+                canvas.DrawLine(previous, next, pen);
+                previous = next;
+            }
+        }
+    }
+
+    /// <summary>A finger lying over the fold near the bottom of the book.</summary>
+    private static void DrawFinger(SKCanvas canvas, SKRect book, float gutter)
+    {
+        using var skin = new SKPaint { Color = new SKColor(196, 140, 120), IsAntialias = true };
+        var width = book.Width * 0.06f;
+        canvas.DrawOval(new SKRect(gutter - width, book.Bottom - (book.Height * 0.3f), gutter + width, book.Bottom), skin);
     }
 
     private static void AddNoise(SKBitmap bitmap, int amplitude, Random random)

@@ -4,6 +4,7 @@ using Bindery.Core.Storage;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Tests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bindery.Pipeline.Tests.Splitting;
 
@@ -21,7 +22,7 @@ public sealed class PageSplitServiceTests : IDisposable
     public PageSplitServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new PageSplitService(_captures, _splits, _pages, _files, _detector, _signal);
+        _service = new PageSplitService(_captures, _splits, _pages, _files, _detector, _signal, TimeProvider.System, NullLogger<PageSplitService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

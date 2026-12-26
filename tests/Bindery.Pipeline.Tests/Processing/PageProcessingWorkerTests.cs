@@ -30,7 +30,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
         _captures = new InMemoryCaptureRepository(_files);
         _pages = new InMemoryPageRepository(_captures);
         _queue = new InMemoryPageProcessingRepository(_pages, _captures);
-        _splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, _signal);
+        _splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, _signal, TimeProvider.System, NullLogger<PageSplitService>.Instance);
         _options = new PageProcessingOptions(Path.Combine(_files.Root, "work"));
     }
 
