@@ -51,7 +51,7 @@ internal static class PageAreaFinder
 
         var reach = SKRect.Inflate(edges, (float)(edges.Width * TextMargin), (float)(edges.Height * TextMargin));
         var near = TextPoints(text, frame).Where(reach.Contains).ToList();
-        var kept = Kept(near, edges, paper.CellSize);
+        var kept = FacingPageText.Remove(Kept(near, edges, paper.CellSize), frame, paper.Width, paper.CellSize);
         var area = frame.Area(AroundText(edges, kept, paper.CellSize));
         var isPlausible = area.Size.Width * area.Size.Height >= MinAreaShare * paper.Width * paper.Height;
 

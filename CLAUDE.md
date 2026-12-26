@@ -150,7 +150,8 @@ src/
     Preparation/         SkiaPagePreparer, two passes. Analysis on a ≤ 1000 px copy (PageAnalyzer): PaperMask
                          (cells, white balance on the paper, flood fill from the centre) → TextCells (inked paper
                          cells) → SkewEstimator (projection profiles of a band across the text, ±20°, both halves
-                         must agree) → PageAreaFinder (turned rectangle: PageEdges + text, never cuts text) →
+                         must agree) → PageAreaFinder (turned rectangle: PageEdges + text, never cuts text;
+                         FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw)
   Bindery.Text/          paragraphs, dehyphenation, headers/footers, chapters (planned)
