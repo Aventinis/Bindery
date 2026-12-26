@@ -24,6 +24,12 @@
                 AutomationId="PagesProcessing"
                 FontSize="13"
                 Text="{Binding ProcessingText}" />
+            <Label
+                AutomationId="PagesExcluded"
+                FontSize="13"
+                IsVisible="{Binding HasExcludedPages}"
+                Text="{Binding ExcludedText}"
+                TextColor="{StaticResource Gray500}" />
             <Button
                 Margin="0,4,0,0"
                 Command="{Binding RetryFailedCommand}"
@@ -63,26 +69,37 @@
                         HeightRequest="150"
                         RowDefinitions="*,Auto">
                         <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
-                        <Label
+                        <!--  Badges stacked so they never cover each other on a narrow tile.  -->
+                        <VerticalStackLayout
                             Margin="4"
-                            Padding="6,2"
-                            BackgroundColor="#E6E67E22"
-                            FontSize="11"
-                            HorizontalOptions="End"
-                            IsVisible="{Binding NeedsSplitCheck}"
-                            Text="{x:Static strings:AppResources.PagesSplitUncertain}"
-                            TextColor="White"
-                            VerticalOptions="Start" />
-                        <Label
-                            Margin="4"
-                            Padding="6,2"
-                            BackgroundColor="#E6C0392B"
-                            FontSize="11"
                             HorizontalOptions="Start"
-                            IsVisible="{Binding HasFailedPage}"
-                            Text="{x:Static strings:AppResources.PagesPageFailed}"
-                            TextColor="White"
-                            VerticalOptions="End" />
+                            Spacing="4"
+                            VerticalOptions="Start">
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E62C3E50"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding HasRoleBadge}"
+                                Text="{Binding RoleBadge}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6E67E22"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding NeedsSplitCheck}"
+                                Text="{x:Static strings:AppResources.PagesSplitUncertain}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6C0392B"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding HasFailedPage}"
+                                Text="{x:Static strings:AppResources.PagesPageFailed}"
+                                TextColor="White" />
+                        </VerticalStackLayout>
                         <Grid
                             Grid.Row="1"
                             Padding="6,2"

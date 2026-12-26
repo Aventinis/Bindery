@@ -22,6 +22,13 @@ public sealed partial class PageGridItem(ScanCapture capture, string? thumbnailP
     [ObservableProperty]
     public partial bool HasFailedPage { get; set; }
 
+    /// <summary>The roles of the capture's pages if one of them is not text, e.g. "Contents | Text".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRoleBadge))]
+    public partial string? RoleBadge { get; set; }
+
+    public bool HasRoleBadge => RoleBadge is not null;
+
     /// <summary>Whether the detected split line is uncertain and should be checked.</summary>
     [ObservableProperty]
     public partial bool NeedsSplitCheck { get; set; }

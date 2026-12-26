@@ -61,13 +61,17 @@ public partial class PagesPage : ContentPage
             actions.Add(AppResources.PagesAdjustSplit);
         }
 
-        actions.AddRange([AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
+        actions.AddRange([AppResources.PagesSetRole, AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
 
         var action = await DisplayActionSheetAsync(title, AppResources.DialogCancel, AppResources.PagesDelete, [.. actions]);
 
         if (action == AppResources.PagesAdjustSplit)
         {
             await Shell.Current.GoToAsync(SplitFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId, item.Capture.Id));
+        }
+        else if (action == AppResources.PagesSetRole)
+        {
+            await ChooseRoleAsync(item);
         }
         else if (action == AppResources.ScanRetake)
         {
@@ -88,6 +92,45 @@ public partial class PagesPage : ContentPage
         else if (action == AppResources.PagesDelete)
         {
             await ConfirmDeleteAsync(item);
+        }
+    }
+
+    /// <summary>Asks which page of a double page (if it is one) and which role, then sets it.</summary>
+    private async Task ChooseRoleAsync(PageGridItem item)
+    {
+        PageSide? side = null;
+
+        if (item.IsDoublePage)
+        {
+            var sideChoice = await DisplayActionSheetAsync(
+                AppResources.PagesRoleSideTitle,
+                AppResources.DialogCancel,
+                null,
+                AppResources.PagesRoleSideLeft,
+                AppResources.PagesRoleSideRight,
+                AppResources.PagesRoleSideBoth);
+
+            if (sideChoice == AppResources.PagesRoleSideLeft)
+            {
+                side = PageSide.Left;
+            }
+            else if (sideChoice == AppResources.PagesRoleSideRight)
+            {
+                side = PageSide.Right;
+            }
+            else if (sideChoice != AppResources.PagesRoleSideBoth)
+            {
+                return;
+            }
+        }
+
+        var names = PageRoleNames.All.Select(PageRoleNames.Name).ToArray();
+        var roleChoice = await DisplayActionSheetAsync(AppResources.PagesRoleTitle, AppResources.DialogCancel, null, names);
+        var index = Array.IndexOf(names, roleChoice);
+
+        if (index >= 0)
+        {
+            await _viewModel.SetRoleAsync(item, side, PageRoleNames.All[index]);
         }
     }
 

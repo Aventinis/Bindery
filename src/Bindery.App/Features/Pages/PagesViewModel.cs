@@ -50,6 +50,13 @@ public sealed partial class PagesViewModel(
     [ObservableProperty]
     public partial bool HasFailedPages { get; private set; }
 
+    /// <summary>How many pages are left out of the book text (illustrations, contents, skipped pages).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasExcludedPages))]
+    public partial string? ExcludedText { get; private set; }
+
+    public bool HasExcludedPages => ExcludedText is not null;
+
     /// <summary>Follows the processing progress of the book until <see cref="StopWatching"/>.</summary>
     public void StartWatching()
     {
@@ -126,27 +133,65 @@ public sealed partial class PagesViewModel(
         return RunAndReloadAsync(cancellationToken => captureRepository.DeleteAsync(item.Capture.Id, cancellationToken));
     }
 
+    /// <summary>
+    /// Sets the role the user chose for one side of a capture, or for all its pages if <paramref name="side"/>
+    /// is <see langword="null"/>.
+    /// </summary>
+    public async Task SetRoleAsync(PageGridItem item, PageSide? side, PageRole role)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        await RunAsync(cancellationToken => SetRoleOfPagesAsync(item.Capture.Id, side, role, cancellationToken), CancellationToken.None);
+        await UpdateProcessingGuardedAsync();
+    }
+
+    private async Task SetRoleOfPagesAsync(Guid captureId, PageSide? side, PageRole role, CancellationToken cancellationToken)
+    {
+        var pages = await pageRepository.GetByCaptureAsync(captureId, cancellationToken);
+        var chosen = pages.Where(page => side is null || page.Side == side).ToList();
+
+        if (chosen.Count == 0)
+        {
+            ErrorMessage = AppResources.PagesRoleNotReady;
+            return;
+        }
+
+        foreach (var page in chosen)
+        {
+            await pageRepository.SetRoleAsync(page.Id, role, cancellationToken);
+        }
+    }
+
     private async Task RetryFailedPagesAsync(CancellationToken cancellationToken)
     {
         await processing.RetryFailedAsync(BookId, cancellationToken);
     }
 
-    /// <summary>Shows the progress of text recognition and marks captures with failed pages.</summary>
+    /// <summary>
+    /// Shows the progress of text recognition and the pages left out of the book text, and marks captures with
+    /// failed pages or pages that are not text.
+    /// </summary>
     private async Task UpdateProcessingAsync(CancellationToken cancellationToken)
     {
         var progress = await processing.GetProgressAsync(BookId, cancellationToken);
         var pages = await pageRepository.GetByBookAsync(BookId, cancellationToken);
-        var failedCaptures = pages
-            .Where(page => page.ProcessingState == PageProcessingState.Failed)
-            .Select(page => page.CaptureId)
-            .ToHashSet();
+        var pagesByCapture = pages.ToLookup(page => page.CaptureId);
+        var excluded = pages.Count(page => !page.Role.IsBookText());
 
         ProcessingText = ProcessingStatusText.Count(progress);
         HasFailedPages = progress.Failed > 0;
+        ExcludedText = excluded switch
+        {
+            0 => null,
+            1 => AppResources.PagesExcludedOne,
+            _ => string.Format(AppResources.Culture, AppResources.PagesExcludedFormat, excluded),
+        };
 
         foreach (var item in Items)
         {
-            item.HasFailedPage = failedCaptures.Contains(item.Capture.Id);
+            var pagesOfCapture = pagesByCapture[item.Capture.Id].ToList();
+            item.HasFailedPage = pagesOfCapture.Any(page => page.ProcessingState == PageProcessingState.Failed);
+            item.RoleBadge = PageRoleNames.Badge(pagesOfCapture);
         }
     }
 
