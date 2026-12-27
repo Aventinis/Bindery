@@ -13,6 +13,9 @@ internal sealed class FakeThumbnailRenderer : IThumbnailRenderer
 
     public List<string> RenderedSources { get; } = [];
 
+    /// <summary>The strips <see cref="RenderPartAsync"/> was asked for, in order.</summary>
+    public List<HorizontalRange> RenderedRanges { get; } = [];
+
     /// <summary>If set, rendering throws it.</summary>
     public Exception? Failure { get; set; }
 
@@ -28,5 +31,17 @@ internal sealed class FakeThumbnailRenderer : IThumbnailRenderer
         await destination.WriteAsync(Content, cancellationToken);
 
         return Size;
+    }
+
+    public Task<PixelSize> RenderPartAsync(
+        string sourcePath,
+        HorizontalRange range,
+        Stream destination,
+        int maxEdge,
+        CancellationToken cancellationToken = default)
+    {
+        RenderedRanges.Add(range);
+
+        return RenderAsync(sourcePath, destination, maxEdge, cancellationToken);
     }
 }
