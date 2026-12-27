@@ -30,6 +30,7 @@ public sealed class EpubSampleTests : IDisposable
             ["chapters-without-cover.epub"] = SampleBooks.WithChapters(null),
             ["plain.epub"] = SampleBooks.Plain(),
             ["empty.epub"] = SampleBooks.Empty(),
+            ["long.epub"] = LongSampleBook.Create(cover),
         };
 
         foreach (var (name, document) in samples)
