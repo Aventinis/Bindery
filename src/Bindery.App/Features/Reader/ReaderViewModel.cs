@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Bindery.App.Features.Reader.Bridge;
+using Bindery.App.Features.Reader.Settings;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Reading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,11 +12,13 @@ namespace Bindery.App.Features.Reader;
 /// <summary>
 /// State of the reader screen: opens the book's e-book once, serves its outline and files to the reader page,
 /// stores the positions the page reports (one after the other, so the last one wins) and creates the e-book again
-/// on request. The page asks for the book on a background thread; storage work never runs on the UI thread.
+/// on request. The page asks for the book on a background thread; storage work never runs on the UI thread. The
+/// reading settings live in <see cref="Settings"/>.
 /// </summary>
 public sealed partial class ReaderViewModel(
     IReaderService reader,
     IEpubReader epubs,
+    ReaderSettingsViewModel settings,
     ILogger<ReaderViewModel> logger) : ObservableObject, IQueryAttributable
 {
     /// <summary>Query parameter carrying the id of the book.</summary>
@@ -27,6 +30,9 @@ public sealed partial class ReaderViewModel(
     private long _openedAt;
 
     public Guid BookId { get; private set; }
+
+    /// <summary>The reading settings and their panel.</summary>
+    public ReaderSettingsViewModel Settings => settings;
 
     [ObservableProperty]
     public partial string BookTitle { get; private set; } = string.Empty;
@@ -77,11 +83,13 @@ public sealed partial class ReaderViewModel(
             .ToList();
     }
 
-    /// <summary>The outline with the position to continue at, as JSON for the reader page.</summary>
+    /// <summary>The outline with the position to continue at and the reading settings, as JSON for the reader page.</summary>
     public async Task<Stream?> GetOutlineJsonAsync()
     {
         var book = await GetBookAsync();
-        var json = JsonSerializer.SerializeToUtf8Bytes(ReaderOutlineMapper.ToJson(book), ReaderJsonContext.Default.ReaderOutlineJson);
+        var current = await settings.LoadAsync();
+        var outline = ReaderOutlineMapper.ToJson(book, current);
+        var json = JsonSerializer.SerializeToUtf8Bytes(outline, ReaderJsonContext.Default.ReaderOutlineJson);
 
         return new MemoryStream(json);
     }

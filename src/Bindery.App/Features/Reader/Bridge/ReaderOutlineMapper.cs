@@ -2,12 +2,13 @@ using Bindery.Core.Reading;
 
 namespace Bindery.App.Features.Reader.Bridge;
 
-/// <summary>Turns an opened book into the outline the reader page loads.</summary>
+/// <summary>Turns an opened book and the reading settings into the outline the reader page loads.</summary>
 internal static class ReaderOutlineMapper
 {
-    public static ReaderOutlineJson ToJson(ReaderBook book)
+    public static ReaderOutlineJson ToJson(ReaderBook book, ReaderSettings settings)
     {
         ArgumentNullException.ThrowIfNull(book);
+        ArgumentNullException.ThrowIfNull(settings);
 
         var outline = book.Outline;
         var sections = outline.Sections
@@ -25,6 +26,7 @@ internal static class ReaderOutlineMapper
             outline.Language,
             sections,
             outline.CharacterCount,
-            new ReaderPositionJson(book.Position.Paragraph, book.Position.Offset));
+            new ReaderPositionJson(book.Position.Paragraph, book.Position.Offset),
+            ReaderSettingsMapper.ToJson(settings));
     }
 }

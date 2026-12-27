@@ -606,4 +606,68 @@
   <data name="LibraryReadingFormat" xml:space="preserve">
     <value>Gelesen: {0} %</value>
   </data>
+  <data name="ReaderSettings" xml:space="preserve">
+    <value>Darstellung</value>
+  </data>
+  <data name="ReaderSettingsDone" xml:space="preserve">
+    <value>Fertig</value>
+  </data>
+  <data name="ReaderFontSize" xml:space="preserve">
+    <value>Schriftgröße</value>
+  </data>
+  <data name="ReaderSmallerDescription" xml:space="preserve">
+    <value>Kleinere Schrift</value>
+  </data>
+  <data name="ReaderLargerDescription" xml:space="preserve">
+    <value>Größere Schrift</value>
+  </data>
+  <data name="ReaderFont" xml:space="preserve">
+    <value>Schrift</value>
+  </data>
+  <data name="ReaderFontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="ReaderFontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="ReaderLineSpacing" xml:space="preserve">
+    <value>Zeilenabstand</value>
+  </data>
+  <data name="ReaderSpacingCompact" xml:space="preserve">
+    <value>Eng</value>
+  </data>
+  <data name="ReaderSpacingNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderSpacingRelaxed" xml:space="preserve">
+    <value>Weit</value>
+  </data>
+  <data name="ReaderMargins" xml:space="preserve">
+    <value>Ränder</value>
+  </data>
+  <data name="ReaderMarginsNarrow" xml:space="preserve">
+    <value>Schmal</value>
+  </data>
+  <data name="ReaderMarginsNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderMarginsWide" xml:space="preserve">
+    <value>Breit</value>
+  </data>
+  <data name="ReaderTheme" xml:space="preserve">
+    <value>Farben</value>
+  </data>
+  <data name="ReaderThemeDay" xml:space="preserve">
+    <value>Tag</value>
+  </data>
+  <data name="ReaderThemeSepia" xml:space="preserve">
+    <value>Sepia</value>
+  </data>
+  <data name="ReaderThemeNight" xml:space="preserve">
+    <value>Nacht</value>
+  </data>
+  <data name="ReaderSettingsButton" xml:space="preserve">
+    <value>Aa</value>
+    <comment>Toolbar button that opens the reader's display settings; short so the book title keeps its room.</comment>
+  </data>
 </root>

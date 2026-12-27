@@ -609,4 +609,68 @@
   <data name="LibraryReadingFormat" xml:space="preserve">
     <value>Read: {0} %</value>
   </data>
+  <data name="ReaderSettings" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="ReaderSettingsDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ReaderFontSize" xml:space="preserve">
+    <value>Font size</value>
+  </data>
+  <data name="ReaderSmallerDescription" xml:space="preserve">
+    <value>Smaller text</value>
+  </data>
+  <data name="ReaderLargerDescription" xml:space="preserve">
+    <value>Larger text</value>
+  </data>
+  <data name="ReaderFont" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="ReaderFontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="ReaderFontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="ReaderLineSpacing" xml:space="preserve">
+    <value>Line spacing</value>
+  </data>
+  <data name="ReaderSpacingCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="ReaderSpacingNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderSpacingRelaxed" xml:space="preserve">
+    <value>Relaxed</value>
+  </data>
+  <data name="ReaderMargins" xml:space="preserve">
+    <value>Margins</value>
+  </data>
+  <data name="ReaderMarginsNarrow" xml:space="preserve">
+    <value>Narrow</value>
+  </data>
+  <data name="ReaderMarginsNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderMarginsWide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="ReaderTheme" xml:space="preserve">
+    <value>Colours</value>
+  </data>
+  <data name="ReaderThemeDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="ReaderThemeSepia" xml:space="preserve">
+    <value>Sepia</value>
+  </data>
+  <data name="ReaderThemeNight" xml:space="preserve">
+    <value>Night</value>
+  </data>
+  <data name="ReaderSettingsButton" xml:space="preserve">
+    <value>Aa</value>
+    <comment>Toolbar button that opens the reader's display settings; short so the book title keeps its room.</comment>
+  </data>
 </root>
