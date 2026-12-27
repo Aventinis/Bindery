@@ -582,4 +582,28 @@
   <data name="LibraryOnePhoto" xml:space="preserve">
     <value>1 Foto</value>
   </data>
+  <data name="ReaderContents" xml:space="preserve">
+    <value>Inhalt</value>
+  </data>
+  <data name="ReaderRecreate" xml:space="preserve">
+    <value>E-Book neu erstellen</value>
+  </data>
+  <data name="ReaderPreparing" xml:space="preserve">
+    <value>Das Buch wird geöffnet …</value>
+  </data>
+  <data name="ReaderOpenFailed" xml:space="preserve">
+    <value>Das Buch konnte nicht geöffnet werden.</value>
+  </data>
+  <data name="ReaderRecreateFailed" xml:space="preserve">
+    <value>Das E-Book konnte nicht neu erstellt werden.</value>
+  </data>
+  <data name="ReaderNoContents" xml:space="preserve">
+    <value>Dieses Buch hat kein Inhaltsverzeichnis.</value>
+  </data>
+  <data name="LibraryRead" xml:space="preserve">
+    <value>Lesen</value>
+  </data>
+  <data name="LibraryReadingFormat" xml:space="preserve">
+    <value>Gelesen: {0} %</value>
+  </data>
 </root>

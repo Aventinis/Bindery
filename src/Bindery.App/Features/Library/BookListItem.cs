@@ -11,7 +11,7 @@ namespace Bindery.App.Features.Library;
 public sealed partial class BookListItem(Guid id) : ObservableObject
 {
     private int _captureCount;
-    private bool _hasExport;
+    private double? _readingProgress;
 
     public Guid Id { get; } = id;
 
@@ -40,6 +40,9 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
     /// <summary>Whether the book has photos; without them, opening it starts scanning.</summary>
     public bool HasCaptures => _captureCount > 0;
 
+    /// <summary>Whether an e-book was exported; then opening the book starts reading.</summary>
+    public bool HasExport { get; private set; }
+
     /// <summary>Takes over the stored state of the book.</summary>
     public void Update(LibraryBook book)
     {
@@ -48,13 +51,14 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
         Title = book.Book.Title;
         Author = book.Book.Author;
         _captureCount = book.CaptureCount;
-        _hasExport = book.HasExport;
+        HasExport = book.HasExport;
+        _readingProgress = book.ReadingProgress;
         UpdateProgress(book.Progress);
     }
 
     /// <summary>Shows new processing progress, keeping the photo count and export state.</summary>
     public void UpdateProgress(BookProcessingProgress progress)
     {
-        StatusText = LibraryStatusText.Describe(_captureCount, progress, _hasExport);
+        StatusText = LibraryStatusText.Describe(_captureCount, progress, HasExport, _readingProgress);
     }
 }

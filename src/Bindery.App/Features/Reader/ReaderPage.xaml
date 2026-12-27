@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Reader.ReaderPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:reader="clr-namespace:Bindery.App.Features.Reader"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="reader:ReaderViewModel"
+    BackgroundColor="#FBFAF6"
+    Title="{Binding BookTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Clicked="OnContentsClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.ReaderContents}" />
+        <ToolbarItem
+            Clicked="OnRecreateClicked"
+            Order="Secondary"
+            Text="{x:Static strings:AppResources.ReaderRecreate}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid>
+        <HybridWebView
+            x:Name="Book"
+            DefaultFile="index.html"
+            HybridRoot="reader"
+            RawMessageReceived="OnRawMessageReceived"
+            WebResourceRequested="OnWebResourceRequested" />
+
+        <VerticalStackLayout
+            BackgroundColor="#FBFAF6"
+            HorizontalOptions="Fill"
+            IsVisible="{Binding IsBusy}"
+            Spacing="12"
+            VerticalOptions="Fill">
+            <ActivityIndicator
+                Margin="0,160,0,0"
+                HorizontalOptions="Center"
+                IsRunning="{Binding IsBusy}" />
+            <Label
+                HorizontalTextAlignment="Center"
+                Text="{x:Static strings:AppResources.ReaderPreparing}"
+                TextColor="{StaticResource Gray500}" />
+        </VerticalStackLayout>
+
+        <Label
+            Margin="24"
+            BackgroundColor="#FBFAF6"
+            HorizontalTextAlignment="Center"
+            IsVisible="{Binding HasError}"
+            Text="{Binding ErrorMessage}"
+            TextColor="{StaticResource Primary}"
+            VerticalOptions="Center" />
+    </Grid>
+
+</ContentPage>
