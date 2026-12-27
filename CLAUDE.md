@@ -151,12 +151,14 @@ src/
                          file → BookExport), IDocumentSharing (platform: share sheet, Downloads)
     Reading/             IEpubReader (e-book file → EpubOutline: sections with paragraph and character counts, table
                          of contents; one entry's bytes), ReadingPosition + IReadingPositionRepository,
-                         IReaderService (stored book → ReaderBook: file, outline, position; recreate; save position)
+                         IReaderService (stored book → ReaderBook: file, outline, position; recreate; save position),
+                         ReaderSettings (font size, ReaderFont, ReaderLineSpacing, ReaderMargins, ReaderTheme) +
+                         IReaderSettingsRepository
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
                          fails pages atomically (state transitions on the pages table); PageLayoutRepository;
-                         ReadingPositionRepository (one row per book)
+                         ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books)
     Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
@@ -251,8 +253,10 @@ src/
                          Reader: HybridWebView (HybridRoot "reader" = Bindery.Reader.Web/src) that requests
                          book/outline.json and book/entry/{entry} (served by WebResourceRequested from the EPUB)
                          and reports ready, position, menu and error as raw messages (Bridge/: JSON records,
-                         ReaderJsonContext); toolbar: contents (jump to a chapter), recreate the e-book; a tap in
-                         the middle hides the navigation bar
+                         ReaderJsonContext, ReaderScripts = the calls into the page); toolbar: contents (jump to a
+                         chapter), "Aa" (Settings/: ReaderSettingsPanel at the bottom with ReaderSettingsViewModel,
+                         ReaderChoice buttons, ReaderPalette = theme colours of the screen), recreate the e-book; a tap
+                         in the middle hides the navigation bar
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
@@ -277,7 +281,8 @@ src/
   Bindery.Reader.Web/    the reader's web part (no .NET project; its src/ is packed as MauiAsset reader/…):
                          src/ index.html, reader.css, ES modules with JSDoc types – main (input), reader (queue of
                          open/turn/jump, footer, debounced position), paginator (CSS columns, page of a position,
-                         first visible paragraph), book (fetch outline and sections), position, gestures, bridge;
+                         first visible paragraph), book (fetch outline and sections), settings (names → data
+                         attributes on the root, reader.css holds the values), position, gestures, bridge;
                          test/ node --test; package.json (devDependency typescript only), tsconfig (checkJs, strict)
 tests/
   Directory.Build.props  shared test settings (xunit.v3, net10.0)
@@ -380,6 +385,11 @@ Further rules:
   (0–1) for the library. Pages are computed on the device and change with font, screen and rotation; the anchor
   stays. A stored position past the end of a recreated e-book moves to its last paragraph. The position at the
   very start shows the cover.
+- **Reader settings** (#16, `reader_settings`: one row, `id = 1`): font size (14–30 px), typeface, line spacing,
+  margins and colours apply to every book. They change at once (the page keeps its first paragraph; colours alone do
+  not lay the text out again) and are stored in the background. `outline.json` carries them, so the first layout
+  already uses them. Values a newer app stored that this version does not know fall back to the defaults. Only
+  system fonts are used; nothing is bundled or downloaded.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
