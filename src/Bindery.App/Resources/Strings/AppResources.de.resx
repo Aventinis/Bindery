@@ -540,4 +540,46 @@
   <data name="ExportSaveFailed" xml:space="preserve">
     <value>Das E-Book konnte nicht in Downloads gespeichert werden.</value>
   </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="LibraryNoPhotos" xml:space="preserve">
+    <value>Noch keine Fotos</value>
+  </data>
+  <data name="LibraryPhotosFormat" xml:space="preserve">
+    <value>{0} Fotos</value>
+  </data>
+  <data name="LibraryExported" xml:space="preserve">
+    <value>EPUB erstellt</value>
+  </data>
+  <data name="LibraryContinueScanning" xml:space="preserve">
+    <value>Weiter scannen</value>
+  </data>
+  <data name="LibraryOpenPages" xml:space="preserve">
+    <value>Seiten</value>
+  </data>
+  <data name="LibraryRename" xml:space="preserve">
+    <value>Umbenennen</value>
+  </data>
+  <data name="LibraryRenameMessage" xml:space="preserve">
+    <value>Neuer Titel des Buchs</value>
+  </data>
+  <data name="LibraryDelete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="LibraryDeleteTitleFormat" xml:space="preserve">
+    <value>„{0}“ löschen?</value>
+  </data>
+  <data name="LibraryDeleteMessage" xml:space="preserve">
+    <value>Alle Fotos, Texte, Kapitel und das E-Book dieses Buchs werden gelöscht. Das lässt sich nicht rückgängig machen.</value>
+  </data>
+  <data name="LibraryActionFailed" xml:space="preserve">
+    <value>Das hat nicht geklappt. Bitte versuch es noch einmal.</value>
+  </data>
+  <data name="PagesScan" xml:space="preserve">
+    <value>Scannen</value>
+  </data>
+  <data name="LibraryOnePhoto" xml:space="preserve">
+    <value>1 Foto</value>
+  </data>
 </root>

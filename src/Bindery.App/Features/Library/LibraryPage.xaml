@@ -22,14 +22,68 @@
         SelectionMode="Single">
         <CollectionView.ItemTemplate>
             <DataTemplate x:DataType="library:BookListItem">
-                <VerticalStackLayout Padding="16,12" Spacing="2">
-                    <Label Text="{Binding Title}" />
-                    <Label
-                        FontSize="13"
-                        IsVisible="{Binding HasStatus}"
-                        Text="{Binding StatusText}"
-                        TextColor="{StaticResource Gray500}" />
-                </VerticalStackLayout>
+                <Grid
+                    Padding="16,10,4,10"
+                    ColumnDefinitions="56,*,48"
+                    ColumnSpacing="14"
+                    HeightRequest="104">
+
+                    <!--  Cover: the preview over the title's first letter, which shows while there is none  -->
+                    <Border
+                        BackgroundColor="{StaticResource Gray200}"
+                        HeightRequest="84"
+                        StrokeShape="RoundRectangle 4"
+                        StrokeThickness="0"
+                        VerticalOptions="Center"
+                        WidthRequest="56">
+                        <Grid>
+                            <Label
+                                FontAttributes="Bold"
+                                FontSize="24"
+                                HorizontalOptions="Center"
+                                Text="{Binding Initial}"
+                                TextColor="{StaticResource Gray500}"
+                                VerticalOptions="Center" />
+                            <Image
+                                Aspect="AspectFill"
+                                IsVisible="{Binding HasCover}"
+                                Source="{Binding CoverPath}" />
+                        </Grid>
+                    </Border>
+
+                    <VerticalStackLayout
+                        Grid.Column="1"
+                        Spacing="2"
+                        VerticalOptions="Center">
+                        <Label
+                            FontAttributes="Bold"
+                            FontSize="16"
+                            LineBreakMode="TailTruncation"
+                            MaxLines="2"
+                            Text="{Binding Title}" />
+                        <Label
+                            FontSize="13"
+                            IsVisible="{Binding HasAuthor}"
+                            LineBreakMode="TailTruncation"
+                            Text="{Binding Author}" />
+                        <Label
+                            FontSize="13"
+                            Text="{Binding StatusText}"
+                            TextColor="{StaticResource Gray500}" />
+                    </VerticalStackLayout>
+
+                    <Button
+                        Grid.Column="2"
+                        AutomationId="LibraryBookActions"
+                        BackgroundColor="Transparent"
+                        Clicked="OnBookActionsClicked"
+                        FontAttributes="Bold"
+                        FontSize="22"
+                        Padding="0"
+                        Text="⋮"
+                        TextColor="{StaticResource Gray500}"
+                        VerticalOptions="Center" />
+                </Grid>
             </DataTemplate>
         </CollectionView.ItemTemplate>
 

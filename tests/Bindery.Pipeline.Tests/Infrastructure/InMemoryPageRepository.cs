@@ -103,9 +103,23 @@ internal sealed class InMemoryPageRepository(InMemoryCaptureRepository? captures
         }
     }
 
+    /// <summary>The pages of a book in reading order; needs the capture repository for the positions.</summary>
     public Task<IReadOnlyList<Page>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException();
+        var positions = (captures?.Captures ?? []).ToDictionary(capture => capture.Id, capture => capture.Position);
+
+        lock (_lock)
+        {
+            IReadOnlyList<Page> result =
+            [
+                .. _pages
+                    .Where(page => page.BookId == bookId)
+                    .OrderBy(page => positions.GetValueOrDefault(page.CaptureId))
+                    .ThenBy(page => page.Side),
+            ];
+
+            return Task.FromResult(result);
+        }
     }
 
     /// <summary>Removes the pages of a capture, like deleting the capture does.</summary>

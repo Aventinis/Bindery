@@ -1,3 +1,6 @@
+using Bindery.App.Features.BookDetails;
+using Bindery.App.Features.Export;
+using Bindery.App.Features.Pages;
 using Bindery.App.Features.Scan;
 using Bindery.App.Resources.Strings;
 using Microsoft.Extensions.Logging;
@@ -33,6 +36,7 @@ public partial class LibraryPage : ContentPage
     protected override void OnDisappearing()
     {
         _viewModel.StopWatching();
+        _viewModel.LoadCommand.Cancel();
         base.OnDisappearing();
     }
 
@@ -62,6 +66,7 @@ public partial class LibraryPage : ContentPage
         }
     }
 
+    /// <summary>Opens a book: its pages if it has photos, otherwise the camera.</summary>
     private async void OnBookSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not BookListItem book)
@@ -70,7 +75,98 @@ public partial class LibraryPage : ContentPage
         }
 
         BookList.SelectedItem = null;
-        await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetRoute(book.Id));
+        var route = book.HasCaptures
+            ? PagesFeatureServiceCollectionExtensions.GetRoute(book.Id)
+            : ScanFeatureServiceCollectionExtensions.GetRoute(book.Id);
+        await Shell.Current.GoToAsync(route);
+    }
+
+    private async void OnBookActionsClicked(object? sender, EventArgs e)
+    {
+        if ((sender as BindableObject)?.BindingContext is not BookListItem book)
+        {
+            return;
+        }
+
+        var actions = new List<string> { AppResources.LibraryContinueScanning };
+
+        if (book.HasCaptures)
+        {
+            actions.Add(AppResources.LibraryOpenPages);
+        }
+
+        actions.Add(AppResources.LibraryRename);
+        actions.Add(AppResources.PagesBookDetails);
+
+        if (book.HasCaptures)
+        {
+            actions.Add(AppResources.PagesExport);
+        }
+
+        var action = await DisplayActionSheetAsync(book.Title, AppResources.DialogCancel, AppResources.LibraryDelete, [.. actions]);
+        await RunActionAsync(book, action);
+    }
+
+    private async Task RunActionAsync(BookListItem book, string? action)
+    {
+        try
+        {
+            if (action == AppResources.LibraryContinueScanning)
+            {
+                await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetRoute(book.Id));
+            }
+            else if (action == AppResources.LibraryOpenPages)
+            {
+                await Shell.Current.GoToAsync(PagesFeatureServiceCollectionExtensions.GetRoute(book.Id));
+            }
+            else if (action == AppResources.LibraryRename)
+            {
+                await RenameAsync(book);
+            }
+            else if (action == AppResources.PagesBookDetails)
+            {
+                await Shell.Current.GoToAsync(BookDetailsFeatureServiceCollectionExtensions.GetRoute(book.Id));
+            }
+            else if (action == AppResources.PagesExport)
+            {
+                await Shell.Current.GoToAsync(ExportFeatureServiceCollectionExtensions.GetRoute(book.Id));
+            }
+            else if (action == AppResources.LibraryDelete)
+            {
+                await DeleteAsync(book);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The library action {Action} failed for book {BookId}.", action, book.Id);
+            await DisplayAlertAsync(book.Title, AppResources.LibraryActionFailed, AppResources.DialogOk);
+        }
+    }
+
+    private async Task RenameAsync(BookListItem book)
+    {
+        var title = await DisplayPromptAsync(
+            AppResources.LibraryRename,
+            AppResources.LibraryRenameMessage,
+            AppResources.DialogSave,
+            AppResources.DialogCancel,
+            initialValue: book.Title);
+
+        await _viewModel.RenameAsync(book, title);
+    }
+
+    private async Task DeleteAsync(BookListItem book)
+    {
+        var confirmed = await DisplayAlertAsync(
+            string.Format(AppResources.Culture, AppResources.LibraryDeleteTitleFormat, book.Title),
+            AppResources.LibraryDeleteMessage,
+            AppResources.LibraryDelete,
+            AppResources.DialogCancel);
+
+        if (confirmed)
+        {
+            await _viewModel.DeleteAsync(book);
+        }
     }
 
 #if DEBUG

@@ -158,6 +158,15 @@ public partial class PagesPage : ContentPage
         return DisplayAlertAsync(title, message, accept, AppResources.DialogCancel);
     }
 
+    /// <summary>Back to the camera if the page overview was opened from it, else a new scan screen.</summary>
+    private async void OnScanClicked(object? sender, EventArgs e)
+    {
+        var stack = Navigation.NavigationStack;
+        var cameFromScan = stack.Count >= 2 && stack[^2] is ScanPage;
+
+        await Shell.Current.GoToAsync(cameFromScan ? ".." : ScanFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
+    }
+
     private async void OnExportClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(ExportFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));

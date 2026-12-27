@@ -10,12 +10,16 @@
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
+            Clicked="OnScanClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.PagesScan}" />
+        <ToolbarItem
             Clicked="OnExportClicked"
             Order="Primary"
             Text="{x:Static strings:AppResources.PagesExport}" />
         <ToolbarItem
             Clicked="OnBookDetailsClicked"
-            Order="Primary"
+            Order="Secondary"
             Text="{x:Static strings:AppResources.PagesBookDetails}" />
     </ContentPage.ToolbarItems>
 
