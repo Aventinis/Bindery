@@ -1,3 +1,5 @@
+using Bindery.App.Features.BookDetails;
+using Bindery.App.Features.Chapters;
 using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
 using Bindery.App.Resources.Strings;
@@ -61,7 +63,8 @@ public partial class PagesPage : ContentPage
             actions.Add(AppResources.PagesAdjustSplit);
         }
 
-        actions.AddRange([AppResources.PagesSetRole, AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
+        actions.AddRange([AppResources.PagesSetRole, AppResources.PagesStartChapter, AppResources.PagesSetCover]);
+        actions.AddRange([AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
 
         var action = await DisplayActionSheetAsync(title, AppResources.DialogCancel, AppResources.PagesDelete, [.. actions]);
 
@@ -72,6 +75,14 @@ public partial class PagesPage : ContentPage
         else if (action == AppResources.PagesSetRole)
         {
             await ChooseRoleAsync(item);
+        }
+        else if (action == AppResources.PagesStartChapter)
+        {
+            await Shell.Current.GoToAsync(ChaptersFeatureServiceCollectionExtensions.GetStartRoute(_viewModel.BookId, item.Capture.Id));
+        }
+        else if (action == AppResources.PagesSetCover)
+        {
+            await ChooseCoverAsync(item);
         }
         else if (action == AppResources.ScanRetake)
         {
@@ -95,33 +106,30 @@ public partial class PagesPage : ContentPage
         }
     }
 
+    private async void OnBookDetailsClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(BookDetailsFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
+    }
+
+    /// <summary>Asks which page of a double page (if it is one) is the cover, then sets it.</summary>
+    private async Task ChooseCoverAsync(PageGridItem item)
+    {
+        var (chosen, side) = await ChooseSideAsync(item, allowBoth: false);
+
+        if (chosen)
+        {
+            await _viewModel.SetCoverAsync(item, side ?? PageSide.Single);
+        }
+    }
+
     /// <summary>Asks which page of a double page (if it is one) and which role, then sets it.</summary>
     private async Task ChooseRoleAsync(PageGridItem item)
     {
-        PageSide? side = null;
+        var (chosen, side) = await ChooseSideAsync(item, allowBoth: true);
 
-        if (item.IsDoublePage)
+        if (!chosen)
         {
-            var sideChoice = await DisplayActionSheetAsync(
-                AppResources.PagesRoleSideTitle,
-                AppResources.DialogCancel,
-                null,
-                AppResources.PagesRoleSideLeft,
-                AppResources.PagesRoleSideRight,
-                AppResources.PagesRoleSideBoth);
-
-            if (sideChoice == AppResources.PagesRoleSideLeft)
-            {
-                side = PageSide.Left;
-            }
-            else if (sideChoice == AppResources.PagesRoleSideRight)
-            {
-                side = PageSide.Right;
-            }
-            else if (sideChoice != AppResources.PagesRoleSideBoth)
-            {
-                return;
-            }
+            return;
         }
 
         var names = PageRoleNames.All.Select(PageRoleNames.Name).ToArray();
@@ -132,6 +140,36 @@ public partial class PagesPage : ContentPage
         {
             await _viewModel.SetRoleAsync(item, side, PageRoleNames.All[index]);
         }
+    }
+
+    /// <summary>
+    /// Asks which page of a double page is meant; a single page needs no question. The side is
+    /// <see langword="null"/> for a single page or for both pages.
+    /// </summary>
+    /// <returns>Whether the user chose, and the side they chose.</returns>
+    private async Task<(bool Chosen, PageSide? Side)> ChooseSideAsync(PageGridItem item, bool allowBoth)
+    {
+        if (!item.IsDoublePage)
+        {
+            return (true, null);
+        }
+
+        string[] choices = allowBoth
+            ? [AppResources.PagesRoleSideLeft, AppResources.PagesRoleSideRight, AppResources.PagesRoleSideBoth]
+            : [AppResources.PagesRoleSideLeft, AppResources.PagesRoleSideRight];
+        var choice = await DisplayActionSheetAsync(AppResources.PagesRoleSideTitle, AppResources.DialogCancel, null, choices);
+
+        if (choice == AppResources.PagesRoleSideLeft)
+        {
+            return (true, PageSide.Left);
+        }
+
+        if (choice == AppResources.PagesRoleSideRight)
+        {
+            return (true, PageSide.Right);
+        }
+
+        return (allowBoth && choice == AppResources.PagesRoleSideBoth, null);
     }
 
     private async Task ConfirmDeleteAsync(PageGridItem item)

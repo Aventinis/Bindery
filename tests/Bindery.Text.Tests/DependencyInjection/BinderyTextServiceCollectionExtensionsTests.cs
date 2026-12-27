@@ -53,6 +53,15 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyText_RegistersTheChapterServices()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IChapterSuggester>());
+        Assert.NotNull(provider.GetService<IChapterDivider>());
+    }
+
+    [Fact]
     public void AddBinderyText_RunsThePageNumberRuleBeforeTheRunningLines()
     {
         using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();

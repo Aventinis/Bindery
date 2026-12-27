@@ -19,6 +19,7 @@ public sealed class CaptureServiceEditingTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakeThumbnailRenderer _renderer = new();
     private readonly FakePageSplitService _splitter = new();
+    private readonly RecordingPageDecisionTransfer _decisions = new();
     private readonly ProcessingSignal _signal = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly CaptureService _service;
@@ -26,7 +27,7 @@ public sealed class CaptureServiceEditingTests : IDisposable
     public CaptureServiceEditingTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _signal, NullLogger<CaptureService>.Instance);
+        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _decisions, _signal, NullLogger<CaptureService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -75,6 +76,20 @@ public sealed class CaptureServiceEditingTests : IDisposable
         Assert.Equal(CaptureMode.SinglePage, replacement.Capture.Mode);
         Assert.Null(_files.FindFile(_bookId, BookFileKind.Capture, old.Id));
         Assert.Null(_files.FindFile(_bookId, BookFileKind.Thumbnail, old.Id));
+    }
+
+    [Fact]
+    public async Task ReplaceCaptureAsync_CarriesTheUsersDecisionsOverBeforeDeletingTheOldPhoto()
+    {
+        var old = (await CaptureSeveralAsync(1))[0];
+        var oldExistedOnApply = false;
+        _decisions.BeforeApply = () => oldExistedOnApply = _captures.Captures.Any(capture => capture.Id == old.Id);
+
+        var replacement = await _service.ReplaceCaptureAsync(old.Id, CaptureMode.DoublePage, Token);
+
+        Assert.Equal([old.Id], _decisions.ReadCaptures);
+        Assert.Equal([(old.Id, replacement.Capture.Id)], _decisions.Applied);
+        Assert.True(oldExistedOnApply);
     }
 
     [Fact]

@@ -15,6 +15,7 @@ public sealed class CaptureServiceTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakeThumbnailRenderer _renderer = new();
     private readonly FakePageSplitService _splitter = new();
+    private readonly RecordingPageDecisionTransfer _decisions = new();
     private readonly ProcessingSignal _signal = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly CaptureService _service;
@@ -22,7 +23,7 @@ public sealed class CaptureServiceTests : IDisposable
     public CaptureServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _signal, NullLogger<CaptureService>.Instance);
+        _service = new CaptureService(_camera, _captures, _files, _renderer, _splitter, _decisions, _signal, NullLogger<CaptureService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

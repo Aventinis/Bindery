@@ -1,4 +1,6 @@
 using Bindery.App.Camera;
+using Bindery.App.Features.BookDetails;
+using Bindery.App.Features.Chapters;
 using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
 using Bindery.App.Features.Pages;
@@ -36,6 +38,8 @@ public static class MauiProgram
             .AddScanFeature()
             .AddPagesFeature()
             .AddSplitFeature()
+            .AddBookDetailsFeature()
+            .AddChaptersFeature()
             .AddSingleton<StartupMaintenance>()
             .AddSingleton<BackgroundProcessing>()
             .AddTransient<AppShell>();

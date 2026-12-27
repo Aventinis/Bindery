@@ -101,6 +101,13 @@ that were left out (`page`, `reason` – `PageNumber`, `RunningHeader` or `Runni
 live captures so that file order is reading order (as the app's ids already are) to check paragraphs across
 page boundaries, running headers and page numbers. Like all run output, both files stay local.
 
+### Chapter suggestions (#11)
+
+The same run writes `chapters.tsv`: the chapters suggested from that composed text (`IChapterSuggester`) with
+`page`, `paragraph` (index among the paragraphs that begin on the page) and `title`. The samples carry no book
+title, so a title page's heading shows up here although the app leaves it out once the book is named. Report
+findings as counts and positions only; the titles are book text.
+
 ## Metrics
 
 - **CER / WER** – character / word edit distance divided by the reference length (order-sensitive)

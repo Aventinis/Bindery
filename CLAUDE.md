@@ -123,8 +123,9 @@ Directory.Packages.props central package versions – add new packages here, not
 src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
-    Models/              Book, ScanCapture, Page, PageText, Chapter + enums; PageRole (+ IsBookText(): the one
-                         rule which pages make up the book text), PageRoleSource
+    Models/              Book, ScanCapture, Page, PageText, Chapter (start page + paragraph) + enums; PageRole
+                         (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
+                         ChapterSource
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue), IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
@@ -136,7 +137,11 @@ src/
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
                          text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
                          with TextLineMetrics), IBookTextComposer (pages → BookText: TextParagraphs + RemovedLines),
-                         IBookTextService (stored book → BookText)
+                         IBookTextService (stored book → BookText); chapters: IChapterSuggester (BookText →
+                         ChapterSuggestions), IChapterDivider (BookText + chapters → ChapterTexts),
+                         IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
+                         suggestions), IBookContentService (export entry point → BookContent: book, cover page,
+                         sections)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
@@ -160,7 +165,7 @@ src/
                          FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw)
-  Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing; later chapters
+  Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing, chapters
     ReadingOrder/        ArrangedPage: LayoutRegions (bands at wide gaps, columns only if both sides hold running
                          text) → RowBuilder (pieces join a row where the facing word ends lie level; drop caps go in
                          front of the first line beside them) → ArrangedRows with geometry, LineHeight;
@@ -170,34 +175,49 @@ src/
                          old-style misreads, small roman numerals), RunningLineRule top/bottom (first/last line
                          recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
-                         Hyphenation (the book's own BookVocabulary decides real hyphens)
+                         Hyphenation (the book's own BookVocabulary decides real hyphens); paragraphs at the top of a
+                         page are marked (StartsPage)
+    Chapters/            ChapterSuggester: ChapterHeadingPattern (Kapitel/Chapter/Teil/Part + number, Prolog, …;
+                         not "Book One of …"), number-only headings, headings at the top of a page (not if they
+                         repeat on other pages or repeat the book title); headings below join the title.
+                         ChapterDivider: chapter starts → paragraph positions → sections
     PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (page numbers set apart from their
                          titles) → Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
   Bindery.Epub/          EPUB 3 generator                                  (planned)
   Bindery.Pipeline/      processing of captures
-    Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace
+    Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
+                         PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
+                         retake and on a mode change
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
                          ArrangeTextStep → ClassifyPageStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
-    Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText
+    Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText;
+                         BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
+                         cover defaults to the first page)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
-    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, later Reader, …)
+    Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
+                         later Reader, …)
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
-                         page role per side (badge per capture, count of pages left out of the book text)
+                         page role per side (badge per capture, count of pages left out of the book text), cover,
+                         chapter start (opens Chapters at that photo), book details
+                         BookDetails: title, author, language (LanguageOption), cover preview
+                         Chapters: chapter list with suggestions (rename, delete) and the paragraph choice photo by
+                         photo (ParagraphCatalog) to add a chapter
                          Split: split line editor – drag/tap the line, detect again, step through double pages
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
-                         book.txt + removed.tsv per variant (post-processing over its text pages, OcrLabBookWriter)
+                         book.txt + removed.tsv + chapters.tsv per variant (post-processing and chapter suggestion
+                         over its text pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview)
-    Features/Shared/     helpers used by several screens (ProcessingStatusText)
+    Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left")
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
                          BackgroundProcessing (starts the processing worker once per process)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
@@ -255,7 +275,8 @@ Further rules:
 - **Leftovers are cleaned up at start.** `IStorageMaintenance.CleanUpAsync(appStart)` deletes orphaned
   files, `*.tmp` files and directories of deleted books – only files written before the app started, so
   it never races with a capture in progress. Never rely on it for normal deletes.
-- A capture's pages depend on its mode: changing the mode deletes its pages; the pipeline recreates them.
+- A capture's pages depend on its mode: changing the mode deletes its pages (and their texts); the pipeline
+  recreates them.
 - **Page roles** (`pages.role`, `pages.role_source`): every page is `Text` unless processing suggests
   `Contents` or `Illustration` from its layout, or the user chooses a role. A suggestion is replaced by the
   next recognition, a role the user chose never is; re-splitting keeps the role. Only `PageRole.IsBookText()`
@@ -268,6 +289,19 @@ Further rules:
   It loads one layout at a time and keeps only the compact `PageLines`. In doubt a line stays in the text:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
   Text the user edits uses a blank line to separate paragraphs.
+- **Chapters** (`chapters`, `chapter_dismissals`): a chapter starts at a paragraph of a page – the index among
+  the paragraphs that *begin* on that page in the composed book text (a paragraph carried over from the previous
+  page does not count); several chapters may start on one page. Chapters are either `Suggested` (from headings
+  in the book text, replaced as a whole whenever `IBookOutlineService` runs – on opening the chapter screen and
+  for the export) or the `User`'s (added or renamed; never replaced). Deleting a chapter records its start in
+  `chapter_dismissals`, so it is not suggested there again; adding one there again is allowed. The suggestion
+  is strict like page roles: in doubt no chapter. The chapter title is for the table of contents only – the
+  printed heading stays the first paragraph of the chapter text. Text before the first chapter is an untitled
+  section. A start whose paragraph no longer exists moves to the page's last paragraph, or to the next paragraph
+  after the page.
+- **Cover** (`books.cover_page_id`): a page the user chose; without one the first page of the book is the cover.
+  Choosing the cover does not change the page's role. Retaking a photo or changing its mode carries the user's
+  chapters, cover and role over to the new pages (same side, else the first page); suggestions are found again.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.

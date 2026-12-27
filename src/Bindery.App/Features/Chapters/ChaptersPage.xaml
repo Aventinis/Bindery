@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Chapters.ChaptersPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:chapters="clr-namespace:Bindery.App.Features.Chapters"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="chapters:ChaptersViewModel"
+    Title="{x:Static strings:AppResources.ChaptersTitle}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <VerticalStackLayout Padding="16,12,16,4" Spacing="2">
+            <!--  Chapter list  -->
+            <Label
+                AutomationId="ChaptersCount"
+                IsVisible="{Binding IsListing}"
+                Style="{StaticResource SubHeadline}"
+                HorizontalOptions="Start"
+                Text="{Binding CountText}" />
+            <Label
+                FontSize="13"
+                IsVisible="{Binding IsListing}"
+                Text="{x:Static strings:AppResources.ChaptersHint}"
+                TextColor="{StaticResource Gray500}" />
+            <!--  Choosing a chapter start  -->
+            <Label
+                AutomationId="ChaptersPickPosition"
+                IsVisible="{Binding IsPicking}"
+                Style="{StaticResource SubHeadline}"
+                HorizontalOptions="Start"
+                Text="{Binding PickPositionText}" />
+            <Label
+                FontSize="13"
+                IsVisible="{Binding IsPicking}"
+                Text="{x:Static strings:AppResources.ChaptersPickHint}"
+                TextColor="{StaticResource Gray500}" />
+            <HorizontalStackLayout IsVisible="{Binding IsLoading}" Spacing="8">
+                <ActivityIndicator
+                    HeightRequest="16"
+                    IsRunning="{Binding IsLoading}"
+                    WidthRequest="16" />
+                <Label FontSize="13" Text="{x:Static strings:AppResources.ChaptersLoading}" />
+            </HorizontalStackLayout>
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+        </VerticalStackLayout>
+
+        <CollectionView
+            x:Name="ChapterList"
+            Grid.Row="1"
+            IsVisible="{Binding IsListing}"
+            ItemsSource="{Binding Chapters}"
+            SelectionChanged="OnChapterSelected"
+            SelectionMode="Single">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="chapters:ChapterListItem">
+                    <Grid Padding="16,10" ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="{Binding Title}" />
+                            <Label
+                                FontSize="13"
+                                Text="{Binding PlaceText}"
+                                TextColor="{StaticResource Gray500}" />
+                        </VerticalStackLayout>
+                        <Label
+                            Grid.Column="1"
+                            Padding="6,2"
+                            BackgroundColor="#E62C3E50"
+                            FontSize="11"
+                            IsVisible="{Binding IsSuggested}"
+                            Text="{x:Static strings:AppResources.ChaptersSuggested}"
+                            TextColor="White"
+                            VerticalOptions="Center" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+            <CollectionView.EmptyView>
+                <Label
+                    Padding="32"
+                    HorizontalTextAlignment="Center"
+                    Text="{x:Static strings:AppResources.ChaptersEmpty}" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+
+        <CollectionView
+            x:Name="ParagraphList"
+            Grid.Row="1"
+            IsVisible="{Binding IsPicking}"
+            ItemsSource="{Binding Paragraphs}"
+            SelectionChanged="OnParagraphSelected"
+            SelectionMode="Single">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="chapters:ParagraphItem">
+                    <VerticalStackLayout Padding="16,6" Spacing="2">
+                        <Label
+                            Margin="0,8,0,2"
+                            FontAttributes="Bold"
+                            FontSize="13"
+                            IsVisible="{Binding HasPageHeader}"
+                            Text="{Binding PageHeader}"
+                            TextColor="{StaticResource Gray500}" />
+                        <Label
+                            Padding="6,2"
+                            BackgroundColor="#E62C3E50"
+                            FontSize="11"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding StartsChapter}"
+                            Text="{x:Static strings:AppResources.ChaptersStartMarker}"
+                            TextColor="White" />
+                        <Label FontSize="14" Text="{Binding Text}">
+                            <Label.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding IsHeading}"
+                                    TargetType="Label"
+                                    Value="True">
+                                    <Setter Property="FontAttributes" Value="Bold" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <Label
+            Grid.Row="1"
+            Padding="32"
+            HorizontalTextAlignment="Center"
+            IsVisible="{Binding HasNoParagraphs}"
+            Text="{x:Static strings:AppResources.ChaptersPickNoText}" />
+
+        <Button
+            Grid.Row="2"
+            Margin="8"
+            Command="{Binding StartPickingCommand}"
+            IsVisible="{Binding IsListing}"
+            Text="{x:Static strings:AppResources.ChaptersAdd}" />
+        <Grid
+            Grid.Row="2"
+            Padding="8"
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="8"
+            IsVisible="{Binding IsPicking}">
+            <Button
+                Command="{Binding PreviousCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ChaptersPickPrevious}"
+                Text="◀" />
+            <Button
+                Grid.Column="1"
+                Command="{Binding CancelPickingCommand}"
+                Text="{x:Static strings:AppResources.DialogCancel}" />
+            <Button
+                Grid.Column="2"
+                Command="{Binding NextCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ChaptersPickNext}"
+                Text="▶" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

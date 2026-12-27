@@ -44,6 +44,13 @@ public sealed partial class PagesViewModel(
 
     public bool HasError => ErrorMessage is not null;
 
+    /// <summary>A short confirmation of the last change, e.g. that the cover was set.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInfo))]
+    public partial string? InfoMessage { get; private set; }
+
+    public bool HasInfo => InfoMessage is not null;
+
     [ObservableProperty]
     public partial string ProcessingText { get; private set; } = string.Empty;
 
@@ -145,6 +152,29 @@ public sealed partial class PagesViewModel(
         await UpdateProcessingGuardedAsync();
     }
 
+    /// <summary>Makes the page on <paramref name="side"/> of a capture the book's cover.</summary>
+    public Task SetCoverAsync(PageGridItem item, PageSide side)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return RunAsync(cancellationToken => SetCoverPageAsync(item.Capture.Id, side, cancellationToken), CancellationToken.None);
+    }
+
+    private async Task SetCoverPageAsync(Guid captureId, PageSide side, CancellationToken cancellationToken)
+    {
+        var pages = await pageRepository.GetByCaptureAsync(captureId, cancellationToken);
+        var cover = pages.FirstOrDefault(page => page.Side == side) ?? pages.FirstOrDefault();
+
+        if (cover is null || await bookRepository.GetAsync(BookId, cancellationToken) is not { } book)
+        {
+            ErrorMessage = AppResources.PagesRoleNotReady;
+            return;
+        }
+
+        await bookRepository.UpdateAsync(book with { CoverPageId = cover.Id }, cancellationToken);
+        InfoMessage = AppResources.PagesCoverSet;
+    }
+
     private async Task SetRoleOfPagesAsync(Guid captureId, PageSide? side, PageRole role, CancellationToken cancellationToken)
     {
         var pages = await pageRepository.GetByCaptureAsync(captureId, cancellationToken);
@@ -238,6 +268,7 @@ public sealed partial class PagesViewModel(
     private async Task RunAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
     {
         ErrorMessage = null;
+        InfoMessage = null;
 
         try
         {

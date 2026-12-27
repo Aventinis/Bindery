@@ -11,5 +11,6 @@ internal static class MigrationCatalog
         Migration002CaptureSplits.Instance,
         Migration003PageLayouts.Instance,
         Migration004PageRoles.Instance,
+        Migration005ChapterStarts.Instance,
     ];
 }

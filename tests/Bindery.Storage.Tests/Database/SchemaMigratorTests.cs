@@ -24,7 +24,7 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(connection, Ct));
         Assert.Equal("wal", await QueryStringAsync(connection, "PRAGMA journal_mode;"));
         Assert.Equal(
-            ["books", "capture_splits", "captures", "chapters", "page_layouts", "page_texts", "pages"],
+            ["books", "capture_splits", "captures", "chapter_dismissals", "chapters", "page_layouts", "page_texts", "pages"],
             await QueryTableNamesAsync(connection));
     }
 
@@ -115,6 +115,38 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal(PageRole.Text, page.Role);
         Assert.Equal(PageRoleSource.Suggested, page.RoleSource);
         Assert.Equal(PageProcessingState.Completed, page.ProcessingState);
+    }
+
+    [Fact]
+    public async Task MigrateAsync_KeepsExistingChaptersAsTheUsersAtTheFirstParagraph()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator(MigrationCatalog.All.Take(4).ToList()).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                """
+                INSERT INTO books (id, title, status, created_at, updated_at) VALUES ('0190a000-0000-7000-8000-00000000000b', 'Old', 0, 0, 0);
+                INSERT INTO captures (id, book_id, position, mode, captured_at) VALUES ('0190a000-0000-7000-8000-00000000000c', '0190a000-0000-7000-8000-00000000000b', 0, 1, 0);
+                INSERT INTO pages (id, book_id, capture_id, side, processing_state, processing_error) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 0, 2, NULL);
+                INSERT INTO chapters (id, book_id, start_page_id, title) VALUES
+                    ('0190a000-0000-7000-8000-0000000000a0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-0000000000d0', 'Kept');
+                """);
+        }
+
+        var bookId = Guid.Parse("0190a000-0000-7000-8000-00000000000b");
+        var pageId = Guid.Parse("0190a000-0000-7000-8000-0000000000d0");
+        var chapters = await _storage.Chapters.GetByBookAsync(bookId, Ct);
+
+        Assert.Equal(
+            new Chapter(Guid.Parse("0190a000-0000-7000-8000-0000000000a0"), bookId, "Kept", pageId, 0, ChapterSource.User),
+            Assert.Single(chapters));
+
+        // A second chapter may now start on the same page, at another paragraph.
+        await _storage.Chapters.AddAsync(pageId, 2, "Second", Ct);
+        Assert.Equal(2, (await _storage.Chapters.GetByBookAsync(bookId, Ct)).Count);
     }
 
     [Fact]

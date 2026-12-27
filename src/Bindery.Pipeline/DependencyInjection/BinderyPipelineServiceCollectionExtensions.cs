@@ -38,6 +38,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton(new PageProcessingOptions(directory));
         services.AddSingleton<ProcessingSignal>();
         services.AddSingleton<IPageSplitService, PageSplitService>();
+        services.AddSingleton<IPageDecisionTransfer, PageDecisionTransfer>();
         services.AddSingleton<ICaptureService, CaptureService>();
         services.AddSingleton<IPageImageService, PageImageService>();
 
@@ -49,6 +50,8 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
         services.AddSingleton<IBookProcessingService, BookProcessingService>();
         services.AddSingleton<IBookTextService, BookTextService>();
+        services.AddSingleton<IBookOutlineService, BookOutlineService>();
+        services.AddSingleton<IBookContentService, BookContentService>();
 
         return services;
     }
