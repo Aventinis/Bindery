@@ -3,7 +3,7 @@ using Bindery.Core.Storage;
 
 namespace Bindery.Pipeline.Tests.Infrastructure;
 
-/// <summary>Keeps books in a dictionary; deleting is not supported.</summary>
+/// <summary>Keeps books in a dictionary, listed in the order they were added.</summary>
 internal sealed class InMemoryBookRepository : IBookRepository
 {
     private readonly Dictionary<Guid, Book> _books = [];
@@ -48,6 +48,6 @@ internal sealed class InMemoryBookRepository : IBookRepository
 
     public Task<bool> DeleteAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException();
+        return Task.FromResult(_books.Remove(bookId));
     }
 }

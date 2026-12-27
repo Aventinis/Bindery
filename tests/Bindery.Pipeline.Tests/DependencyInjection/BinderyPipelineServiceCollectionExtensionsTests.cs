@@ -1,5 +1,6 @@
 using Bindery.Core.Export;
 using Bindery.Core.Imaging;
+using Bindery.Core.Library;
 using Bindery.Core.Ocr;
 using Bindery.Core.Preparation;
 using Bindery.Core.Processing;
@@ -44,6 +45,8 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookContentService>());
         Assert.NotNull(provider.GetService<IPageReviewService>());
         Assert.NotNull(provider.GetService<IBookExportService>());
+        Assert.NotNull(provider.GetService<IBookCoverThumbnails>());
+        Assert.NotNull(provider.GetService<ILibraryService>());
         Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
