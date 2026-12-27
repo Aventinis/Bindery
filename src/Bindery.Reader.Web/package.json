@@ -1,0 +1,15 @@
+{
+  "name": "bindery-reader-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The page of Bindery's e-book reader, shown in the app's web view.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

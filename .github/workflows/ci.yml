@@ -63,6 +63,32 @@ jobs:
         working-directory: tools/scan_stress
         run: python -m unittest -v
 
+  reader:
+    name: Reader (JavaScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: src/Bindery.Reader.Web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/Bindery.Reader.Web/package-lock.json
+
+      # Only the TypeScript compiler is installed; it type-checks the plain JavaScript modules.
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run check
+
+      - name: Test
+        run: npm test
+
   epub:
     name: EPUB validation
     runs-on: ubuntu-latest
