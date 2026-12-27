@@ -41,6 +41,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookTextService>());
         Assert.NotNull(provider.GetService<IBookOutlineService>());
         Assert.NotNull(provider.GetService<IBookContentService>());
+        Assert.NotNull(provider.GetService<IPageReviewService>());
         Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
@@ -70,6 +71,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IPageTextRepository, InMemoryPageTextRepository>();
         services.AddSingleton<IPageLayoutRepository, InMemoryPageLayoutRepository>();
         services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
+        services.AddSingleton<IEditableTextFormatter, RecordingEditableTextFormatter>();
         services.AddSingleton<IBookTextComposer, RecordingBookTextComposer>();
         services.AddSingleton<IBookRepository, InMemoryBookRepository>();
         services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();

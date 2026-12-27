@@ -3,7 +3,7 @@ using Bindery.Core.Storage;
 
 namespace Bindery.Pipeline.Tests.Infrastructure;
 
-/// <summary>Returns a fixed list of pages as the pages of every book; nothing else is supported.</summary>
+/// <summary>Returns a fixed list of pages as the pages of every book and finds pages by id; nothing else is supported.</summary>
 internal sealed class FixedBookPageRepository(IReadOnlyList<Page> pages) : IPageRepository
 {
     public Task<IReadOnlyList<Page>> GetByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
@@ -21,7 +21,7 @@ internal sealed class FixedBookPageRepository(IReadOnlyList<Page> pages) : IPage
 
     public Task<Page?> GetAsync(Guid pageId, CancellationToken cancellationToken = default)
     {
-        throw new NotSupportedException();
+        return Task.FromResult(pages.FirstOrDefault(page => page.Id == pageId));
     }
 
     public Task<IReadOnlyList<Page>> GetByCaptureAsync(Guid captureId, CancellationToken cancellationToken = default)
