@@ -13,7 +13,7 @@ public interface IPageLineExtractor
 
     /// <summary>
     /// The lines of <paramref name="text"/> without metrics: every line break ends a line, a blank line
-    /// ends a block.
+    /// ends a block and a line starting with "# " is a heading (<see cref="IEditableTextFormatter"/>).
     /// </summary>
     PageLines FromText(Guid pageId, string text);
 }

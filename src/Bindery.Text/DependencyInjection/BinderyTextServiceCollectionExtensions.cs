@@ -23,6 +23,7 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IReadingOrder, ReadingOrderArranger>();
         services.AddSingleton<IPageRoleClassifier, PageRoleClassifier>();
         services.AddSingleton<IPageLineExtractor, PageLineExtractor>();
+        services.AddSingleton<IEditableTextFormatter, EditableTextFormatter>();
 
         // Page furniture rules run in this order.
         services.AddSingleton<IPageFurnitureRule, PageNumberRule>();

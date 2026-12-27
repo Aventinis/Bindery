@@ -6,7 +6,7 @@ namespace Bindery.Text.PostProcessing;
 /// Finds the headings of a page: lines of a short block of their own that are centred or set larger than the
 /// body text around them. Sizes are compared with the nearby lines of other blocks, not with the whole page –
 /// in a photo taken at an angle the text near the camera looks larger. A line inside a long block is never a
-/// heading, however it is indented.
+/// heading, however it is indented. A line the text marks as a heading (<see cref="TextLine.IsHeading"/>) is one.
 /// </summary>
 internal static class HeadingFinder
 {
@@ -27,6 +27,12 @@ internal static class HeadingFinder
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];
+
+            if (line.IsHeading)
+            {
+                headings[index] = true;
+                continue;
+            }
 
             if (line.Metrics is not { } metrics || blockSizes[line.Block] > MaxHeadingLines)
             {

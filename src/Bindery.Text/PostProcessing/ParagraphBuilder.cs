@@ -8,7 +8,7 @@ namespace Bindery.Text.PostProcessing;
 /// of a similar size form one heading. Indentation is measured against the lines just around a line, not the
 /// whole page, so a margin that drifts on a curved page does not count as indentation.
 /// For lines without positions (a text the user wrote) a line ends a paragraph if it is clearly shorter than
-/// the page's typical line and ends like a sentence.
+/// the page's typical line and ends like a sentence; a line the text marks as a heading is one.
 /// </summary>
 /// <remarks>
 /// The flags at the page's edges decide whether a paragraph runs on to the next page (<see cref="PageBoundary"/>).
@@ -75,10 +75,24 @@ internal static class ParagraphBuilder
 
         if (isHeading)
         {
-            return Math.Abs(line.Metrics!.Height - previous.Metrics!.Height) >= SameHeadingHeight;
+            return IsOtherHeading(line, previous);
         }
 
         return EndsParagraph(previous, context.TypicalLength) || IsIndented(context, index);
+    }
+
+    /// <summary>
+    /// Whether a heading line starts a heading of its own after the heading line before it: it is set in another
+    /// size. Marked headings without positions in one block are one heading.
+    /// </summary>
+    private static bool IsOtherHeading(TextLine line, TextLine previous)
+    {
+        if (line.Metrics is not { } metrics || previous.Metrics is not { } before)
+        {
+            return false;
+        }
+
+        return Math.Abs(metrics.Height - before.Height) >= SameHeadingHeight;
     }
 
     private static bool EndsParagraph(TextLine line, double typicalLength)

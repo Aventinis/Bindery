@@ -109,6 +109,15 @@ public sealed class PageLineExtractorTests
     }
 
     [Fact]
+    public void FromText_ReadsLinesMarkedAsHeadings()
+    {
+        var page = _extractor.FromText(Guid.CreateVersion7(), "# Chapter Two\n#   The Storm \n\nThe boat # drifted.\n#\n#slowly");
+
+        Assert.Equal(["Chapter Two", "The Storm", "The boat # drifted.", "#", "#slowly"], page.Lines.Select(line => line.Text));
+        Assert.Equal([true, true, false, false, false], page.Lines.Select(line => line.IsHeading));
+    }
+
+    [Fact]
     public void FromText_ReturnsNoLinesForAnEmptyText()
     {
         Assert.Empty(_extractor.FromText(Guid.CreateVersion7(), "\n \n").Lines);

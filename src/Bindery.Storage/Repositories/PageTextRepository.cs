@@ -65,6 +65,24 @@ internal sealed class PageTextRepository(
         return await command.ReadSingleOrDefaultAsync(Map, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PageTextStatus>> GetStatusesByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken);
+        await using var command = connection
+            .CreateCommand(
+                """
+                SELECT t.page_id, t.source, t.confidence
+                FROM page_texts t
+                JOIN pages p ON p.id = t.page_id
+                JOIN captures c ON c.id = p.capture_id
+                WHERE p.book_id = $book
+                ORDER BY c.position, p.side;
+                """)
+            .WithParameter("$book", SqliteValues.FromGuid(bookId));
+
+        return await command.ReadAllAsync(MapStatus, cancellationToken);
+    }
+
     private static async Task EnsurePageExistsAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
@@ -89,5 +107,10 @@ internal sealed class PageTextRepository(
             (PageTextSource)reader.GetInt32(2),
             reader.GetNullableDouble(3),
             reader.GetTimestamp(4));
+    }
+
+    private static PageTextStatus MapStatus(SqliteDataReader reader)
+    {
+        return new PageTextStatus(reader.GetGuidValue(0), (PageTextSource)reader.GetInt32(1), reader.GetNullableDouble(2));
     }
 }

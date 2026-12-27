@@ -13,4 +13,8 @@ public sealed record PageText(
     string Text,
     PageTextSource Source,
     double? Confidence,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt)
+{
+    /// <summary>Whether the text is uncertain and worth checking (<see cref="TextConfidence"/>).</summary>
+    public bool IsUncertain => TextConfidence.IsUncertain(Source, Confidence);
+}
