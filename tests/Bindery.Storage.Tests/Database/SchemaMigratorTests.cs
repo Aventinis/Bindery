@@ -24,7 +24,7 @@ public sealed class SchemaMigratorTests : IDisposable
         Assert.Equal(MigrationCatalog.All.Count, await SchemaMigrator.GetVersionAsync(connection, Ct));
         Assert.Equal("wal", await QueryStringAsync(connection, "PRAGMA journal_mode;"));
         Assert.Equal(
-            ["books", "capture_splits", "captures", "chapter_dismissals", "chapters", "page_layouts", "page_texts", "pages", "reading_positions"],
+            ["books", "capture_splits", "captures", "chapter_dismissals", "chapters", "page_layouts", "page_texts", "pages", "reader_settings", "reading_positions"],
             await QueryTableNamesAsync(connection));
     }
 

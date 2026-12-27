@@ -3,6 +3,7 @@ import { loadOutline, loadSection, settle } from './book.js';
 import { send } from './bridge.js';
 import { Paginator } from './paginator.js';
 import { isStart, progressOf, sectionOfParagraph } from './position.js';
+import { applySettings, changesLayout, DefaultSettings, normalize } from './settings.js';
 
 /** How long the page waits after the last page turn before it tells the app the position. */
 const ReportDelay = 400;
@@ -33,6 +34,8 @@ export class Reader {
          * @type {import('./position.js').Position | null}
          */
         this.shown = null;
+        /** @type {import('./settings.js').Settings} */
+        this.settings = DefaultSettings;
     }
 
     /** Loads the book and opens it where the reader stopped. */
@@ -40,6 +43,7 @@ export class Reader {
         return this.enqueue(async () => {
             this.outline = await loadOutline();
             this.applyLanguage(this.outline.language);
+            this.useSettings(normalize(this.outline.settings));
             await this.openAt(this.outline.position);
             send({ type: 'ready' });
         });
@@ -90,16 +94,43 @@ export class Reader {
 
     /** Lays the section out again for a new window size and shows the position shown before. */
     resize() {
-        return this.enqueue(async () => {
-            const position = this.shown;
-            this.paginator.layout();
+        return this.enqueue(() => this.relayout());
+    }
 
-            if (position && !isStart(position)) {
-                await this.openAt(position, false);
-            } else {
-                this.update();
+    /**
+     * Shows the text with other settings. The page shown keeps its first paragraph; a change of colours only
+     * leaves the pages as they are.
+     * @param {Partial<import('./settings.js').Settings>} settings
+     */
+    changeSettings(settings) {
+        return this.enqueue(async () => {
+            const before = this.settings;
+            const after = normalize(settings);
+            this.useSettings(after);
+
+            if (changesLayout(before, after)) {
+                await document.fonts.ready;
+                await this.relayout();
             }
         });
+    }
+
+    /** Measures the pages again after the text took other space and shows the position shown before. */
+    async relayout() {
+        const position = this.shown;
+        this.paginator.layout();
+
+        if (position && !isStart(position)) {
+            await this.openAt(position, false);
+        } else {
+            this.update();
+        }
+    }
+
+    /** @param {import('./settings.js').Settings} settings */
+    useSettings(settings) {
+        this.settings = settings;
+        applySettings(settings, document.documentElement);
     }
 
     /**

@@ -1,3 +1,5 @@
+using Bindery.App.Features.Reader.Settings;
+
 namespace Bindery.App.Features.Reader;
 
 /// <summary>
@@ -12,6 +14,7 @@ public static class ReaderFeatureServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddTransient<ReaderSettingsViewModel>();
         services.AddTransient<ReaderViewModel>();
         services.AddTransient<ReaderPage>();
         Routing.RegisterRoute(Route, typeof(ReaderPage));

@@ -28,6 +28,7 @@
  * @property {SectionInfo[]} sections
  * @property {number} characterCount
  * @property {Position} position Where to continue.
+ * @property {Partial<import('./settings.js').Settings>} [settings] How to show the text.
  */
 
 /**

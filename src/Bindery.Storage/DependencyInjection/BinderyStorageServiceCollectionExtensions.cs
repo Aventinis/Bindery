@@ -43,6 +43,7 @@ public static class BinderyStorageServiceCollectionExtensions
         services.AddSingleton<IPageProcessingRepository, PageProcessingRepository>();
         services.AddSingleton<IChapterRepository, ChapterRepository>();
         services.AddSingleton<IReadingPositionRepository, ReadingPositionRepository>();
+        services.AddSingleton<IReaderSettingsRepository, ReaderSettingsRepository>();
         services.AddSingleton<IStorageMaintenance, StorageMaintenance>();
 
         return services;

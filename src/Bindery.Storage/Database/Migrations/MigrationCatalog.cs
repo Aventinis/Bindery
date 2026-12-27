@@ -13,5 +13,6 @@ internal static class MigrationCatalog
         Migration004PageRoles.Instance,
         Migration005ChapterStarts.Instance,
         Migration006ReadingPositions.Instance,
+        Migration007ReaderSettings.Instance,
     ];
 }

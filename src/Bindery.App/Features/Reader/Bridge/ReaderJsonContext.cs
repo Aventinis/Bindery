@@ -6,4 +6,5 @@ namespace Bindery.App.Features.Reader.Bridge;
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(ReaderOutlineJson))]
 [JsonSerializable(typeof(ReaderMessage))]
+[JsonSerializable(typeof(ReaderSettingsJson))]
 internal sealed partial class ReaderJsonContext : JsonSerializerContext;

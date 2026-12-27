@@ -4,9 +4,10 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:reader="clr-namespace:Bindery.App.Features.Reader"
+    xmlns:settings="clr-namespace:Bindery.App.Features.Reader.Settings"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
     x:DataType="reader:ReaderViewModel"
-    BackgroundColor="#FBFAF6"
+    BackgroundColor="{Binding Settings.Palette.Paper}"
     Title="{Binding BookTitle}">
 
     <ContentPage.ToolbarItems>
@@ -14,6 +15,10 @@
             Clicked="OnContentsClicked"
             Order="Primary"
             Text="{x:Static strings:AppResources.ReaderContents}" />
+        <ToolbarItem
+            Command="{Binding Settings.OpenCommand}"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.ReaderSettingsButton}" />
         <ToolbarItem
             Clicked="OnRecreateClicked"
             Order="Secondary"
@@ -29,7 +34,7 @@
             WebResourceRequested="OnWebResourceRequested" />
 
         <VerticalStackLayout
-            BackgroundColor="#FBFAF6"
+            BackgroundColor="{Binding Settings.Palette.Paper}"
             HorizontalOptions="Fill"
             IsVisible="{Binding IsBusy}"
             Spacing="12"
@@ -41,17 +46,30 @@
             <Label
                 HorizontalTextAlignment="Center"
                 Text="{x:Static strings:AppResources.ReaderPreparing}"
-                TextColor="{StaticResource Gray500}" />
+                TextColor="{Binding Settings.Palette.Muted}" />
         </VerticalStackLayout>
 
         <Label
             Margin="24"
-            BackgroundColor="#FBFAF6"
+            BackgroundColor="{Binding Settings.Palette.Paper}"
             HorizontalTextAlignment="Center"
             IsVisible="{Binding HasError}"
             Text="{Binding ErrorMessage}"
             TextColor="{StaticResource Primary}"
             VerticalOptions="Center" />
+
+        <!-- While the settings are open, a tap on the page closes them instead of turning it. -->
+        <BoxView
+            BackgroundColor="#01000000"
+            IsVisible="{Binding Settings.IsOpen}">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding Settings.CloseCommand}" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <ContentView IsVisible="{Binding Settings.IsOpen}" VerticalOptions="End">
+            <settings:ReaderSettingsPanel BindingContext="{Binding Settings}" />
+        </ContentView>
     </Grid>
 
 </ContentPage>

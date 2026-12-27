@@ -4,8 +4,17 @@ import { send } from './bridge.js';
 import { Reader } from './reader.js';
 
 /**
+ * What the app calls on the page through <c>window.reader</c>.
+ * @typedef {object} AppInterface
+ * @property {(paragraph: number) => Promise<void>} goTo Jumps to a paragraph, e.g. a chapter.
+ * @property {() => Promise<void>} reload Loads the book again after it was created anew.
+ * @property {(settings: Partial<import('./settings.js').Settings>) => Promise<void>} applySettings Shows the text
+ * with other reading settings.
+ */
+
+/**
  * Starts the reader page: wires touches, keys and window changes to the reader and offers the app
- * <c>window.reader.goTo(paragraph)</c> and <c>window.reader.reload()</c>.
+ * <c>window.reader</c> (see {@link AppInterface}).
  */
 function start() {
     const reader = new Reader(element('viewport'), element('content'), {
@@ -45,9 +54,10 @@ function start() {
         resizeTimer = window.setTimeout(() => reader.resize(), 150);
     });
 
-    /** @type {{ reader?: { goTo(paragraph: number): Promise<void>, reload(): Promise<void> } }} */ (/** @type {unknown} */ (window)).reader = {
+    /** @type {{ reader?: AppInterface }} */ (/** @type {unknown} */ (window)).reader = {
         goTo: (paragraph) => reader.goTo(paragraph),
         reload: () => reader.reload(),
+        applySettings: (settings) => reader.changeSettings(settings),
     };
 
     reader.open();
