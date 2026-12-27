@@ -378,4 +378,112 @@
   <data name="ChaptersStartMarker" xml:space="preserve">
     <value>Kapitelanfang</value>
   </data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Text prüfen</value>
+  </data>
+  <data name="ReviewToggleView" xml:space="preserve">
+    <value>Ansicht</value>
+  </data>
+  <data name="ReviewRetake" xml:space="preserve">
+    <value>Foto neu aufnehmen</value>
+  </data>
+  <data name="ReviewRevert" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="ReviewRevertTitle" xml:space="preserve">
+    <value>Deine Änderungen verwerfen?</value>
+  </data>
+  <data name="ReviewRevertMessage" xml:space="preserve">
+    <value>Der Text dieser Seite wird wieder so, wie die Texterkennung ihn gelesen hat. Deine Korrekturen auf dieser Seite gehen verloren.</value>
+  </data>
+  <data name="ReviewPrevious" xml:space="preserve">
+    <value>Vorherige Seite</value>
+  </data>
+  <data name="ReviewNext" xml:space="preserve">
+    <value>Nächste Seite</value>
+  </data>
+  <data name="ReviewNextUncertain" xml:space="preserve">
+    <value>Unsichere</value>
+  </data>
+  <data name="ReviewTextPlaceholder" xml:space="preserve">
+    <value>Noch kein Text. Absätze durch eine Leerzeile trennen, Überschriften mit "# " beginnen.</value>
+  </data>
+  <data name="ReviewPositionFormat" xml:space="preserve">
+    <value>Seite {0} von {1} · {2}</value>
+  </data>
+  <data name="ReviewEdited" xml:space="preserve">
+    <value>Von dir bearbeitet</value>
+  </data>
+  <data name="ReviewRecognizing" xml:space="preserve">
+    <value>Text wird erkannt … danach kannst du ihn bearbeiten.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>Erkennung fehlgeschlagen – du kannst den Text selbst eintippen.</value>
+  </data>
+  <data name="ReviewNoText" xml:space="preserve">
+    <value>Kein Text auf dieser Seite gefunden</value>
+  </data>
+  <data name="ReviewRecognized" xml:space="preserve">
+    <value>Erkannt</value>
+  </data>
+  <data name="ReviewConfidenceFormat" xml:space="preserve">
+    <value>Erkannt mit {0:P0} Sicherheit</value>
+  </data>
+  <data name="ReviewUncertainFormat" xml:space="preserve">
+    <value>Erkannt mit {0:P0} Sicherheit – unsicher, mit dem Foto vergleichen</value>
+  </data>
+  <data name="ReviewNotBookTextFormat" xml:space="preserve">
+    <value>{0} – nicht Teil des Buchtexts</value>
+  </data>
+  <data name="ReviewNoUncertain" xml:space="preserve">
+    <value>Keine weitere Seite mit unsicherem Text.</value>
+  </data>
+  <data name="ReviewSaved" xml:space="preserve">
+    <value>Gespeichert.</value>
+  </data>
+  <data name="ReviewReverted" xml:space="preserve">
+    <value>Der erkannte Text ist wiederhergestellt.</value>
+  </data>
+  <data name="ReviewSaveFailed" xml:space="preserve">
+    <value>Der Text konnte nicht gespeichert werden.</value>
+  </data>
+  <data name="ReviewLoadFailed" xml:space="preserve">
+    <value>Die Seite konnte nicht geladen werden.</value>
+  </data>
+  <data name="ReviewImageFailed" xml:space="preserve">
+    <value>Das Bild dieser Seite konnte nicht aufbereitet werden.</value>
+  </data>
+  <data name="ReviewNoPages" xml:space="preserve">
+    <value>Dieses Buch hat noch keine Seiten zum Prüfen.</value>
+  </data>
+  <data name="EditsLostTitle" xml:space="preserve">
+    <value>Korrekturen verlieren?</value>
+  </data>
+  <data name="RetakeEditedMessage" xml:space="preserve">
+    <value>Du hast den Text auf diesem Foto korrigiert. Das neue Foto wird neu erkannt, und deine Korrekturen auf seinen Seiten gehen verloren.</value>
+  </data>
+  <data name="ModeEditedMessage" xml:space="preserve">
+    <value>Du hast den Text auf diesem Foto korrigiert. Seine Seiten werden neu geschnitten und erkannt, und deine Korrekturen gehen verloren.</value>
+  </data>
+  <data name="ModeEditedAccept" xml:space="preserve">
+    <value>Trotzdem ändern</value>
+  </data>
+  <data name="PagesReviewText" xml:space="preserve">
+    <value>Text prüfen</value>
+  </data>
+  <data name="PagesReviewTextAction" xml:space="preserve">
+    <value>Text prüfen…</value>
+  </data>
+  <data name="PagesTextUncertain" xml:space="preserve">
+    <value>Text unsicher</value>
+  </data>
+  <data name="PagesUncertainOne" xml:space="preserve">
+    <value>1 Seite mit unsicherem Text</value>
+  </data>
+  <data name="PagesUncertainFormat" xml:space="preserve">
+    <value>{0} Seiten mit unsicherem Text</value>
+  </data>
+  <data name="ReviewNextUncertainDescription" xml:space="preserve">
+    <value>Nächste Seite mit unsicherem Text</value>
+  </data>
 </root>

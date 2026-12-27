@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Review.ReviewPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
+    xmlns:review="clr-namespace:Bindery.App.Features.Review"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="review:ReviewViewModel"
+    SafeAreaEdges="All"
+    Title="{x:Static strings:AppResources.ReviewTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Command="{Binding ToggleViewCommand}"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.ReviewToggleView}" />
+        <ToolbarItem
+            Clicked="OnRetakeClicked"
+            Order="Secondary"
+            Text="{x:Static strings:AppResources.ReviewRetake}" />
+        <ToolbarItem
+            Clicked="OnRevertClicked"
+            IsEnabled="{Binding CanRevert}"
+            Order="Secondary"
+            Text="{x:Static strings:AppResources.ReviewRevert}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!--  Which page is shown and how its text came about  -->
+        <VerticalStackLayout Padding="16,8,16,4" Spacing="2">
+            <Label
+                AutomationId="ReviewPosition"
+                FontAttributes="Bold"
+                Text="{Binding PositionText}" />
+            <Label
+                AutomationId="ReviewStatus"
+                FontSize="13"
+                Text="{Binding StatusText}">
+                <Label.Triggers>
+                    <DataTrigger
+                        Binding="{Binding IsUncertain}"
+                        TargetType="Label"
+                        Value="True">
+                        <Setter Property="TextColor" Value="#E67E22" />
+                        <Setter Property="FontAttributes" Value="Bold" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+            <Label
+                FontSize="13"
+                IsVisible="{Binding HasRoleText}"
+                Text="{Binding RoleText}"
+                TextColor="{StaticResource Gray500}" />
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+            <Label
+                AutomationId="ReviewInfo"
+                FontSize="13"
+                IsVisible="{Binding HasInfo}"
+                Text="{Binding InfoMessage}" />
+        </VerticalStackLayout>
+
+        <!--  The image above the text; the view toggle hides one of them (row heights in code-behind)  -->
+        <Grid
+            x:Name="ContentArea"
+            Grid.Row="1"
+            RowDefinitions="*,*">
+            <Grid BackgroundColor="Black" IsVisible="{Binding ShowImage}">
+                <controls:ZoomImage SourcePath="{Binding ImagePath}" />
+                <ActivityIndicator
+                    HorizontalOptions="Center"
+                    IsRunning="{Binding IsImageLoading}"
+                    VerticalOptions="Center"
+                    Color="White" />
+                <Label
+                    Margin="16"
+                    HorizontalOptions="Center"
+                    HorizontalTextAlignment="Center"
+                    IsVisible="{Binding HasImageMessage}"
+                    Text="{Binding ImageMessage}"
+                    TextColor="White"
+                    VerticalOptions="Center" />
+            </Grid>
+            <Editor
+                x:Name="TextEditor"
+                Grid.Row="1"
+                Margin="8,4"
+                AutomationId="ReviewText"
+                FontSize="15"
+                IsReadOnly="{Binding IsReadOnly}"
+                IsSpellCheckEnabled="False"
+                IsTextPredictionEnabled="False"
+                IsVisible="{Binding ShowText}"
+                Placeholder="{x:Static strings:AppResources.ReviewTextPlaceholder}"
+                Text="{Binding Text}" />
+        </Grid>
+
+        <!--  Stepping through the pages and saving  -->
+        <Grid
+            Grid.Row="2"
+            Padding="8"
+            ColumnDefinitions="Auto,*,*,Auto"
+            ColumnSpacing="8">
+            <Button
+                Command="{Binding PreviousCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ReviewPrevious}"
+                Text="◀" />
+            <Button
+                Grid.Column="1"
+                Command="{Binding NextUncertainCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ReviewNextUncertainDescription}"
+                Text="{x:Static strings:AppResources.ReviewNextUncertain}" />
+            <Button
+                Grid.Column="2"
+                Command="{Binding SaveCommand}"
+                Text="{x:Static strings:AppResources.DialogSave}" />
+            <Button
+                Grid.Column="3"
+                Command="{Binding NextCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ReviewNext}"
+                Text="▶" />
+        </Grid>
+    </Grid>
+
+</ContentPage>

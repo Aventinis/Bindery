@@ -4,6 +4,7 @@ using Bindery.App.Features.Chapters;
 using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
 using Bindery.App.Features.Pages;
+using Bindery.App.Features.Review;
 using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
 using Bindery.App.Logging;
@@ -40,6 +41,7 @@ public static class MauiProgram
             .AddSplitFeature()
             .AddBookDetailsFeature()
             .AddChaptersFeature()
+            .AddReviewFeature()
             .AddSingleton<StartupMaintenance>()
             .AddSingleton<BackgroundProcessing>()
             .AddTransient<AppShell>();

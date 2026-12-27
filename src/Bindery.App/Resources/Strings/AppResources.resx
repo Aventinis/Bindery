@@ -381,4 +381,112 @@
   <data name="ChaptersStartMarker" xml:space="preserve">
     <value>Chapter start</value>
   </data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Check text</value>
+  </data>
+  <data name="ReviewToggleView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="ReviewRetake" xml:space="preserve">
+    <value>Retake photo</value>
+  </data>
+  <data name="ReviewRevert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="ReviewRevertTitle" xml:space="preserve">
+    <value>Discard your changes?</value>
+  </data>
+  <data name="ReviewRevertMessage" xml:space="preserve">
+    <value>The text of this page goes back to what text recognition read. Your corrections on this page are lost.</value>
+  </data>
+  <data name="ReviewPrevious" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="ReviewNext" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="ReviewNextUncertain" xml:space="preserve">
+    <value>Uncertain</value>
+  </data>
+  <data name="ReviewTextPlaceholder" xml:space="preserve">
+    <value>No text yet. Separate paragraphs with a blank line; start a heading with "# ".</value>
+  </data>
+  <data name="ReviewPositionFormat" xml:space="preserve">
+    <value>Page {0} of {1} · {2}</value>
+  </data>
+  <data name="ReviewEdited" xml:space="preserve">
+    <value>Edited by you</value>
+  </data>
+  <data name="ReviewRecognizing" xml:space="preserve">
+    <value>Text is being recognized … you can edit it afterwards.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>Recognition failed – you can type the text yourself.</value>
+  </data>
+  <data name="ReviewNoText" xml:space="preserve">
+    <value>No text found on this page</value>
+  </data>
+  <data name="ReviewRecognized" xml:space="preserve">
+    <value>Recognized</value>
+  </data>
+  <data name="ReviewConfidenceFormat" xml:space="preserve">
+    <value>Recognized with {0:P0} confidence</value>
+  </data>
+  <data name="ReviewUncertainFormat" xml:space="preserve">
+    <value>Recognized with {0:P0} confidence – uncertain, compare with the photo</value>
+  </data>
+  <data name="ReviewNotBookTextFormat" xml:space="preserve">
+    <value>{0} – not part of the book text</value>
+  </data>
+  <data name="ReviewNoUncertain" xml:space="preserve">
+    <value>No other page with uncertain text.</value>
+  </data>
+  <data name="ReviewSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="ReviewReverted" xml:space="preserve">
+    <value>The recognized text is back.</value>
+  </data>
+  <data name="ReviewSaveFailed" xml:space="preserve">
+    <value>The text could not be saved.</value>
+  </data>
+  <data name="ReviewLoadFailed" xml:space="preserve">
+    <value>The page could not be loaded.</value>
+  </data>
+  <data name="ReviewImageFailed" xml:space="preserve">
+    <value>The image of this page could not be prepared.</value>
+  </data>
+  <data name="ReviewNoPages" xml:space="preserve">
+    <value>This book has no pages to check yet.</value>
+  </data>
+  <data name="EditsLostTitle" xml:space="preserve">
+    <value>Lose your corrections?</value>
+  </data>
+  <data name="RetakeEditedMessage" xml:space="preserve">
+    <value>You corrected the text on this photo. The new photo is recognized again, and your corrections on its pages are lost.</value>
+  </data>
+  <data name="ModeEditedMessage" xml:space="preserve">
+    <value>You corrected the text on this photo. Its pages are cut and recognized again, and your corrections are lost.</value>
+  </data>
+  <data name="ModeEditedAccept" xml:space="preserve">
+    <value>Change anyway</value>
+  </data>
+  <data name="PagesReviewText" xml:space="preserve">
+    <value>Check text</value>
+  </data>
+  <data name="PagesReviewTextAction" xml:space="preserve">
+    <value>Check text…</value>
+  </data>
+  <data name="PagesTextUncertain" xml:space="preserve">
+    <value>Uncertain text</value>
+  </data>
+  <data name="PagesUncertainOne" xml:space="preserve">
+    <value>1 page with uncertain text</value>
+  </data>
+  <data name="PagesUncertainFormat" xml:space="preserve">
+    <value>{0} pages with uncertain text</value>
+  </data>
+  <data name="ReviewNextUncertainDescription" xml:space="preserve">
+    <value>Next page with uncertain text</value>
+  </data>
 </root>
