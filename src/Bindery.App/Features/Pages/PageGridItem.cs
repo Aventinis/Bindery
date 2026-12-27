@@ -29,6 +29,13 @@ public sealed partial class PageGridItem(ScanCapture capture, string? thumbnailP
 
     public bool HasRoleBadge => RoleBadge is not null;
 
+    /// <summary>Whether a page of the book text on this capture has uncertain recognized text.</summary>
+    [ObservableProperty]
+    public partial bool NeedsTextReview { get; set; }
+
+    /// <summary>Whether the user edited the text of a page of this capture; retaking it would lose that text.</summary>
+    public bool HasEditedText { get; set; }
+
     /// <summary>Whether the detected split line is uncertain and should be checked.</summary>
     [ObservableProperty]
     public partial bool NeedsSplitCheck { get; set; }

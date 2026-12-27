@@ -7,6 +7,10 @@ using Bindery.Core.Storage;
 namespace Bindery.Pipeline.Preparation;
 
 /// <inheritdoc cref="IPageImageService"/>
+/// <remarks>
+/// Prepares one page at a time: the processing worker and a screen that shows a page (the text review) never hold
+/// two decoded pages at once; the second waits for the first.
+/// </remarks>
 internal sealed class PageImageService(
     IPageRepository pages,
     ICaptureRepository captures,
@@ -14,6 +18,8 @@ internal sealed class PageImageService(
     IBookFileStore files,
     IPagePreparer preparer) : IPageImageService
 {
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+
     public async Task<PreparedPage> PrepareAsync(
         Guid pageId,
         Stream destination,
@@ -32,7 +38,16 @@ internal sealed class PageImageService(
 
         var request = new PagePreparationRequest(imagePath, page.Side, splitX, options ?? PagePreparationOptions.ForRecognition);
 
-        return await preparer.PrepareAsync(request, destination, cancellationToken);
+        await _oneAtATime.WaitAsync(cancellationToken);
+
+        try
+        {
+            return await preparer.PrepareAsync(request, destination, cancellationToken);
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
     }
 
     /// <summary>The split line a half page is cut at; detected first if the capture has none yet.</summary>

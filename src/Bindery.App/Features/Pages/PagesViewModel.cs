@@ -9,6 +9,7 @@ using Bindery.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Page = Bindery.Core.Models.Page;
 
 namespace Bindery.App.Features.Pages;
 
@@ -22,6 +23,7 @@ public sealed partial class PagesViewModel(
     ICaptureRepository captureRepository,
     IBookRepository bookRepository,
     IPageRepository pageRepository,
+    IPageTextRepository textRepository,
     IBookProcessingService processing,
     ILogger<PagesViewModel> logger) : ObservableObject, IQueryAttributable
 {
@@ -63,6 +65,16 @@ public sealed partial class PagesViewModel(
     public partial string? ExcludedText { get; private set; }
 
     public bool HasExcludedPages => ExcludedText is not null;
+
+    /// <summary>How many pages of the book text have uncertain recognized text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUncertainPages))]
+    public partial string? UncertainText { get; private set; }
+
+    public bool HasUncertainPages => UncertainText is not null;
+
+    /// <summary>The first page of the book text with uncertain text, where the review starts.</summary>
+    public Guid? FirstUncertainPageId { get; private set; }
 
     /// <summary>Follows the processing progress of the book until <see cref="StopWatching"/>.</summary>
     public void StartWatching()
@@ -152,6 +164,35 @@ public sealed partial class PagesViewModel(
         await UpdateProcessingGuardedAsync();
     }
 
+    /// <summary>
+    /// Returns the page on <paramref name="side"/> of a capture (the first one if that side does not exist), or
+    /// <see langword="null"/> if the capture has no pages yet.
+    /// </summary>
+    public async Task<Guid?> FindPageAsync(PageGridItem item, PageSide side)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        try
+        {
+            var pages = await pageRepository.GetByCaptureAsync(item.Capture.Id, CancellationToken.None);
+            var page = pages.FirstOrDefault(page => page.Side == side) ?? pages.FirstOrDefault();
+
+            if (page is null)
+            {
+                ErrorMessage = AppResources.PagesRoleNotReady;
+            }
+
+            return page?.Id;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Finding the page of capture {CaptureId} failed.", item.Capture.Id);
+            ErrorMessage = AppResources.PagesChangeFailed;
+
+            return null;
+        }
+    }
+
     /// <summary>Makes the page on <paramref name="side"/> of a capture the book's cover.</summary>
     public Task SetCoverAsync(PageGridItem item, PageSide side)
     {
@@ -198,13 +239,14 @@ public sealed partial class PagesViewModel(
     }
 
     /// <summary>
-    /// Shows the progress of text recognition and the pages left out of the book text, and marks captures with
-    /// failed pages or pages that are not text.
+    /// Shows the progress of text recognition, the pages left out of the book text and those with uncertain text,
+    /// and marks captures with failed pages, pages that are not text or uncertain text.
     /// </summary>
     private async Task UpdateProcessingAsync(CancellationToken cancellationToken)
     {
         var progress = await processing.GetProgressAsync(BookId, cancellationToken);
         var pages = await pageRepository.GetByBookAsync(BookId, cancellationToken);
+        var statuses = (await textRepository.GetStatusesByBookAsync(BookId, cancellationToken)).ToDictionary(status => status.PageId);
         var pagesByCapture = pages.ToLookup(page => page.CaptureId);
         var excluded = pages.Count(page => !page.Role.IsBookText());
 
@@ -217,12 +259,35 @@ public sealed partial class PagesViewModel(
             _ => string.Format(AppResources.Culture, AppResources.PagesExcludedFormat, excluded),
         };
 
+        ShowUncertainPages(pages, statuses);
+
         foreach (var item in Items)
         {
             var pagesOfCapture = pagesByCapture[item.Capture.Id].ToList();
             item.HasFailedPage = pagesOfCapture.Any(page => page.ProcessingState == PageProcessingState.Failed);
             item.RoleBadge = PageRoleNames.Badge(pagesOfCapture);
+            item.NeedsTextReview = pagesOfCapture.Any(page => IsUncertain(page, statuses));
+            item.HasEditedText = pagesOfCapture.Any(page => statuses.GetValueOrDefault(page.Id)?.Source == PageTextSource.UserEdited);
         }
+    }
+
+    private void ShowUncertainPages(IReadOnlyList<Page> pages, Dictionary<Guid, PageTextStatus> statuses)
+    {
+        var uncertain = pages.Where(page => IsUncertain(page, statuses)).ToList();
+
+        FirstUncertainPageId = uncertain.FirstOrDefault()?.Id;
+        UncertainText = uncertain.Count switch
+        {
+            0 => null,
+            1 => AppResources.PagesUncertainOne,
+            _ => string.Format(AppResources.Culture, AppResources.PagesUncertainFormat, uncertain.Count),
+        };
+    }
+
+    /// <summary>Whether a page of the book text has uncertain recognized text.</summary>
+    private static bool IsUncertain(Page page, Dictionary<Guid, PageTextStatus> statuses)
+    {
+        return page.Role.IsBookText() && statuses.TryGetValue(page.Id, out var status) && status.IsUncertain;
     }
 
     private async Task UpdateProcessingGuardedAsync()

@@ -49,6 +49,7 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
         using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
 
         Assert.NotNull(provider.GetService<IPageLineExtractor>());
+        Assert.NotNull(provider.GetService<IEditableTextFormatter>());
         Assert.NotNull(provider.GetService<IBookTextComposer>());
     }
 

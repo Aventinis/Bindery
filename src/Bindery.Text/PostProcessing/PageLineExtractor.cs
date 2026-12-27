@@ -9,7 +9,8 @@ namespace Bindery.Text.PostProcessing;
 /// The rows of the reading order (<see cref="ArrangedPage"/>) become the lines; each region is a block. A
 /// line's metrics refer to the edges of its block's column (<see cref="ColumnEdges"/>) – the edges of the whole
 /// page for a block of fewer than <see cref="MinColumnRows"/> rows, such as a running header or a page number
-/// on their own.
+/// on their own. Text is read as the user edits it (<see cref="EditableTextFormatter"/>): a blank line ends a
+/// block, a line starting with "# " is a heading.
 /// </remarks>
 internal sealed class PageLineExtractor : IPageLineExtractor
 {
@@ -64,10 +65,26 @@ internal sealed class PageLineExtractor : IPageLineExtractor
             }
 
             blankBefore = false;
-            lines.Add(new TextLine(trimmed, block, null));
+            lines.Add(ReadLine(trimmed, block));
         }
 
         return new PageLines(pageId, lines);
+    }
+
+    /// <summary>A line of edited text; a line starting with the heading marker is a heading.</summary>
+    private static TextLine ReadLine(string text, int block)
+    {
+        if (text.StartsWith(EditableTextFormat.HeadingMarker, StringComparison.Ordinal))
+        {
+            var heading = text[EditableTextFormat.HeadingMarker.Length..].Trim();
+
+            if (heading.Length > 0)
+            {
+                return new TextLine(heading, block, null, IsHeading: true);
+            }
+        }
+
+        return new TextLine(text, block, null);
     }
 
     private static TextLineMetrics Measure(ArrangedRow row, ArrangedRow? previous, ColumnEdges column, double lineHeight)

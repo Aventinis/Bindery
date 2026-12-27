@@ -85,4 +85,47 @@ public sealed class PageTextRepositoryTests : IDisposable
 
         Assert.Null(await _storage.Texts.GetAsync(right.Id, Ct));
     }
+
+    [Fact]
+    public async Task GetStatusesByBookAsync_ReturnsSourceAndConfidenceInReadingOrder()
+    {
+        var (book, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        using var image = TestData.Image();
+        var second = await _storage.Captures.InsertAsync(book.Id, 0, CaptureMode.SinglePage, image, Ct);
+        var single = (await _storage.Pages.SetPagesForCaptureAsync(second.Id, [PageSide.Single], Ct))[0];
+        await _storage.Texts.SaveAsync(right.Id, "right", PageTextSource.UserEdited, 0.5, Ct);
+        await _storage.Texts.SaveAsync(left.Id, "left", PageTextSource.Ocr, 0.9, Ct);
+        await _storage.Texts.SaveAsync(single.Id, "single", PageTextSource.Ocr, null, Ct);
+
+        var statuses = await _storage.Texts.GetStatusesByBookAsync(book.Id, Ct);
+
+        Assert.Equal(
+            [
+                new PageTextStatus(single.Id, PageTextSource.Ocr, null),
+                new PageTextStatus(left.Id, PageTextSource.Ocr, 0.9),
+                new PageTextStatus(right.Id, PageTextSource.UserEdited, 0.5),
+            ],
+            statuses);
+    }
+
+    [Fact]
+    public async Task GetStatusesByBookAsync_LeavesOutPagesWithoutTextAndOtherBooks()
+    {
+        var (book, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        var (_, _, otherLeft, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct, "Other book");
+        await _storage.Texts.SaveAsync(left.Id, "left", PageTextSource.Ocr, 0.4, Ct);
+        await _storage.Texts.SaveAsync(otherLeft.Id, "other", PageTextSource.Ocr, 0.4, Ct);
+
+        var statuses = await _storage.Texts.GetStatusesByBookAsync(book.Id, Ct);
+
+        var status = Assert.Single(statuses);
+        Assert.Equal(left.Id, status.PageId);
+        Assert.True(status.IsUncertain);
+    }
+
+    [Fact]
+    public async Task GetStatusesByBookAsync_ReturnsEmptyForUnknownBook()
+    {
+        Assert.Empty(await _storage.Texts.GetStatusesByBookAsync(Guid.NewGuid(), Ct));
+    }
 }

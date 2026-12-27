@@ -6,6 +6,7 @@ using Bindery.Core.Text;
 using Bindery.Pipeline.Capturing;
 using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Processing;
+using Bindery.Pipeline.Review;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Text;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -52,6 +53,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IBookTextService, BookTextService>();
         services.AddSingleton<IBookOutlineService, BookOutlineService>();
         services.AddSingleton<IBookContentService, BookContentService>();
+        services.AddSingleton<IPageReviewService, PageReviewService>();
 
         return services;
     }

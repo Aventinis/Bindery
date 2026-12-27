@@ -37,6 +37,19 @@
                 IsVisible="{Binding HasExcludedPages}"
                 Text="{Binding ExcludedText}"
                 TextColor="{StaticResource Gray500}" />
+            <HorizontalStackLayout IsVisible="{Binding HasUncertainPages}" Spacing="8">
+                <Label
+                    AutomationId="PagesUncertain"
+                    FontSize="13"
+                    Text="{Binding UncertainText}"
+                    TextColor="#E67E22"
+                    VerticalOptions="Center" />
+                <Button
+                    Clicked="OnReviewUncertainClicked"
+                    Padding="12,0"
+                    HeightRequest="36"
+                    Text="{x:Static strings:AppResources.PagesReviewText}" />
+            </HorizontalStackLayout>
             <Button
                 Margin="0,4,0,0"
                 Command="{Binding RetryFailedCommand}"
@@ -101,6 +114,14 @@
                                 HorizontalOptions="Start"
                                 IsVisible="{Binding NeedsSplitCheck}"
                                 Text="{x:Static strings:AppResources.PagesSplitUncertain}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6D35400"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding NeedsTextReview}"
+                                Text="{x:Static strings:AppResources.PagesTextUncertain}"
                                 TextColor="White" />
                             <Label
                                 Padding="6,2"

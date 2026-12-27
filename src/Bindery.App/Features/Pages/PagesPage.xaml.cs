@@ -1,5 +1,6 @@
 using Bindery.App.Features.BookDetails;
 using Bindery.App.Features.Chapters;
+using Bindery.App.Features.Review;
 using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
 using Bindery.App.Resources.Strings;
@@ -63,7 +64,7 @@ public partial class PagesPage : ContentPage
             actions.Add(AppResources.PagesAdjustSplit);
         }
 
-        actions.AddRange([AppResources.PagesSetRole, AppResources.PagesStartChapter, AppResources.PagesSetCover]);
+        actions.AddRange([AppResources.PagesReviewTextAction, AppResources.PagesSetRole, AppResources.PagesStartChapter, AppResources.PagesSetCover]);
         actions.AddRange([AppResources.ScanRetake, AppResources.PagesInsertBefore, AppResources.PagesInsertAfter, toggleMode]);
 
         var action = await DisplayActionSheetAsync(title, AppResources.DialogCancel, AppResources.PagesDelete, [.. actions]);
@@ -71,6 +72,10 @@ public partial class PagesPage : ContentPage
         if (action == AppResources.PagesAdjustSplit)
         {
             await Shell.Current.GoToAsync(SplitFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId, item.Capture.Id));
+        }
+        else if (action == AppResources.PagesReviewTextAction)
+        {
+            await ReviewTextAsync(item);
         }
         else if (action == AppResources.PagesSetRole)
         {
@@ -86,7 +91,7 @@ public partial class PagesPage : ContentPage
         }
         else if (action == AppResources.ScanRetake)
         {
-            await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetReplaceRoute(_viewModel.BookId, item.Capture.Id));
+            await RetakeAsync(item);
         }
         else if (action == AppResources.PagesInsertBefore)
         {
@@ -98,12 +103,58 @@ public partial class PagesPage : ContentPage
         }
         else if (action == toggleMode)
         {
-            await _viewModel.ToggleModeAsync(item);
+            await ToggleModeAsync(item);
         }
         else if (action == AppResources.PagesDelete)
         {
             await ConfirmDeleteAsync(item);
         }
+    }
+
+    private async void OnReviewUncertainClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel.FirstUncertainPageId is { } pageId)
+        {
+            await Shell.Current.GoToAsync(ReviewFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId, pageId));
+        }
+    }
+
+    /// <summary>Asks which page of a double page (if it is one) to check, then opens the review there.</summary>
+    private async Task ReviewTextAsync(PageGridItem item)
+    {
+        var (chosen, side) = await ChooseSideAsync(item, allowBoth: false);
+
+        if (chosen && await _viewModel.FindPageAsync(item, side ?? PageSide.Single) is { } pageId)
+        {
+            await Shell.Current.GoToAsync(ReviewFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId, pageId));
+        }
+    }
+
+    /// <summary>Retakes a photo, after a warning if text the user edited on it would be lost.</summary>
+    private async Task RetakeAsync(PageGridItem item)
+    {
+        if (item.HasEditedText && !await ConfirmLosingEditsAsync(AppResources.EditsLostTitle, AppResources.RetakeEditedMessage, AppResources.ScanRetake))
+        {
+            return;
+        }
+
+        await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetReplaceRoute(_viewModel.BookId, item.Capture.Id));
+    }
+
+    /// <summary>Switches between single and double page, after a warning if edited text would be lost.</summary>
+    private async Task ToggleModeAsync(PageGridItem item)
+    {
+        if (item.HasEditedText && !await ConfirmLosingEditsAsync(AppResources.EditsLostTitle, AppResources.ModeEditedMessage, AppResources.ModeEditedAccept))
+        {
+            return;
+        }
+
+        await _viewModel.ToggleModeAsync(item);
+    }
+
+    private Task<bool> ConfirmLosingEditsAsync(string title, string message, string accept)
+    {
+        return DisplayAlertAsync(title, message, accept, AppResources.DialogCancel);
     }
 
     private async void OnBookDetailsClicked(object? sender, EventArgs e)

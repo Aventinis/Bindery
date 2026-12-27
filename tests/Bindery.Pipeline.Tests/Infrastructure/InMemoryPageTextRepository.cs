@@ -25,4 +25,14 @@ internal sealed class InMemoryPageTextRepository : IPageTextRepository
     {
         return Task.FromResult(Texts.GetValueOrDefault(pageId));
     }
+
+    /// <summary>Returns the statuses of all stored texts in the order they were first saved; the book is not checked.</summary>
+    public Task<IReadOnlyList<PageTextStatus>> GetStatusesByBookAsync(Guid bookId, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<PageTextStatus> statuses = Texts.Values
+            .Select(text => new PageTextStatus(text.PageId, text.Source, text.Confidence))
+            .ToList();
+
+        return Task.FromResult(statuses);
+    }
 }

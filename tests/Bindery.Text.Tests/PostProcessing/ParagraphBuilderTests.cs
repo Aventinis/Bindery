@@ -148,6 +148,20 @@ public sealed class ParagraphBuilderTests
     }
 
     [Fact]
+    public void Build_JoinsMarkedHeadingLinesOfOneBlockIntoOneHeading()
+    {
+        var page = Build(
+            new TextLine("Chapter Two", 0, null, IsHeading: true),
+            new TextLine("The Storm", 0, null, IsHeading: true),
+            Lines.Plain("The morning came with rain"),
+            Lines.Plain("and wind."));
+
+        Assert.Equal([["Chapter Two", "The Storm"], ["The morning came with rain", "and wind."]], Paragraphs(page));
+        Assert.Equal([TextParagraphKind.Heading, TextParagraphKind.Paragraph], page.Paragraphs.Select(paragraph => paragraph.Kind));
+        Assert.True(page.StartsParagraph);
+    }
+
+    [Fact]
     public void Build_ThrowsForAPageWithoutLines()
     {
         Assert.Throws<ArgumentException>(() => Build());

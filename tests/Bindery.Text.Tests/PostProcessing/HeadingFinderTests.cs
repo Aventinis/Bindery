@@ -14,6 +14,19 @@ public sealed class HeadingFinderTests
     }
 
     [Fact]
+    public void Find_MarksLinesTheTextMarksAsHeadings()
+    {
+        var lines = new[]
+        {
+            new TextLine("Chapter Two", 0, null, IsHeading: true),
+            Lines.Plain("The morning came", block: 1),
+            Lines.Plain("with rain.", block: 1),
+        };
+
+        Assert.Equal([true, false, false], HeadingFinder.Find(lines));
+    }
+
+    [Fact]
     public void Find_MarksALargeLineInABlockOfItsOwn()
     {
         var lines = new[] { Lines.At("The Silver Lake", 0, indent: 0, rightGap: 10, height: 2), Lines.Full("The morning came", block: 1) };

@@ -53,6 +53,26 @@ public sealed class PageImageServiceTests : IDisposable
         Assert.Equal(3, output.Length);
     }
 
+    [Fact]
+    public async Task PrepareAsync_PreparesOnePageAtATime()
+    {
+        var capture = await AddCaptureAsync(CaptureMode.SinglePage);
+        var page = await AddPagesAsync(capture, PageSide.Single);
+        using var first = new MemoryStream();
+        using var second = new MemoryStream();
+        _preparer.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var both = Task.WhenAll(
+            _service.PrepareAsync(page.Id, first, cancellationToken: Token),
+            _service.PrepareAsync(page.Id, second, cancellationToken: Token));
+        await Task.Delay(50, Token);
+        _preparer.Gate.SetResult();
+        await both;
+
+        Assert.Equal(1, _preparer.MaxRunning);
+        Assert.Equal(2, _preparer.Requests.Count);
+    }
+
     [Theory]
     [InlineData(PageSide.Left)]
     [InlineData(PageSide.Right)]

@@ -123,9 +123,9 @@ Directory.Packages.props central package versions – add new packages here, not
 src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
-    Models/              Book, ScanCapture, Page, PageText, Chapter (start page + paragraph) + enums; PageRole
-                         (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
-                         ChapterSource
+    Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph) + enums;
+                         PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
+                         ChapterSource; TextConfidence (the one rule which page texts are uncertain)
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue), IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
@@ -141,7 +141,8 @@ src/
                          ChapterSuggestions), IChapterDivider (BookText + chapters → ChapterTexts),
                          IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
                          suggestions), IBookContentService (export entry point → BookContent: book, cover page,
-                         sections)
+                         sections); review: IEditableTextFormatter (PageLines → the text the user edits),
+                         IPageReviewService (load / save / revert one page → PageReview)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
   Bindery.Storage/       SQLite repositories, per-book file storage
@@ -176,7 +177,8 @@ src/
                          recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
                          Hyphenation (the book's own BookVocabulary decides real hyphens); paragraphs at the top of a
-                         page are marked (StartsPage)
+                         page are marked (StartsPage); EditableTextFormatter (a page's own paragraphs, blank lines,
+                         "# " headings – EditableTextFormat), read back by PageLineExtractor.FromText
     Chapters/            ChapterSuggester: ChapterHeadingPattern (Kapitel/Chapter/Teil/Part + number, Prolog, …;
                          not "Book One of …"), number-only headings, headings at the top of a page (not if they
                          repeat on other pages or repeat the book title); headings below join the title.
@@ -190,7 +192,8 @@ src/
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
                          retake and on a mode change
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
-    Preparation/         PageImageService: page → capture image + split line → IPagePreparer
+    Preparation/         PageImageService: page → capture image + split line → IPagePreparer, one page at a time
+                         (worker and review never hold two decoded pages)
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
                          ArrangeTextStep → ClassifyPageStep,
@@ -198,25 +201,32 @@ src/
     Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText;
                          BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
                          cover defaults to the first page)
+    Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
+                         as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
-                         later Reader, …)
+                         Review, later Reader, …)
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
                          page role per side (badge per capture, count of pages left out of the book text), cover,
-                         chapter start (opens Chapters at that photo), book details
+                         chapter start (opens Chapters at that photo), book details, uncertain text (badge per
+                         capture, count, opens Review), warning before a retake or mode change loses edited text
                          BookDetails: title, author, language (LanguageOption), cover preview
                          Chapters: chapter list with suggestions (rename, delete) and the paragraph choice photo by
                          photo (ParagraphCatalog) to add a chapter
                          Split: split line editor – drag/tap the line, detect again, step through double pages
+                         Review: prepared page image (ReviewImageCache, ZoomImage) above the editable text, view
+                         toggle, step through the book text pages, next uncertain page, save (also on stepping and
+                         leaving), discard changes, retake the photo; the keyboard resizes the screen here only
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
                          book.txt + removed.tsv + chapters.tsv per variant (post-processing and chapter suggestion
                          over its text pages, OcrLabBookWriter)
-    Controls/            custom MAUI controls (CameraPreview)
+    Controls/            custom MAUI controls (CameraPreview, ZoomImage: double tap, pinch and pan without a scroll
+                         view, double taps found from single taps)
     Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left")
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
                          BackgroundProcessing (starts the processing worker once per process)
@@ -288,7 +298,13 @@ Further rules:
   layouts, or from the text where the user edited it, so improved rules apply to existing books without OCR.
   It loads one layout at a time and keeps only the compact `PageLines`. In doubt a line stays in the text:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
-  Text the user edits uses a blank line to separate paragraphs.
+  Text the user edits uses a blank line to separate paragraphs and starts a heading line with "# "
+  (`IEditableTextFormatter` writes a recognized page that way, so an edit keeps its paragraphs and headings).
+- **Review** (#12): a page text is *uncertain* if it is recognized text with an average word confidence below
+  `TextConfidence.MinConfidence` (0.7); edited text counts as checked, a blank page is never uncertain. Saving
+  stores the text as `UserEdited` and keeps the confidence; discarding restores the recognized text from the stored
+  layout (no new OCR). Retaking a photo or changing its mode creates new pages, so the user's text edits on it are
+  lost – the app warns first. The review shows the prepared image (transient, one file in the cache directory).
 - **Chapters** (`chapters`, `chapter_dismissals`): a chapter starts at a paragraph of a page – the index among
   the paragraphs that *begin* on that page in the composed book text (a paragraph carried over from the previous
   page does not count); several chapters may start on one page. Chapters are either `Suggested` (from headings
