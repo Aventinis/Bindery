@@ -10,4 +10,10 @@ namespace Bindery.Core.Library;
 /// <param name="CaptureCount">Number of photos taken.</param>
 /// <param name="Progress">Processing state of its pages.</param>
 /// <param name="HasExport">Whether an e-book was exported from it.</param>
-public sealed record LibraryBook(Book Book, int CaptureCount, BookProcessingProgress Progress, bool HasExport);
+/// <param name="ReadingProgress">How far it was read (0–1), or <see langword="null"/> if it was never opened in the reader.</param>
+public sealed record LibraryBook(
+    Book Book,
+    int CaptureCount,
+    BookProcessingProgress Progress,
+    bool HasExport,
+    double? ReadingProgress = null);

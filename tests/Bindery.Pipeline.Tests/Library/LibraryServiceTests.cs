@@ -1,5 +1,6 @@
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
+using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Library;
 using Bindery.Pipeline.Tests.Infrastructure;
@@ -13,12 +14,13 @@ public sealed class LibraryServiceTests : IDisposable
     private readonly InMemoryCaptureRepository _captures;
     private readonly FixedBookProcessingService _processing = new();
     private readonly RecordingCoverThumbnails _covers = new();
+    private readonly InMemoryReadingPositionRepository _positions = new();
     private readonly LibraryService _service;
 
     public LibraryServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new LibraryService(_books, _captures, _processing, _files, _covers);
+        _service = new LibraryService(_books, _captures, _processing, _files, _covers, _positions);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -65,6 +67,19 @@ public sealed class LibraryServiceTests : IDisposable
         var entry = Assert.Single(await _service.GetBooksAsync(Ct));
 
         Assert.True(entry.HasExport);
+    }
+
+    [Fact]
+    public async Task GetBooksAsync_ReportsHowFarABookWasRead()
+    {
+        var read = _books.Add(Guid.CreateVersion7());
+        var unread = _books.Add(Guid.CreateVersion7());
+        await _positions.SetAsync(new ReadingPosition(read.Id, 40, 3, 0.35), Ct);
+
+        var books = await _service.GetBooksAsync(Ct);
+
+        Assert.Equal(0.35, books.Single(entry => entry.Book.Id == read.Id).ReadingProgress);
+        Assert.Null(books.Single(entry => entry.Book.Id == unread.Id).ReadingProgress);
     }
 
     [Fact]
