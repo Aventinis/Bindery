@@ -46,6 +46,8 @@ internal sealed class TestStorage : IDisposable
 
     public IReadingPositionRepository ReadingPositions => Get<IReadingPositionRepository>();
 
+    public IReaderSettingsRepository ReaderSettings => Get<IReaderSettingsRepository>();
+
     public IBookFileStore Files => Get<IBookFileStore>();
 
     public T Get<T>()
