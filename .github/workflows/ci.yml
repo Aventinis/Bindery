@@ -63,6 +63,58 @@ jobs:
         working-directory: tools/scan_stress
         run: python -m unittest -v
 
+  epub:
+    name: EPUB validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EPUBCHECK_VERSION: "5.4.0"
+      EPUBCHECK_SHA256: "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # W3C EPUBCheck (BSD-3-Clause), pinned by version and checksum.
+      - name: Download EPUBCheck
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/epubcheck.zip" \
+            "https://github.com/w3c/epubcheck/releases/download/v${EPUBCHECK_VERSION}/epubcheck-${EPUBCHECK_VERSION}.zip"
+          echo "${EPUBCHECK_SHA256}  $RUNNER_TEMP/epubcheck.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/epubcheck.zip" -d "$RUNNER_TEMP"
+
+      # EpubSampleTests writes sample books (chapters, cover, plain, empty) where the variable points.
+      - name: Write sample e-books
+        run: dotnet test --project tests/Bindery.Epub.Tests
+        env:
+          BINDERY_EPUB_SAMPLES: ${{ runner.temp }}/epub-samples
+
+      - name: Validate sample e-books
+        run: |
+          set -e
+          shopt -s nullglob
+          samples=("$RUNNER_TEMP"/epub-samples/*.epub)
+          if [ ${#samples[@]} -eq 0 ]; then
+            echo "No sample e-books were written." >&2
+            exit 1
+          fi
+          for sample in "${samples[@]}"; do
+            java -jar "$RUNNER_TEMP/epubcheck-${EPUBCHECK_VERSION}/epubcheck.jar" --failonwarnings "$sample"
+          done
+
   android:
     name: Android build & code style
     runs-on: ubuntu-latest

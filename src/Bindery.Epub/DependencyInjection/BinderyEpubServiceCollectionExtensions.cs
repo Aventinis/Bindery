@@ -1,3 +1,6 @@
+using Bindery.Core.Export;
+using Bindery.Epub.Writing;
+
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
@@ -13,6 +16,8 @@ public static class BinderyEpubServiceCollectionExtensions
     public static IServiceCollection AddBinderyEpub(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IEpubWriter, EpubWriter>();
 
         return services;
     }

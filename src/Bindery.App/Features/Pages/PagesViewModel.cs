@@ -266,16 +266,16 @@ public sealed partial class PagesViewModel(
             var pagesOfCapture = pagesByCapture[item.Capture.Id].ToList();
             item.HasFailedPage = pagesOfCapture.Any(page => page.ProcessingState == PageProcessingState.Failed);
             item.RoleBadge = PageRoleNames.Badge(pagesOfCapture);
-            item.NeedsTextReview = pagesOfCapture.Any(page => IsUncertain(page, statuses));
+            item.NeedsTextReview = pagesOfCapture.Any(page => UncertainPages.IsUncertain(page, statuses));
             item.HasEditedText = pagesOfCapture.Any(page => statuses.GetValueOrDefault(page.Id)?.Source == PageTextSource.UserEdited);
         }
     }
 
     private void ShowUncertainPages(IReadOnlyList<Page> pages, Dictionary<Guid, PageTextStatus> statuses)
     {
-        var uncertain = pages.Where(page => IsUncertain(page, statuses)).ToList();
+        var uncertain = UncertainPages.Find(pages, statuses);
 
-        FirstUncertainPageId = uncertain.FirstOrDefault()?.Id;
+        FirstUncertainPageId = uncertain.Count > 0 ? uncertain[0].Id : null;
         UncertainText = uncertain.Count switch
         {
             0 => null,
@@ -284,11 +284,6 @@ public sealed partial class PagesViewModel(
         };
     }
 
-    /// <summary>Whether a page of the book text has uncertain recognized text.</summary>
-    private static bool IsUncertain(Page page, Dictionary<Guid, PageTextStatus> statuses)
-    {
-        return page.Role.IsBookText() && statuses.TryGetValue(page.Id, out var status) && status.IsUncertain;
-    }
 
     private async Task UpdateProcessingGuardedAsync()
     {

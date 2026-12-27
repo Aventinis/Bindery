@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Imaging;
 using Bindery.Core.Ocr;
 using Bindery.Core.Preparation;
@@ -42,6 +43,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookOutlineService>());
         Assert.NotNull(provider.GetService<IBookContentService>());
         Assert.NotNull(provider.GetService<IPageReviewService>());
+        Assert.NotNull(provider.GetService<IBookExportService>());
         Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
@@ -77,6 +79,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();
         services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());
         services.AddSingleton<IChapterDivider, RecordingChapterDivider>();
+        services.AddSingleton<IEpubWriter, RecordingEpubWriter>();
         services.AddSingleton<IPageProcessingRepository>(provider => new InMemoryPageProcessingRepository(
             (InMemoryPageRepository)provider.GetRequiredService<IPageRepository>(),
             (InMemoryCaptureRepository)provider.GetRequiredService<ICaptureRepository>()));

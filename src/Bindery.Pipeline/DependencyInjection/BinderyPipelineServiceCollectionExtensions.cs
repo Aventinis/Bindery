@@ -1,9 +1,11 @@
+using Bindery.Core.Export;
 using Bindery.Core.Preparation;
 using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Text;
 using Bindery.Pipeline.Capturing;
+using Bindery.Pipeline.Export;
 using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Review;
@@ -20,8 +22,8 @@ public static class BinderyPipelineServiceCollectionExtensions
 {
     /// <summary>
     /// Adds all services of <c>Bindery.Pipeline</c> to the service collection. They rely on the storage
-    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), text (<c>AddBinderyText</c>), a platform
-    /// <c>IScanCamera</c> and a platform <c>IOcrEngine</c>.
+    /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), text (<c>AddBinderyText</c>), EPUB
+    /// (<c>AddBinderyEpub</c>), a platform <c>IScanCamera</c> and a platform <c>IOcrEngine</c>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <param name="workDirectory">
@@ -54,6 +56,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IBookOutlineService, BookOutlineService>();
         services.AddSingleton<IBookContentService, BookContentService>();
         services.AddSingleton<IPageReviewService, PageReviewService>();
+        services.AddSingleton<IBookExportService, BookExportService>();
 
         return services;
     }

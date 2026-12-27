@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bindery.Epub.Tests.DependencyInjection;
@@ -22,7 +23,7 @@ public sealed class BinderyEpubServiceCollectionExtensionsTests
 
         using var provider = services.BuildServiceProvider(options);
 
-        Assert.NotNull(provider);
+        Assert.NotNull(provider.GetService<IEpubWriter>());
     }
 
     [Fact]

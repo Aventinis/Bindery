@@ -1,5 +1,6 @@
 using Bindery.App.Features.BookDetails;
 using Bindery.App.Features.Chapters;
+using Bindery.App.Features.Export;
 using Bindery.App.Features.Review;
 using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
@@ -155,6 +156,11 @@ public partial class PagesPage : ContentPage
     private Task<bool> ConfirmLosingEditsAsync(string title, string message, string accept)
     {
         return DisplayAlertAsync(title, message, accept, AppResources.DialogCancel);
+    }
+
+    private async void OnExportClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(ExportFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
     }
 
     private async void OnBookDetailsClicked(object? sender, EventArgs e)

@@ -145,6 +145,8 @@ src/
                          IPageReviewService (load / save / revert one page → PageReview)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
+    Export/              EpubDocument (what the e-book holds) → IEpubWriter; IBookExportService (stored book → e-book
+                         file → BookExport), IDocumentSharing (platform: share sheet, Downloads)
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
@@ -186,7 +188,11 @@ src/
     PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (page numbers set apart from their
                          titles) → Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
-  Bindery.Epub/          EPUB 3 generator                                  (planned)
+  Bindery.Epub/          EPUB 3 generator
+    Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
+                         (OPF: metadata, manifest, spine), NavigationDocument (toc), Stylesheet, CoverDocument +
+                         cover.jpg, one SectionDocument per section (first heading h1, later h2, body p);
+                         EpubLanguage (tag or "und"), XmlText (drops characters XML cannot hold)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
@@ -203,16 +209,19 @@ src/
                          cover defaults to the first page)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
+    Export/              BookExportService: BookContent + cover in colour (IPageImageService) → IEpubWriter into a
+                         work file → export/{bookId}.epub (atomic); ExportFileName (title → file name)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
-                         Review, later Reader, …)
+                         Review, Export, later Reader, …)
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
                          page role per side (badge per capture, count of pages left out of the book text), cover,
                          chapter start (opens Chapters at that photo), book details, uncertain text (badge per
-                         capture, count, opens Review), warning before a retake or mode change loses edited text
+                         capture, count, opens Review), warning before a retake or mode change loses edited text,
+                         export
                          BookDetails: title, author, language (LanguageOption), cover preview
                          Chapters: chapter list with suggestions (rename, delete) and the paragraph choice photo by
                          photo (ParagraphCatalog) to add a chapter
@@ -220,6 +229,8 @@ src/
                          Review: prepared page image (ReviewImageCache, ZoomImage) above the editable text, view
                          toggle, step through the book text pages, next uncertain page, save (also on stepping and
                          leaving), discard changes, retake the photo; the keyboard resizes the screen here only
+                         Export: what the e-book lacks (pages without text, uncertain pages → Review), create the
+                         EPUB, share it, save it to Downloads
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
@@ -227,7 +238,8 @@ src/
                          over its text pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview, ZoomImage: double tap, pinch and pan without a scroll
                          view, double taps found from single taps)
-    Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left")
+    Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left",
+                         UncertainPages)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
                          BackgroundProcessing (starts the processing worker once per process)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
@@ -235,6 +247,8 @@ src/
                          ScanOrientationTracker: phone orientation (photos) vs. screen rotation (preview)
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
       Logging/           logcat logger (tag "Bindery") + AddAndroidLog()
+      Export/            AndroidDocumentSharing (IDocumentSharing: share sheet via a copy in the cache, MediaStore
+                         Downloads) + AddAndroidExport()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
     Resources/Raw/       raw assets, later reader web assets (TypeScript build output)
@@ -318,6 +332,13 @@ Further rules:
 - **Cover** (`books.cover_page_id`): a page the user chose; without one the first page of the book is the cover.
   Choosing the cover does not change the page's role. Retaking a photo or changing its mode carries the user's
   chapters, cover and role over to the new pages (same side, else the first page); suggestions are found again.
+- **Export** (#13): `IBookExportService` writes the EPUB from `IBookContentService` (book text pages only) to
+  `export/{bookId}.epub`, replaced by every export; the previous file stays if writing fails. The EPUB is EPUB 3
+  without NCX: `dc:identifier` is `urn:uuid:{bookId}`, a missing or invalid language becomes `und`, each section
+  is one XHTML file and one table-of-contents entry (an untitled section is listed under the book title). The
+  cover is the cover page prepared again in colour (≤ 1600 px); if that fails, the e-book has no cover. Sharing
+  copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
+  Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
@@ -390,6 +411,11 @@ with `BINDERY_LIVE_SAMPLES=$PWD/tools/ocr_benchmark/samples/live dotnet test --p
 text, note; fractions of the upright half page). `LivePageSampleTests` checks the same way that the corrected
 angle is within 2.5° of the slope, no text is cut and at most 25 % of the area shows background.
 
+EPUB validation: `BINDERY_EPUB_SAMPLES=/tmp/epub dotnet test --project tests/Bindery.Epub.Tests` writes sample
+books (`EpubSampleTests`); check them with W3C EPUBCheck 5.4.0 (needs Java):
+`java -jar epubcheck.jar --failonwarnings /tmp/epub/<sample>.epub`. Check an e-book exported on the phone the
+same way (`adb exec-out run-as io.github.aventinis.bindery cat files/books/<id>/export/<id>.epub > book.epub`).
+
 Scan stress test (memory over many captures): open a book's scan screen on the device, then
 `cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
 `python3 -m unittest` in the same folder.
@@ -407,6 +433,8 @@ targets unless explicitly requested.
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
 - **tools** – `python -m unittest` in `tools/ocr_benchmark` and `tools/scan_stress`
+- **epub** – downloads EPUBCheck (version and sha256 pinned), writes the sample books and validates each with
+  `--failonwarnings`
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
   `dotnet format --verify-no-changes`
 

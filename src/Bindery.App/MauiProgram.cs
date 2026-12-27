@@ -1,6 +1,8 @@
 using Bindery.App.Camera;
+using Bindery.App.Export;
 using Bindery.App.Features.BookDetails;
 using Bindery.App.Features.Chapters;
+using Bindery.App.Features.Export;
 using Bindery.App.Features.Library;
 using Bindery.App.Features.OcrLab;
 using Bindery.App.Features.Pages;
@@ -35,6 +37,7 @@ public static class MauiProgram
             .AddBinderyEpub()
             .AddBinderyPipeline(Path.Combine(FileSystem.CacheDirectory, "processing"))
             .AddAndroidOcr()
+            .AddAndroidExport()
             .AddLibraryFeature()
             .AddScanFeature()
             .AddPagesFeature()
@@ -42,6 +45,7 @@ public static class MauiProgram
             .AddBookDetailsFeature()
             .AddChaptersFeature()
             .AddReviewFeature()
+            .AddExportFeature()
             .AddSingleton<StartupMaintenance>()
             .AddSingleton<BackgroundProcessing>()
             .AddTransient<AppShell>();

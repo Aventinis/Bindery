@@ -489,4 +489,58 @@
   <data name="ReviewNextUncertainDescription" xml:space="preserve">
     <value>Next page with uncertain text</value>
   </data>
+  <data name="PagesExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportTitle" xml:space="preserve">
+    <value>Export e-book</value>
+  </data>
+  <data name="ExportNoAuthor" xml:space="preserve">
+    <value>No author given</value>
+  </data>
+  <data name="ExportHint" xml:space="preserve">
+    <value>Creates an EPUB from the book text: chapters as table of contents, the cover page as cover. Pages marked as illustration, contents or skipped are left out.</value>
+  </data>
+  <data name="ExportMissingFormat" xml:space="preserve">
+    <value>{0} pages have no text yet (still being recognized or failed) and will be missing.</value>
+  </data>
+  <data name="ExportUncertainFormat" xml:space="preserve">
+    <value>{0} pages with uncertain text</value>
+  </data>
+  <data name="ExportCreate" xml:space="preserve">
+    <value>Create EPUB</value>
+  </data>
+  <data name="ExportSummaryFormat" xml:space="preserve">
+    <value>{0} is ready: {1} chapters, {2}.</value>
+  </data>
+  <data name="ExportWithCover" xml:space="preserve">
+    <value>with cover</value>
+  </data>
+  <data name="ExportWithoutCover" xml:space="preserve">
+    <value>without cover</value>
+  </data>
+  <data name="ExportNoText" xml:space="preserve">
+    <value>The e-book is ready but has no text yet.</value>
+  </data>
+  <data name="ExportShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ExportSaveToDownloads" xml:space="preserve">
+    <value>Save to Downloads</value>
+  </data>
+  <data name="ExportSavedFormat" xml:space="preserve">
+    <value>Saved to Downloads as {0}.</value>
+  </data>
+  <data name="ExportLoadFailed" xml:space="preserve">
+    <value>The book could not be loaded.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>The e-book could not be created.</value>
+  </data>
+  <data name="ExportShareFailed" xml:space="preserve">
+    <value>The e-book could not be shared.</value>
+  </data>
+  <data name="ExportSaveFailed" xml:space="preserve">
+    <value>The e-book could not be saved to Downloads.</value>
+  </data>
 </root>
