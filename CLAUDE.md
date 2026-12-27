@@ -131,7 +131,7 @@ src/
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
-    Imaging/             IThumbnailRenderer, IGutterDetector, GutterDetection, PixelSize,
+    Imaging/             IThumbnailRenderer (whole image or a HorizontalRange strip), IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
@@ -145,6 +145,8 @@ src/
                          IPageReviewService (load / save / revert one page → PageReview)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
+    Library/             ILibraryService (books with photo count, progress, export → LibraryBook; rename, delete),
+                         IBookCoverThumbnails (cover previews for the list)
     Export/              EpubDocument (what the e-book holds) → IEpubWriter; IBookExportService (stored book → e-book
                          file → BookExport), IDocumentSharing (platform: share sheet, Downloads)
   Bindery.Storage/       SQLite repositories, per-book file storage
@@ -209,19 +211,25 @@ src/
                          cover defaults to the first page)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
+    Library/             LibraryService; BookCoverThumbnails: cover page (chosen, else first page, else first photo)
+                         cut from its photo's preview at the split line, cached by photo, side and split line
     Export/              BookExportService: BookContent + cover in colour (IPageImageService) → IEpubWriter into a
                          work file → export/{bookId}.epub (atomic); ExportFileName (title → file name)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
                          Review, Export, later Reader, …)
+                         Library: books with cover preview, title, author, status line (LibraryStatusText: photos, text
+                         recognition, EPUB created); tap opens the pages (the camera without photos); ⋮ per book:
+                         continue scanning, pages, rename, book details, export, delete (confirmed); storage and
+                         image work off the UI thread
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
                          page role per side (badge per capture, count of pages left out of the book text), cover,
                          chapter start (opens Chapters at that photo), book details, uncertain text (badge per
                          capture, count, opens Review), warning before a retake or mode change loses edited text,
-                         export
+                         scan more (back to the camera if it came from there), export
                          BookDetails: title, author, language (LanguageOption), cover preview
                          Chapters: chapter list with suggestions (rename, delete) and the paragraph choice photo by
                          photo (ParagraphCatalog) to add a chapter
@@ -332,6 +340,11 @@ Further rules:
 - **Cover** (`books.cover_page_id`): a page the user chose; without one the first page of the book is the cover.
   Choosing the cover does not change the page's role. Retaking a photo or changing its mode carries the user's
   chapters, cover and role over to the new pages (same side, else the first page); suggestions are found again.
+- **Library** (#14): the status a book shows is derived (photos, processing progress, exported e-book), not
+  stored – `books.status` is not used yet (#59). Cover previews live in the cache directory
+  (`processing/covers/{bookId}-{captureId}-{side}-{left}-{right}.jpg`), cut from the photo's preview, never from
+  the full photo; the name changes with everything the picture depends on, older files of the book are removed,
+  and deleting a book through `ILibraryService` removes them too.
 - **Export** (#13): `IBookExportService` writes the EPUB from `IBookContentService` (book text pages only) to
   `export/{bookId}.epub`, replaced by every export; the previous file stays if writing fails. The EPUB is EPUB 3
   without NCX: `dc:identifier` is `urn:uuid:{bookId}`, a missing or invalid language becomes `und`, each section

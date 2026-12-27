@@ -65,9 +65,13 @@ public partial class ScanPage : ContentPage
         Shell.SetNavBarIsVisible(this, !isLandscape);
     }
 
+    /// <summary>Back to the page overview if the camera was opened from it, else a new page overview.</summary>
     private async void OnPagesClicked(object? sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(PagesFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
+        var stack = Navigation.NavigationStack;
+        var cameFromPages = stack.Count >= 2 && stack[^2] is PagesPage;
+
+        await Shell.Current.GoToAsync(cameFromPages ? ".." : PagesFeatureServiceCollectionExtensions.GetRoute(_viewModel.BookId));
     }
 
     private async void OnReplaceCompleted(object? sender, EventArgs e)

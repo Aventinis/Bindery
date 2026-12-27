@@ -1,19 +1,60 @@
+using Bindery.Core.Library;
+using Bindery.Core.Processing;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Bindery.App.Features.Library;
 
 /// <summary>
-/// A book as shown in the library list, with its processing status that updates while pages are processed.
+/// A book as shown in the library list: cover preview, title, author and a status line that updates while its
+/// pages are processed.
 /// </summary>
-public sealed partial class BookListItem(Guid id, string title) : ObservableObject
+public sealed partial class BookListItem(Guid id) : ObservableObject
 {
+    private int _captureCount;
+    private bool _hasExport;
+
     public Guid Id { get; } = id;
 
-    public string Title { get; } = title;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Initial))]
+    public partial string Title { get; private set; } = string.Empty;
+
+    /// <summary>First letter of the title, shown while there is no cover preview.</summary>
+    public string Initial => Title.Length > 0 ? Title[..1].ToUpperInvariant() : string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasStatus))]
-    public partial string StatusText { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasAuthor))]
+    public partial string? Author { get; private set; }
 
-    public bool HasStatus => StatusText.Length > 0;
+    public bool HasAuthor => !string.IsNullOrEmpty(Author);
+
+    [ObservableProperty]
+    public partial string StatusText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCover))]
+    public partial string? CoverPath { get; set; }
+
+    public bool HasCover => CoverPath is not null;
+
+    /// <summary>Whether the book has photos; without them, opening it starts scanning.</summary>
+    public bool HasCaptures => _captureCount > 0;
+
+    /// <summary>Takes over the stored state of the book.</summary>
+    public void Update(LibraryBook book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+
+        Title = book.Book.Title;
+        Author = book.Book.Author;
+        _captureCount = book.CaptureCount;
+        _hasExport = book.HasExport;
+        UpdateProgress(book.Progress);
+    }
+
+    /// <summary>Shows new processing progress, keeping the photo count and export state.</summary>
+    public void UpdateProgress(BookProcessingProgress progress)
+    {
+        StatusText = LibraryStatusText.Describe(_captureCount, progress, _hasExport);
+    }
 }
