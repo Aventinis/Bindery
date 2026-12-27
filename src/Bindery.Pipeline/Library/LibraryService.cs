@@ -1,6 +1,7 @@
 using Bindery.Core.Library;
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
+using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 
 namespace Bindery.Pipeline.Library;
@@ -11,7 +12,8 @@ internal sealed class LibraryService(
     ICaptureRepository captures,
     IBookProcessingService processing,
     IBookFileStore files,
-    IBookCoverThumbnails covers) : ILibraryService
+    IBookCoverThumbnails covers,
+    IReadingPositionRepository positions) : ILibraryService
 {
     public async Task<IReadOnlyList<LibraryBook>> GetBooksAsync(CancellationToken cancellationToken = default)
     {
@@ -50,7 +52,8 @@ internal sealed class LibraryService(
         var bookCaptures = await captures.GetByBookAsync(book.Id, cancellationToken);
         var progress = await processing.GetProgressAsync(book.Id, cancellationToken);
         var hasExport = files.FindFile(book.Id, BookFileKind.Export, book.Id) is not null;
+        var position = await positions.GetAsync(book.Id, cancellationToken);
 
-        return new LibraryBook(book, bookCaptures.Count, progress, hasExport);
+        return new LibraryBook(book, bookCaptures.Count, progress, hasExport, position?.Progress);
     }
 }

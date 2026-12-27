@@ -11,18 +11,16 @@ public static class LibraryStatusText
 {
     private const string Separator = " · ";
 
-    public static string Describe(int captureCount, BookProcessingProgress progress, bool hasExport)
+    public static string Describe(int captureCount, BookProcessingProgress progress, bool hasExport, double? readingProgress = null)
     {
         ArgumentNullException.ThrowIfNull(progress);
 
-        if (captureCount == 0)
+        var photos = captureCount switch
         {
-            return AppResources.LibraryNoPhotos;
-        }
-
-        var photos = captureCount == 1
-            ? AppResources.LibraryOnePhoto
-            : string.Format(AppResources.Culture, AppResources.LibraryPhotosFormat, captureCount);
+            0 => AppResources.LibraryNoPhotos,
+            1 => AppResources.LibraryOnePhoto,
+            _ => string.Format(AppResources.Culture, AppResources.LibraryPhotosFormat, captureCount),
+        };
         var parts = new List<string> { photos };
         var processing = ProcessingStatusText.Describe(progress);
 
@@ -31,7 +29,11 @@ public static class LibraryStatusText
             parts.Add(processing);
         }
 
-        if (hasExport)
+        if (readingProgress is { } read)
+        {
+            parts.Add(string.Format(AppResources.Culture, AppResources.LibraryReadingFormat, (int)Math.Floor(read * 100)));
+        }
+        else if (hasExport)
         {
             parts.Add(AppResources.LibraryExported);
         }

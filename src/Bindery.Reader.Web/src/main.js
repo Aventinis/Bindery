@@ -1,0 +1,84 @@
+// @ts-check
+import { classify } from './gestures.js';
+import { send } from './bridge.js';
+import { Reader } from './reader.js';
+
+/**
+ * Starts the reader page: wires touches, keys and window changes to the reader and offers the app
+ * <c>window.reader.goTo(paragraph)</c> and <c>window.reader.reload()</c>.
+ */
+function start() {
+    const reader = new Reader(element('viewport'), element('content'), {
+        chapter: element('footer-chapter'),
+        page: element('footer-page'),
+        progress: element('footer-progress'),
+    });
+
+    /** @type {{ x: number, y: number, time: number } | null} */
+    let touchStart = null;
+
+    document.addEventListener('pointerdown', (event) => {
+        touchStart = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    });
+
+    document.addEventListener('pointerup', (event) => {
+        if (touchStart === null) {
+            return;
+        }
+
+        const gesture = classify(touchStart, { x: event.clientX, y: event.clientY, time: event.timeStamp }, window.innerWidth);
+        touchStart = null;
+        act(reader, gesture);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+            act(reader, 'next');
+        } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+            act(reader, 'previous');
+        }
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => reader.resize(), 150);
+    });
+
+    /** @type {{ reader?: { goTo(paragraph: number): Promise<void>, reload(): Promise<void> } }} */ (/** @type {unknown} */ (window)).reader = {
+        goTo: (paragraph) => reader.goTo(paragraph),
+        reload: () => reader.reload(),
+    };
+
+    reader.open();
+}
+
+/**
+ * @param {Reader} reader
+ * @param {import('./gestures.js').Gesture} gesture
+ */
+function act(reader, gesture) {
+    if (gesture === 'next') {
+        reader.next();
+    } else if (gesture === 'previous') {
+        reader.previous();
+    } else if (gesture === 'menu') {
+        send({ type: 'menu' });
+    }
+}
+
+/**
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+function element(id) {
+    const found = document.getElementById(id);
+
+    if (found === null) {
+        throw new Error(`The page has no #${id}.`);
+    }
+
+    return found;
+}
+
+start();

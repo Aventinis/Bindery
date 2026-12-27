@@ -1,3 +1,4 @@
+using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 using Bindery.Storage;
 using Bindery.Storage.Database;
@@ -41,6 +42,7 @@ public static class BinderyStorageServiceCollectionExtensions
         services.AddSingleton<IPageLayoutRepository, PageLayoutRepository>();
         services.AddSingleton<IPageProcessingRepository, PageProcessingRepository>();
         services.AddSingleton<IChapterRepository, ChapterRepository>();
+        services.AddSingleton<IReadingPositionRepository, ReadingPositionRepository>();
         services.AddSingleton<IStorageMaintenance, StorageMaintenance>();
 
         return services;

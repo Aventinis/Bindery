@@ -23,6 +23,8 @@
     <MauiImage Include="Resources\Images\*" />
     <MauiFont Include="Resources\Fonts\*" />
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The reader page (HybridWebView root "reader"); its sources live in Bindery.Reader.Web. -->
+    <MauiAsset Include="..\Bindery.Reader.Web\src\**" LogicalName="reader/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Offline guarantee: strips INTERNET from release builds, see Platforms/Android/ReleaseManifestOverlay.xml. -->

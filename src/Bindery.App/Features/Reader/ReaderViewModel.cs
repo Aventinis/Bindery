@@ -1,0 +1,221 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Bindery.App.Features.Reader.Bridge;
+using Bindery.App.Resources.Strings;
+using Bindery.Core.Reading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
+
+namespace Bindery.App.Features.Reader;
+
+/// <summary>
+/// State of the reader screen: opens the book's e-book once, serves its outline and files to the reader page,
+/// stores the positions the page reports (one after the other, so the last one wins) and creates the e-book again
+/// on request. The page asks for the book on a background thread; storage work never runs on the UI thread.
+/// </summary>
+public sealed partial class ReaderViewModel(
+    IReaderService reader,
+    IEpubReader epubs,
+    ILogger<ReaderViewModel> logger) : ObservableObject, IQueryAttributable
+{
+    /// <summary>Query parameter carrying the id of the book.</summary>
+    public const string BookIdParameter = "bookId";
+
+    private readonly Lock _lock = new();
+    private Task<ReaderBook>? _opening;
+    private Task _saving = Task.CompletedTask;
+    private long _openedAt;
+
+    public Guid BookId { get; private set; }
+
+    [ObservableProperty]
+    public partial string BookTitle { get; private set; } = string.Empty;
+
+    /// <summary>The e-book is being opened or created; the page shows a progress indicator.</summary>
+    [ObservableProperty]
+    public partial bool IsBusy { get; private set; } = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string? ErrorMessage { get; private set; }
+
+    public bool HasError => ErrorMessage is not null;
+
+    /// <summary>Raised on the UI thread when the reader taps the middle of the page.</summary>
+    public event EventHandler? MenuRequested;
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue(BookIdParameter, out var value) && Guid.TryParse(value?.ToString(), out var bookId))
+        {
+            BookId = bookId;
+        }
+    }
+
+    /// <summary>The opened book; opens it (creating the e-book if needed) on the first call.</summary>
+    public Task<ReaderBook> GetBookAsync()
+    {
+        lock (_lock)
+        {
+            if (_opening is null)
+            {
+                _openedAt = Stopwatch.GetTimestamp();
+                _opening = OpenAsync();
+            }
+
+            return _opening;
+        }
+    }
+
+    /// <summary>The table of contents with the paragraph each entry starts at.</summary>
+    public async Task<IReadOnlyList<(string Label, int Paragraph)>> GetContentsAsync()
+    {
+        var book = await GetBookAsync();
+
+        return book.Outline.Contents
+            .Select(entry => (entry.Label, book.Outline.Sections[entry.SectionIndex].FirstParagraph))
+            .ToList();
+    }
+
+    /// <summary>The outline with the position to continue at, as JSON for the reader page.</summary>
+    public async Task<Stream?> GetOutlineJsonAsync()
+    {
+        var book = await GetBookAsync();
+        var json = JsonSerializer.SerializeToUtf8Bytes(ReaderOutlineMapper.ToJson(book), ReaderJsonContext.Default.ReaderOutlineJson);
+
+        return new MemoryStream(json);
+    }
+
+    /// <summary>A file inside the e-book for the reader page; empty if the e-book has no such file.</summary>
+    public async Task<Stream?> GetEntryAsync(string entryName)
+    {
+        var book = await GetBookAsync();
+        var bytes = await epubs.ReadEntryAsync(book.FilePath, entryName);
+
+        if (bytes is null)
+        {
+            logger.LogWarning("The reader asked for {Entry}, which the e-book does not have.", entryName);
+        }
+
+        return new MemoryStream(bytes ?? []);
+    }
+
+    /// <summary>Creates the e-book again from the current text; the page then reloads it.</summary>
+    public async Task RecreateAsync()
+    {
+        IsBusy = true;
+        ErrorMessage = null;
+
+        try
+        {
+            await _saving;
+            var book = await Task.Run(() => reader.RecreateAsync(BookId));
+
+            lock (_lock)
+            {
+                _opening = Task.FromResult(book);
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Creating the e-book of {BookId} again failed.", BookId);
+            ErrorMessage = AppResources.ReaderRecreateFailed;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Handles a message from the reader page; called on the UI thread.</summary>
+    public void OnMessage(string? json)
+    {
+        var message = Parse(json);
+
+        switch (message?.Type)
+        {
+            case "ready":
+                IsBusy = false;
+                logger.LogInformation("The reader showed book {BookId} after {Elapsed} ms.", BookId, (int)Stopwatch.GetElapsedTime(_openedAt).TotalMilliseconds);
+                break;
+            case "position" when message.Paragraph is { } paragraph:
+                Save(new ReadingPosition(BookId, paragraph, message.Offset ?? 0, Math.Clamp(message.Progress ?? 0, 0, 1)));
+                break;
+            case "menu":
+                MenuRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case "error":
+                logger.LogError("The reader page failed: {Message}", message.Message);
+                IsBusy = false;
+                ErrorMessage = AppResources.ReaderOpenFailed;
+                break;
+        }
+    }
+
+    private async Task<ReaderBook> OpenAsync()
+    {
+        try
+        {
+            var book = await Task.Run(() => reader.OpenAsync(BookId));
+            MainThread.BeginInvokeOnMainThread(() => BookTitle = book.Outline.Title);
+
+            return book;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Opening book {BookId} in the reader failed.", BookId);
+            MainThread.BeginInvokeOnMainThread(ShowOpenFailed);
+
+            lock (_lock)
+            {
+                // A later attempt (e.g. after returning to the screen) tries again.
+                _opening = null;
+            }
+
+            throw;
+        }
+    }
+
+    private void ShowOpenFailed()
+    {
+        IsBusy = false;
+        ErrorMessage = AppResources.ReaderOpenFailed;
+    }
+
+    private void Save(ReadingPosition position)
+    {
+        _saving = SaveAfterAsync(_saving, position);
+    }
+
+    private async Task SaveAfterAsync(Task previous, ReadingPosition position)
+    {
+        await previous;
+
+        try
+        {
+            await Task.Run(() => reader.SavePositionAsync(position));
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Saving the reading position of {BookId} failed.", BookId);
+        }
+    }
+
+    private ReaderMessage? Parse(string? json)
+    {
+        if (string.IsNullOrEmpty(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize(json, ReaderJsonContext.Default.ReaderMessage);
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "The reader page sent an unreadable message.");
+            return null;
+        }
+    }
+}

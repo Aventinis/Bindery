@@ -1,3 +1,4 @@
+using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,8 @@ internal sealed class TestStorage : IDisposable
     public IPageProcessingRepository Processing => Get<IPageProcessingRepository>();
 
     public IChapterRepository Chapters => Get<IChapterRepository>();
+
+    public IReadingPositionRepository ReadingPositions => Get<IReadingPositionRepository>();
 
     public IBookFileStore Files => Get<IBookFileStore>();
 

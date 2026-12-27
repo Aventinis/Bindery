@@ -79,7 +79,7 @@ instructions conflict with them, these rules win.
 | Image processing   | SkiaSharp (cropping, rotation, grayscale, gutter detection)           |
 | Persistence        | SQLite via `Microsoft.Data.Sqlite` (hand-written SQL, WAL, numbered migrations) for metadata, file system for images |
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
-| Reader             | `WebView` with local HTML/CSS/TypeScript (candidate: foliate-js) and a C# ↔ JS bridge |
+| Reader             | MAUI `HybridWebView` with local HTML/CSS and JavaScript modules (type-checked by TypeScript, no build step, no runtime dependencies), own CSS-column pagination instead of foliate-js, C# ↔ JS bridge via raw messages and intercepted requests |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
 | Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test) – standard library only, not part of the app |
 
@@ -145,14 +145,18 @@ src/
                          IPageReviewService (load / save / revert one page → PageReview)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
-    Library/             ILibraryService (books with photo count, progress, export → LibraryBook; rename, delete),
-                         IBookCoverThumbnails (cover previews for the list)
+    Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
+                         rename, delete), IBookCoverThumbnails (cover previews for the list)
     Export/              EpubDocument (what the e-book holds) → IEpubWriter; IBookExportService (stored book → e-book
                          file → BookExport), IDocumentSharing (platform: share sheet, Downloads)
+    Reading/             IEpubReader (e-book file → EpubOutline: sections with paragraph and character counts, table
+                         of contents; one entry's bytes), ReadingPosition + IReadingPositionRepository,
+                         IReaderService (stored book → ReaderBook: file, outline, position; recreate; save position)
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
-                         fails pages atomically (state transitions on the pages table); PageLayoutRepository
+                         fails pages atomically (state transitions on the pages table); PageLayoutRepository;
+                         ReadingPositionRepository (one row per book)
     Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
@@ -195,6 +199,9 @@ src/
                          (OPF: metadata, manifest, spine), NavigationDocument (toc), Stylesheet, CoverDocument +
                          cover.jpg, one SectionDocument per section (first heading h1, later h2, body p);
                          EpubLanguage (tag or "und"), XmlText (drops characters XML cannot hold)
+    Reading/             EpubReader (IEpubReader): EpubArchive (entries, safe XML, relative hrefs) → PackageReader
+                         (container → OPF: title, language, spine, nav) → NavigationReader (toc → spine index) →
+                         SectionCounter (streams each section: p/h1/h2 and their characters)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
@@ -215,14 +222,16 @@ src/
                          cut from its photo's preview at the split line, cached by photo, side and split line
     Export/              BookExportService: BookContent + cover in colour (IPageImageService) → IEpubWriter into a
                          work file → export/{bookId}.epub (atomic); ExportFileName (title → file name)
+    Reading/             ReaderService: export/{bookId}.epub (exported first if missing) → IEpubReader → outline +
+                         stored position (kept within the book)
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
-                         Review, Export, later Reader, …)
+                         Review, Export, Reader, …)
                          Library: books with cover preview, title, author, status line (LibraryStatusText: photos, text
-                         recognition, EPUB created); tap opens the pages (the camera without photos); ⋮ per book:
-                         continue scanning, pages, rename, book details, export, delete (confirmed); storage and
-                         image work off the UI thread
+                         recognition, EPUB created or "Read: n %"); tap opens the reader if an e-book exists, else
+                         the pages (the camera without photos); ⋮ per book: read, continue scanning, pages, rename,
+                         book details, export, delete (confirmed); storage and image work off the UI thread
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
                          one page, two layouts (visual states Portrait/Landscape: controls in a side column)
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
@@ -239,6 +248,11 @@ src/
                          leaving), discard changes, retake the photo; the keyboard resizes the screen here only
                          Export: what the e-book lacks (pages without text, uncertain pages → Review), create the
                          EPUB, share it, save it to Downloads
+                         Reader: HybridWebView (HybridRoot "reader" = Bindery.Reader.Web/src) that requests
+                         book/outline.json and book/entry/{entry} (served by WebResourceRequested from the EPUB)
+                         and reports ready, position, menu and error as raw messages (Bridge/: JSON records,
+                         ReaderJsonContext); toolbar: contents (jump to a chapter), recreate the e-book; a tap in
+                         the middle hides the navigation bar
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
@@ -259,7 +273,12 @@ src/
                          Downloads) + AddAndroidExport()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
-    Resources/Raw/       raw assets, later reader web assets (TypeScript build output)
+    Resources/Raw/       raw assets
+  Bindery.Reader.Web/    the reader's web part (no .NET project; its src/ is packed as MauiAsset reader/…):
+                         src/ index.html, reader.css, ES modules with JSDoc types – main (input), reader (queue of
+                         open/turn/jump, footer, debounced position), paginator (CSS columns, page of a position,
+                         first visible paragraph), book (fetch outline and sections), position, gestures, bridge;
+                         test/ node --test; package.json (devDependency typescript only), tsconfig (checkJs, strict)
 tests/
   Directory.Build.props  shared test settings (xunit.v3, net10.0)
   Bindery.<Library>.Tests/   xUnit, one per library
@@ -287,7 +306,8 @@ Further rules:
   (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in `AppDataDirectory/bindery.db`.
   See [Storage rules](#storage-rules).
 - Other languages only behind a Core interface, handing over one page at a time (file path instead of
-  large buffers): TypeScript in the reader, possibly Rust later as a native image-processing library.
+  large buffers): JavaScript in the reader (one section at a time), possibly Rust later as a native
+  image-processing library.
 - The internal model (SQLite + page texts) is the source of truth; the EPUB is generated from it. The
   reader displays the generated EPUB.
 
@@ -352,6 +372,14 @@ Further rules:
   cover is the cover page prepared again in colour (≤ 1600 px); if that fails, the e-book has no cover. Sharing
   copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
   Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
+- **Reader** (#15): the reader shows the stored `export/{bookId}.epub`; opening a book without one exports it first,
+  and "recreate" exports it again (an outdated e-book is not detected yet, #61). C# reads the EPUB
+  (`IEpubReader`): the web part gets the outline and one section at a time, never the whole book. The reading
+  position (`reading_positions`, one row per book, deleted with the book) is a paragraph anchor, not a page: the
+  index of a p/h1/h2 counted over the whole book in spine order, a character offset into it and the progress
+  (0–1) for the library. Pages are computed on the device and change with font, screen and rotation; the anchor
+  stays. A stored position past the end of a recreated e-book moves to its last paragraph. The position at the
+  very start shows the cover.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
@@ -382,7 +410,7 @@ Further rules:
 ## Commands
 
 Prerequisites: .NET SDK 10.0.4xx, `maui-android` workload, Android SDK (default `~/Android/Sdk`), and a
-**full JDK 17 or 21** (a JRE is not enough). If `JAVA_HOME` does not point to one, the build fails with
+**full JDK 17 or 21** (a JRE is not enough); for the reader's web part Node.js 22. If `JAVA_HOME` does not point to one, the build fails with
 `XA5300`; the MAUI tooling can install Microsoft OpenJDK into a folder of your choice:
 
 ```bash
@@ -403,6 +431,10 @@ dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected de
 adb logcat -s Bindery                                   # app logs (Debug and up in debug builds)
 
 dotnet format --verify-no-changes                       # code style check
+
+cd src/Bindery.Reader.Web && npm ci                     # reader web part: TypeScript compiler only
+npm run check                                           # type check of the JavaScript (tsc --checkJs)
+npm test                                                # node --test
 ```
 
 The 800-line limit is checked by `dotnet test` (`LineLimitRulesTests`).
@@ -448,6 +480,7 @@ targets unless explicitly requested.
 - **tools** – `python -m unittest` in `tools/ocr_benchmark` and `tools/scan_stress`
 - **epub** – downloads EPUBCheck (version and sha256 pinned), writes the sample books and validates each with
   `--failonwarnings`
+- **reader** – `npm ci`, `npm run check` and `npm test` in `src/Bindery.Reader.Web` (Node 22)
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
   `dotnet format --verify-no-changes`
 

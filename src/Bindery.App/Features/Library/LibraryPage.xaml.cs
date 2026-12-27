@@ -1,6 +1,7 @@
 using Bindery.App.Features.BookDetails;
 using Bindery.App.Features.Export;
 using Bindery.App.Features.Pages;
+using Bindery.App.Features.Reader;
 using Bindery.App.Features.Scan;
 using Bindery.App.Resources.Strings;
 using Microsoft.Extensions.Logging;
@@ -66,7 +67,7 @@ public partial class LibraryPage : ContentPage
         }
     }
 
-    /// <summary>Opens a book: its pages if it has photos, otherwise the camera.</summary>
+    /// <summary>Opens a book: the reader once it was exported, else its pages, or the camera without photos.</summary>
     private async void OnBookSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not BookListItem book)
@@ -75,9 +76,12 @@ public partial class LibraryPage : ContentPage
         }
 
         BookList.SelectedItem = null;
-        var route = book.HasCaptures
-            ? PagesFeatureServiceCollectionExtensions.GetRoute(book.Id)
-            : ScanFeatureServiceCollectionExtensions.GetRoute(book.Id);
+        var route = book switch
+        {
+            { HasExport: true } => ReaderFeatureServiceCollectionExtensions.GetRoute(book.Id),
+            { HasCaptures: true } => PagesFeatureServiceCollectionExtensions.GetRoute(book.Id),
+            _ => ScanFeatureServiceCollectionExtensions.GetRoute(book.Id),
+        };
         await Shell.Current.GoToAsync(route);
     }
 
@@ -88,7 +92,14 @@ public partial class LibraryPage : ContentPage
             return;
         }
 
-        var actions = new List<string> { AppResources.LibraryContinueScanning };
+        var actions = new List<string>();
+
+        if (book.HasCaptures)
+        {
+            actions.Add(AppResources.LibraryRead);
+        }
+
+        actions.Add(AppResources.LibraryContinueScanning);
 
         if (book.HasCaptures)
         {
@@ -111,7 +122,11 @@ public partial class LibraryPage : ContentPage
     {
         try
         {
-            if (action == AppResources.LibraryContinueScanning)
+            if (action == AppResources.LibraryRead)
+            {
+                await Shell.Current.GoToAsync(ReaderFeatureServiceCollectionExtensions.GetRoute(book.Id));
+            }
+            else if (action == AppResources.LibraryContinueScanning)
             {
                 await Shell.Current.GoToAsync(ScanFeatureServiceCollectionExtensions.GetRoute(book.Id));
             }

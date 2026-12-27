@@ -1,3 +1,4 @@
+using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,6 +34,7 @@ public sealed class BinderyStorageServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageLayoutRepository>());
         Assert.NotNull(provider.GetService<IPageProcessingRepository>());
         Assert.NotNull(provider.GetService<IChapterRepository>());
+        Assert.NotNull(provider.GetService<IReadingPositionRepository>());
         Assert.NotNull(provider.GetService<IBookFileStore>());
     }
 

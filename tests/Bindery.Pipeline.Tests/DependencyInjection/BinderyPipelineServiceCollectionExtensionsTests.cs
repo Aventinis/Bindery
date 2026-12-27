@@ -4,6 +4,7 @@ using Bindery.Core.Library;
 using Bindery.Core.Ocr;
 using Bindery.Core.Preparation;
 using Bindery.Core.Processing;
+using Bindery.Core.Reading;
 using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
@@ -47,6 +48,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookExportService>());
         Assert.NotNull(provider.GetService<IBookCoverThumbnails>());
         Assert.NotNull(provider.GetService<ILibraryService>());
+        Assert.NotNull(provider.GetService<IReaderService>());
         Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
@@ -83,6 +85,8 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());
         services.AddSingleton<IChapterDivider, RecordingChapterDivider>();
         services.AddSingleton<IEpubWriter, RecordingEpubWriter>();
+        services.AddSingleton<IEpubReader>(new FixedEpubReader(new EpubOutline("Book", "de", [], [])));
+        services.AddSingleton<IReadingPositionRepository, InMemoryReadingPositionRepository>();
         services.AddSingleton<IPageProcessingRepository>(provider => new InMemoryPageProcessingRepository(
             (InMemoryPageRepository)provider.GetRequiredService<IPageRepository>(),
             (InMemoryCaptureRepository)provider.GetRequiredService<ICaptureRepository>()));
