@@ -241,12 +241,13 @@ def main() -> int:
         print(f"Stopped: {error}", file=sys.stderr)
         return 1
 
+    # Only names and places are printed, never the password or the keystore.
     folder = arguments.folder.expanduser()
-    print(f"Release key ready. Secrets {KEYSTORE_SECRET} and {PASSWORD_SECRET} are set in '{ENVIRONMENT}'.")
+    print("Release key ready. Both secrets are set in the GitHub environment 'release'.")
     print(f"Certificate SHA-256: {fingerprint}")
     print()
-    print(f"Back up now: {folder / KEYSTORE_FILE} and {folder / PASSWORD_FILE}")
-    print("(e.g. as an attachment and a note in your password manager). Without them no update can be signed.")
+    print(f"Back up the folder {folder} now (keystore and password file),")
+    print("e.g. as an attachment and a note in your password manager. Without them no update can be signed.")
     return 0
 
 
