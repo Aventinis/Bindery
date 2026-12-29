@@ -64,9 +64,11 @@ instructions conflict with them, these rules win.
 6. **Create follow-up issues on your own.** When a task reveals larger work outside its scope (a
    missing feature, a design gap, technical debt, a bug elsewhere), create a GitHub issue for it right
    away instead of only mentioning it: English, the matching `area:*` label, `mvp` + milestone `MVP`
-   if the MVP needs it, otherwise `post-mvp`. If an existing issue fits, comment there instead of
-   opening a duplicate. Always tell the user which issues you created or commented on (number + one
-   line). Small fixes that belong to the current change are not issues.
+   if the MVP needs it, otherwise `post-mvp` plus the milestone of its roadmap phase (`Better results`,
+   `Usability` or `Visual design`; infrastructure issues get no milestone), and add it to the
+   post-MVP roadmap (#70) in the phase where it fits. If an existing issue fits, comment there
+   instead of opening a duplicate. Always tell the user which issues you created or commented on
+   (number + one line). Small fixes that belong to the current change are not issues.
 
 ## Tech stack
 
@@ -539,3 +541,7 @@ feature as done.
 
 The MVP issue list is in [docs/MVP-ISSUES.md](docs/MVP-ISSUES.md) (created as GitHub issues #1–#17,
 milestone "MVP").
+
+After the MVP, issue #70 holds the roadmap: results first (milestone `Better results`), then usability
+(`Usability`), then visual design (`Visual design`). Pick the next issue from it and check items off there
+when their issues close.
