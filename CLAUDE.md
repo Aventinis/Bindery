@@ -83,7 +83,8 @@ instructions conflict with them, these rules win.
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | MAUI `HybridWebView` with local HTML/CSS and JavaScript modules (type-checked by TypeScript, no build step, no runtime dependencies), own CSS-column pagination instead of foliate-js, C# ↔ JS bridge via raw messages and intercepted requests |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
-| Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test, acceptance run) – standard library only, not part of the app |
+| Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test, acceptance run, release) – standard library only, not part of the app |
+| Releases           | GitHub Actions (`release.yml`): signed APK per merge into `dev` (pre-release) and per `vX.Y.Z` tag on `main` – see [docs/releasing.md](docs/releasing.md) |
 
 > Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
 > structure, **update this file in the same branch**.
@@ -118,6 +119,7 @@ The project skeleton exists; library contents marked *(planned)* arrive with the
 Bindery.slnx
 eng/Bindery.Libraries.slnf solution filter: everything except the app (CI tests, no Android toolchain)
 .github/workflows/ci.yml CI: tests + Android build + code style
+.github/workflows/release.yml signed APK: pre-release per push to dev, release per vX.Y.Z tag, probe build on PRs
 global.json              SDK pin (10.0.x) + Microsoft Testing Platform as test runner
 Directory.Build.props    shared settings (nullable as errors, code style in build)
 Directory.Packages.props central package versions – add new packages here, not in .csproj files
@@ -291,12 +293,16 @@ tests/
   Bindery.<Library>.Tests/   xUnit, one per library
   Bindery.Architecture.Tests/ dependency rules, test-project rule, 800-line limit, solution/filter sync
 docs/decisions/          architecture decision records (NNNN-title.md)
+docs/releasing.md        release process: versions, signing key, making a release
 tools/
   ocr_benchmark/         OCR benchmark: sample preparation, CER/WER evaluation (see its README)
   scan_stress/           taps the shutter N times via adb and records memory use (stress_capture.py)
   acceptance/            one real book end to end (#17): monitor.py (memory + crashes/ANRs/process events from
                          logcat), report.py snapshot/sample/summary (figures from a copy of the app's database,
                          rough OCR error rate from corrected sample pages); runs/ is gitignored (book text)
+  release/               release workflow helpers: release_version.py (version name/code/tag, refuses
+                         mismatches), sign_apk.py (apksigner + offline permission check + .sha256),
+                         create_signing_key.py (once: release key, environment "release", secrets)
 ```
 
 Further rules:
@@ -311,7 +317,12 @@ Further rules:
   (Firebase DataTransport) declare `INTERNET`, `ACCESS_NETWORK_STATE` and a log upload scheduler. The
   manifest removes the scheduler and `ACCESS_NETWORK_STATE`; `ReleaseManifestOverlay.xml` removes `INTERNET`
   in release builds only (debug builds need it for the debugger). `OfflineManifestRulesTests` guards this.
-  After adding an Android dependency, check the release APK: `aapt2 dump permissions <apk>`.
+  After adding an Android dependency, check the release APK: `aapt2 dump permissions <apk>`. The release
+  workflow's signing step (`tools/release/sign_apk.py`) refuses an APK that requests a network permission.
+- Debug builds are a separate app: application id `io.github.aventinis.bindery.debug`, title "Bindery Dev".
+  Releases are `io.github.aventinis.bindery`, signed with the release key. Android installs nothing over an
+  app signed with another key, so the ids must differ. The tools under `tools/` default to the debug id
+  because `run-as` only works with debuggable apps.
 - Per-book storage: `AppDataDirectory/books/{bookId}/` with `captures/` (original photos), `pages/`
   (split/processed pages), `thumbs/`, `export/`. Metadata and processing state in `AppDataDirectory/bindery.db`.
   See [Storage rules](#storage-rules).
@@ -442,7 +453,7 @@ dotnet test                                             # all tests (no device n
 dotnet test eng/Bindery.Libraries.slnf                      # libraries + tests only, no Android toolchain needed
 dotnet test --project tests/Bindery.Architecture.Tests  # a single test project
 dotnet build src/Bindery.App -f net10.0-android         # Android build
-dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy to connected device/emulator
+dotnet build src/Bindery.App -f net10.0-android -t:Run  # deploy the debug app ("Bindery Dev", id …bindery.debug)
 adb logcat -s Bindery                                   # app logs (Debug and up in debug builds)
 
 dotnet format --verify-no-changes                       # code style check
@@ -474,7 +485,7 @@ angle is within 2.5° of the slope, no text is cut and at most 25 % of the area 
 EPUB validation: `BINDERY_EPUB_SAMPLES=/tmp/epub dotnet test --project tests/Bindery.Epub.Tests` writes sample
 books (`EpubSampleTests`); check them with W3C EPUBCheck 5.4.0 (needs Java):
 `java -jar epubcheck.jar --failonwarnings /tmp/epub/<sample>.epub`. Check an e-book exported on the phone the
-same way (`adb exec-out run-as io.github.aventinis.bindery cat files/books/<id>/export/<id>.epub > book.epub`).
+same way (`adb exec-out run-as io.github.aventinis.bindery.debug cat files/books/<id>/export/<id>.epub > book.epub`).
 
 Acceptance run (a real book end to end, #17): see [tools/acceptance/README.md](tools/acceptance/README.md) – start
 `monitor.py --run <name>` before scanning, `report.py snapshot` before correcting, `report.py summary` at the end;
@@ -496,12 +507,19 @@ targets unless explicitly requested.
 `.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
-- **tools** – `python -m unittest` in `tools/ocr_benchmark`, `tools/scan_stress` and `tools/acceptance`
+- **tools** – `python -m unittest` in `tools/ocr_benchmark`, `tools/scan_stress`, `tools/acceptance` and
+  `tools/release`
 - **epub** – downloads EPUBCheck (version and sha256 pinned), writes the sample books and validates each with
   `--failonwarnings`
 - **reader** – `npm ci`, `npm run check` and `npm test` in `src/Bindery.Reader.Web` (Node 22)
 - **android** – installs the `maui-android` workload, builds the app (Debug) and runs
   `dotnet format --verify-no-changes`
+
+`.github/workflows/release.yml` builds the app in Release configuration and publishes signed APKs: a
+pre-release `v<version>-dev.<run>` for every push to `dev`, a release for a `vX.Y.Z` tag on `main` (must match
+`ApplicationDisplayVersion`), and a probe build signed with a throwaway key for pull requests that touch release
+files. The build job never sees the key; only the publish job in the environment `release` (dev, main, v* tags)
+does. The version code is the workflow's run number – never rename the file. Details: docs/releasing.md.
 
 A new project must be added to `Bindery.slnx` and – unless it is the app – to `eng/Bindery.Libraries.slnf`;
 `SolutionRulesTests` fails otherwise. After pushing, check the run (`gh run watch`) before reporting a
@@ -528,7 +546,9 @@ feature as done.
 ## Git workflow
 
 - `dev` is the integration branch, `main` holds releases. Both are only changed through PRs that the
-  user merges (see rule 2).
+  user merges (see rule 2). Every merge into `dev` becomes a pre-release; a release is a `vX.Y.Z` tag on
+  `main` that the user pushes after merging the release PR, then the version on `dev` is raised
+  (docs/releasing.md). Release workflows of skills or plugins never merge, tag or publish on their own.
 - Feature branches: `feature/<issue-no>-<short-slug>`, bugfixes: `fix/<issue-no>-<short-slug>`,
   housekeeping: `chore/<short-slug>`.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) with the

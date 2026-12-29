@@ -1,0 +1,186 @@
+# Release builds (#20, docs/releasing.md):
+#   push to dev    -> signed pre-release v<version>-dev.<run>
+#   tag vX.Y.Z     -> signed release (the tag must be on main and match ApplicationDisplayVersion)
+#   pull request   -> release build signed with a throwaway key, nothing is published
+# The version code is this workflow's run number: do not rename this file, or the counter starts again and
+# newer APKs would no longer install over older ones.
+name: Release
+
+on:
+  push:
+    branches: [dev]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/release/**
+      - src/Bindery.App/Bindery.App.csproj
+      - src/Bindery.App/Platforms/Android/**
+      - Directory.Build.props
+      - Directory.Packages.props
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  # Builds and tests without access to the signing key: the build runs third-party build code (NuGet
+  # packages, workloads), so the key only ever reaches the small publish job below.
+  build:
+    name: Release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      notes_start: ${{ steps.version.outputs.notes_start }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # All tags: the version check compares with earlier releases.
+          fetch-depth: 0
+
+      - name: Tag must be on main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME is not on main - tag the merge of the release PR"
+            exit 1
+          fi
+
+      - name: Version
+        id: version
+        run: >-
+          python3 tools/release/release_version.py
+          --mode "${{ github.event_name == 'pull_request' && 'check' || startsWith(github.ref, 'refs/tags/') && 'release' || 'prerelease' }}"
+          --run-number "$GITHUB_RUN_NUMBER"
+          --ref-name "$GITHUB_REF_NAME"
+          --project src/Bindery.App/Bindery.App.csproj
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: "17"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Test
+        run: dotnet test eng/Bindery.Libraries.slnf
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install missing Android SDK packages
+        run: >-
+          dotnet build src/Bindery.App -t:InstallAndroidDependencies -f net10.0-android
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -p:JavaSdkDirectory="$JAVA_HOME"
+          -p:AcceptAndroidSDKLicenses=True
+
+      - name: Build APK (Release)
+        run: >-
+          dotnet publish src/Bindery.App -c Release -f net10.0-android
+          -p:AndroidPackageFormats=apk
+          -p:ApplicationDisplayVersion="${{ steps.version.outputs.name }}"
+          -p:ApplicationVersion="${{ steps.version.outputs.code }}"
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
+          -o "$RUNNER_TEMP/publish"
+
+      - name: Collect APK
+        run: |
+          mkdir -p build
+          cp "$RUNNER_TEMP/publish/io.github.aventinis.bindery-Signed.apk" build/Bindery-unsigned.apk
+
+      # Pull requests: sign with a key made for this run only, to prove the signing and the offline check.
+      - name: Sign with a throwaway key
+        if: github.event_name == 'pull_request'
+        env:
+          BINDERY_KEYSTORE_PASSWORD: throwaway-${{ github.run_id }}
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/throwaway.keystore" -storetype PKCS12 -alias bindery \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway" \
+            -storepass:env BINDERY_KEYSTORE_PASSWORD -keypass:env BINDERY_KEYSTORE_PASSWORD
+          python3 tools/release/sign_apk.py --apk build/Bindery-unsigned.apk \
+            --keystore "$RUNNER_TEMP/throwaway.keystore" \
+            --output "dist/Bindery-${{ steps.version.outputs.name }}.apk"
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: apk
+          path: build/Bindery-unsigned.apk
+          retention-days: 3
+
+  publish:
+    name: Sign and publish
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The environment's secrets are only available to runs from dev, main and v* tags.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/release
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: build
+
+      - name: Sign
+        env:
+          BINDERY_KEYSTORE_BASE64: ${{ secrets.BINDERY_KEYSTORE_BASE64 }}
+          BINDERY_KEYSTORE_PASSWORD: ${{ secrets.BINDERY_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$BINDERY_KEYSTORE_BASE64" ] || [ -z "$BINDERY_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The release key is missing - run tools/release/create_signing_key.py once"
+            exit 1
+          fi
+          printf '%s' "$BINDERY_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          python3 tools/release/sign_apk.py --apk build/Bindery-unsigned.apk \
+            --keystore "$RUNNER_TEMP/release.keystore" \
+            --output "dist/Bindery-${{ needs.build.outputs.name }}.apk"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          NAME: ${{ needs.build.outputs.name }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+          NOTES_START: ${{ needs.build.outputs.notes_start }}
+        run: |
+          arguments=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Bindery $NAME" --generate-notes)
+          if [ "$PRERELEASE" = "true" ]; then
+            arguments+=(--prerelease)
+          else
+            arguments+=(--latest)
+          fi
+          if [ -n "$NOTES_START" ]; then
+            arguments+=(--notes-start-tag "$NOTES_START")
+          fi
+          gh release create "$TAG" "${arguments[@]}" dist/Bindery-"$NAME".apk dist/Bindery-"$NAME".apk.sha256
