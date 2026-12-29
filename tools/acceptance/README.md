@@ -58,7 +58,7 @@ folder.
    position must be the same. Optionally, check the e-book with EPUBCheck:
 
    ```bash
-   adb exec-out run-as io.github.aventinis.bindery cat files/books/<id>/export/<id>.epub > runs/testbook/book.epub
+   adb exec-out run-as io.github.aventinis.bindery.debug cat files/books/<id>/export/<id>.epub > runs/testbook/book.epub
    java -jar epubcheck.jar --failonwarnings runs/testbook/book.epub
    ```
 7. **Finish.** Stop the monitor with Ctrl+C and write the summary while the app is idle:

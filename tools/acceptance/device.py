@@ -9,7 +9,8 @@ from pathlib import Path
 import siblings  # noqa: F401  (makes meminfo importable)
 from meminfo import parse_app_summary
 
-PACKAGE = "io.github.aventinis.bindery"
+# The debug build: run-as, which copies the database, only works with debuggable apps.
+PACKAGE = "io.github.aventinis.bindery.debug"
 DATABASE = "files/bindery.db"
 
 

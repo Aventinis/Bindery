@@ -19,7 +19,8 @@ from pathlib import Path
 from meminfo import COLUMNS, parse_app_summary
 from ui import find_by_description, find_counter, parse_nodes
 
-PACKAGE = "io.github.aventinis.bindery"
+# The debug build (application id with .debug, see src/Bindery.App/Bindery.App.csproj).
+PACKAGE = "io.github.aventinis.bindery.debug"
 SHUTTER_DESCRIPTIONS = ["Capture", "Aufnehmen"]
 COUNTER_MARKERS = ["photos", "Fotos"]
 

@@ -38,7 +38,7 @@ dashes and ellipses are normalized before comparing.
 python3 tools/ocr_benchmark/prepare_samples.py           # samples/ → prepared/{full,2048,…}/ (see below)
 dotnet build src/Bindery.App -f net10.0-android -t:Run   # debug build on the phone
 
-APP_FILES=/sdcard/Android/data/io.github.aventinis.bindery/files/ocr-lab
+APP_FILES=/sdcard/Android/data/io.github.aventinis.bindery.debug/files/ocr-lab
 adb shell mkdir -p $APP_FILES/samples
 adb push tools/ocr_benchmark/prepared/. $APP_FILES/samples/
 ```

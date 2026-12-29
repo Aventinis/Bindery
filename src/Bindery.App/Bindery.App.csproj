@@ -10,11 +10,20 @@
 
     <ApplicationTitle>Bindery</ApplicationTitle>
     <ApplicationId>io.github.aventinis.bindery</ApplicationId>
+    <!-- The version of the next release. The release workflow appends -dev.N for pre-releases and sets
+         ApplicationVersion (the version code) to its run number, see docs/releasing.md. -->
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 
     <!-- Android 10: scoped storage / MediaStore downloads without legacy permissions. -->
     <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <!-- Debug builds are a separate app next to the released one: a release (signed with the release key)
+       cannot be installed over a debug build, so they must not share the application id. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <ApplicationTitle>Bindery Dev</ApplicationTitle>
+    <ApplicationId>io.github.aventinis.bindery.debug</ApplicationId>
   </PropertyGroup>
 
   <ItemGroup>
