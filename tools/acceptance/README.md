@@ -102,6 +102,9 @@ Problems found along the way go into separate issues, with figures only and neve
   sample page and its corrected text. The comparison ignores the heading markers and blank lines of the
   edited format, and folds quotes, dashes and whitespace. Pages of the sample that were not corrected are
   left out. Edits on all pages together count, so the rate is per character of the sample.
+- **Stopped by Android:** kills from Android's event log (`am_kill`: force stop, update, memory) and from the
+  low memory killer (`killinfo`, where the line names the process, as on MIUI). Such a kill is followed by a
+  "died" row; it is not a crash, but it shows how soon Android gives up the app in the background.
 - **Times** come from the phone's clock. If the clock was changed during the run, the summary says so
   instead of showing a duration.
 

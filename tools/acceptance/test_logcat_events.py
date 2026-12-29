@@ -69,6 +69,25 @@ class ClassifyTests(unittest.TestCase):
         found = event(f"12-05 08:26:06.877  1475  3251 I am_proc_died: [0,18561,{PACKAGE},900,17]")
 
         self.assertEqual("died", found.kind)
+        self.assertEqual("oom_adj 900, process state 17", found.message)
+
+    def test_finds_a_kill_by_the_low_memory_killer(self):
+        found = event(
+            f"12-29 20:38:55.103   427   427 I killinfo: [15026,{PACKAGE},10247,501,201,428376,12,2758004,72188]"
+        )
+
+        self.assertEqual("killed", found.kind)
+        self.assertEqual("low memory killer (lmkd): oom_adj 501, size 418 MiB", found.message)
+
+    def test_ignores_low_memory_kills_of_other_apps(self):
+        found = event("12-29 20:47:38.866   427   427 I killinfo: [27923,com.miui.core,10108,800,201,67048,10]")
+
+        self.assertIsNone(found)
+
+    def test_ignores_low_memory_kills_without_a_process_name(self):
+        found = event("12-29 20:47:38.866   427   427 I killinfo: [27923,10108,800,201,67048,10]")
+
+        self.assertIsNone(found)
 
     def test_finds_app_errors_and_warnings(self):
         self.assertEqual("error", event("12-05 07:26:23.648  4000  4100 E Bindery : Export failed.").kind)

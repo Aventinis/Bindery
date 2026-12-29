@@ -2,7 +2,9 @@
 process, and the app's own errors and warnings. Lines of other apps are ignored.
 
 Process starts and ends come from Android's event log (am_proc_start, am_kill, am_proc_died), which every
-vendor writes the same way; a kill carries its reason (a force stop, an update, low memory, ...)."""
+vendor writes the same way; a kill carries its reason (a force stop, an update, low memory, ...). The low
+memory killer (lmkd) logs its kills as killinfo instead; where that line names the process (MIUI does), it
+counts as a kill for low memory."""
 
 import re
 from dataclasses import dataclass
@@ -16,12 +18,7 @@ _LINE = re.compile(
 APP_TAG = "Bindery"
 MAX_MESSAGE = 200
 
-# Event log tag -> (kind, index of the process name, index of the first field worth showing).
-_PROCESS_EVENTS = {
-    "am_proc_start": ("start", 3, 4),
-    "am_kill": ("killed", 2, 4),
-    "am_proc_died": ("died", 2, 3),
-}
+KIB_PER_MIB = 1024
 
 
 @dataclass(frozen=True)
@@ -92,14 +89,49 @@ def _kind_of(line: LogLine, package: str) -> str | None:
 
 
 def _process_event(line: LogLine, package: str) -> Event | None:
-    """am_proc_start / am_kill / am_proc_died of the app's own process (not its web view's helpers)."""
-    kind, name_index, detail_index = _PROCESS_EVENTS[line.tag]
+    """A start or end of the app's own process (not its web view's helpers)."""
+    kind, name_index, describe = _PROCESS_EVENTS[line.tag]
     fields = line.message.strip().strip("[]").split(",")
 
     if len(fields) <= name_index or fields[name_index] != package:
         return None
 
-    return Event(line.timestamp, kind, _shorten(",".join(fields[detail_index:])))
+    return Event(line.timestamp, kind, _shorten(describe(fields)))
+
+
+def _describe_start(fields: list[str]) -> str:
+    # [user, pid, uid, name, type, component]
+    return ",".join(fields[4:])
+
+
+def _describe_kill(fields: list[str]) -> str:
+    # [user, pid, name, oom_adj, reason]
+    return ",".join(fields[4:])
+
+
+def _describe_death(fields: list[str]) -> str:
+    # [user, pid, name, oom_adj, process state]
+    return f"oom_adj {_field(fields, 3)}, process state {_field(fields, 4)}"
+
+
+def _describe_low_memory_kill(fields: list[str]) -> str:
+    # lmkd: [pid, name, uid, oom_adj, min_oom_score, task size in KiB, kill reason, ...]
+    size = _field(fields, 5)
+    size_text = f"{int(size) // KIB_PER_MIB} MiB" if size.isdigit() else "?"
+    return f"low memory killer (lmkd): oom_adj {_field(fields, 3)}, size {size_text}"
+
+
+def _field(fields: list[str], index: int) -> str:
+    return fields[index].strip() if index < len(fields) else "?"
+
+
+# Event log tag -> (kind, index of the process name, how to describe the event).
+_PROCESS_EVENTS = {
+    "am_proc_start": ("start", 3, _describe_start),
+    "am_kill": ("killed", 2, _describe_kill),
+    "am_proc_died": ("died", 2, _describe_death),
+    "killinfo": ("killed", 1, _describe_low_memory_kill),
+}
 
 
 def _shorten(message: str) -> str:
