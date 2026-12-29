@@ -67,6 +67,10 @@ jobs:
         working-directory: tools/acceptance
         run: python -m unittest -v
 
+      - name: Test release scripts
+        working-directory: tools/release
+        run: python -m unittest -v
+
   reader:
     name: Reader (JavaScript)
     runs-on: ubuntu-latest

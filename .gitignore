@@ -74,3 +74,12 @@ __pycache__/
 
 # Acceptance runs hold book text (snapshots) - local only
 tools/acceptance/runs/
+
+# The release tools are source, not build output (see [Rr]elease/ above)
+!tools/release/
+
+# Signing keys never go into the repository (docs/releasing.md)
+*.keystore
+*.jks
+*.p12
+*.pfx

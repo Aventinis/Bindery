@@ -2,7 +2,7 @@ import unittest
 
 from logcat_events import MAX_MESSAGE, classify, parse_line
 
-PACKAGE = "io.github.aventinis.bindery"
+PACKAGE = "io.github.aventinis.bindery.debug"
 
 
 def event(line: str):
