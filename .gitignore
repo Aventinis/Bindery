@@ -71,3 +71,6 @@ tools/ocr_benchmark/references/
 tools/ocr_benchmark/runs/
 tools/ocr_benchmark/prepared/
 __pycache__/
+
+# Acceptance runs hold book text (snapshots) - local only
+tools/acceptance/runs/

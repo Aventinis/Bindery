@@ -81,7 +81,7 @@ instructions conflict with them, these rules win.
 | E-book             | Own EPUB 3 generator (ZIP + XHTML + OPF + nav)                         |
 | Reader             | MAUI `HybridWebView` with local HTML/CSS and JavaScript modules (type-checked by TypeScript, no build step, no runtime dependencies), own CSS-column pagination instead of foliate-js, C# ↔ JS bridge via raw messages and intercepted requests |
 | Tests              | xUnit v3 on Microsoft Testing Platform (`global.json`), one test project per library |
-| Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test) – standard library only, not part of the app |
+| Tooling            | Python scripts under `tools/` (OCR benchmark, scan stress test, acceptance run) – standard library only, not part of the app |
 
 > Sections referring to code that does not exist yet are *planned*. When an issue creates or changes the
 > structure, **update this file in the same branch**.
@@ -292,6 +292,9 @@ docs/decisions/          architecture decision records (NNNN-title.md)
 tools/
   ocr_benchmark/         OCR benchmark: sample preparation, CER/WER evaluation (see its README)
   scan_stress/           taps the shutter N times via adb and records memory use (stress_capture.py)
+  acceptance/            one real book end to end (#17): monitor.py (memory + crashes/ANRs/process events from
+                         logcat), report.py snapshot/sample/summary (figures from a copy of the app's database,
+                         rough OCR error rate from corrected sample pages); runs/ is gitignored (book text)
 ```
 
 Further rules:
@@ -471,6 +474,10 @@ books (`EpubSampleTests`); check them with W3C EPUBCheck 5.4.0 (needs Java):
 `java -jar epubcheck.jar --failonwarnings /tmp/epub/<sample>.epub`. Check an e-book exported on the phone the
 same way (`adb exec-out run-as io.github.aventinis.bindery cat files/books/<id>/export/<id>.epub > book.epub`).
 
+Acceptance run (a real book end to end, #17): see [tools/acceptance/README.md](tools/acceptance/README.md) – start
+`monitor.py --run <name>` before scanning, `report.py snapshot` before correcting, `report.py summary` at the end;
+needs a debug build (`run-as`). Tests: `python3 -m unittest` in `tools/acceptance`.
+
 Scan stress test (memory over many captures): open a book's scan screen on the device, then
 `cd tools/scan_stress && python3 stress_capture.py --count 300 --output results.tsv`; tests:
 `python3 -m unittest` in the same folder.
@@ -487,7 +494,7 @@ targets unless explicitly requested.
 `.github/workflows/ci.yml` runs on every pushed branch and on every pull request (testing the merge result):
 
 - **test** – `dotnet test eng/Bindery.Libraries.slnf` (unit + architecture tests, without MAUI)
-- **tools** – `python -m unittest` in `tools/ocr_benchmark` and `tools/scan_stress`
+- **tools** – `python -m unittest` in `tools/ocr_benchmark`, `tools/scan_stress` and `tools/acceptance`
 - **epub** – downloads EPUBCheck (version and sha256 pinned), writes the sample books and validates each with
   `--failonwarnings`
 - **reader** – `npm ci`, `npm run check` and `npm test` in `src/Bindery.Reader.Web` (Node 22)
