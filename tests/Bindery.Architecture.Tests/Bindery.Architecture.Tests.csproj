@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Checks repository-wide rules from CLAUDE.md by reading project and source files. -->
+
+</Project>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Export.ExportPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:export="clr-namespace:Bindery.App.Features.Export"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="export:ExportViewModel"
+    Title="{x:Static strings:AppResources.ExportTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <!--  The book  -->
+            <VerticalStackLayout Spacing="2">
+                <Label
+                    AutomationId="ExportBookTitle"
+                    Style="{StaticResource SubHeadline}"
+                    HorizontalOptions="Start"
+                    Text="{Binding BookTitle}" />
+                <Label
+                    FontSize="14"
+                    Text="{Binding AuthorText}"
+                    TextColor="{StaticResource Gray500}" />
+            </VerticalStackLayout>
+
+            <Label FontSize="14" Text="{x:Static strings:AppResources.ExportHint}" />
+
+            <!--  What the e-book would lack  -->
+            <Label
+                AutomationId="ExportMissing"
+                FontSize="14"
+                IsVisible="{Binding HasMissingText}"
+                Text="{Binding MissingText}"
+                TextColor="#C0392B" />
+            <HorizontalStackLayout IsVisible="{Binding HasUncertainPages}" Spacing="8">
+                <Label
+                    AutomationId="ExportUncertain"
+                    FontSize="14"
+                    Text="{Binding UncertainText}"
+                    TextColor="#E67E22"
+                    VerticalOptions="Center" />
+                <Button
+                    Clicked="OnReviewClicked"
+                    Padding="12,0"
+                    HeightRequest="36"
+                    Text="{x:Static strings:AppResources.PagesReviewText}" />
+            </HorizontalStackLayout>
+
+            <Button
+                AutomationId="ExportCreate"
+                Command="{Binding ExportCommand}"
+                Text="{x:Static strings:AppResources.ExportCreate}" />
+            <ActivityIndicator HorizontalOptions="Center" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+            <!--  The finished e-book  -->
+            <VerticalStackLayout IsVisible="{Binding HasExport}" Spacing="8">
+                <Label
+                    AutomationId="ExportSummary"
+                    FontSize="14"
+                    Text="{Binding Summary}" />
+                <Button Command="{Binding ShareCommand}" Text="{x:Static strings:AppResources.ExportShare}" />
+                <Button Command="{Binding SaveToDownloadsCommand}" Text="{x:Static strings:AppResources.ExportSaveToDownloads}" />
+            </VerticalStackLayout>
+
+            <Label
+                AutomationId="ExportInfo"
+                FontSize="14"
+                IsVisible="{Binding HasInfo}"
+                Text="{Binding InfoMessage}" />
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

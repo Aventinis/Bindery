@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Pages.PagesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Bindery.App.Features.Pages"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="pages:PagesViewModel"
+    Title="{x:Static strings:AppResources.PagesTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            Clicked="OnScanClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.PagesScan}" />
+        <ToolbarItem
+            Clicked="OnExportClicked"
+            Order="Primary"
+            Text="{x:Static strings:AppResources.PagesExport}" />
+        <ToolbarItem
+            Clicked="OnBookDetailsClicked"
+            Order="Secondary"
+            Text="{x:Static strings:AppResources.PagesBookDetails}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+
+        <VerticalStackLayout Padding="16,12,16,4" Spacing="2">
+            <Label
+                AutomationId="PagesCounter"
+                Style="{StaticResource SubHeadline}"
+                HorizontalOptions="Start"
+                Text="{Binding CounterText}" />
+            <Label
+                FontSize="13"
+                Text="{x:Static strings:AppResources.PagesHint}"
+                TextColor="{StaticResource Gray500}" />
+            <Label
+                AutomationId="PagesProcessing"
+                FontSize="13"
+                Text="{Binding ProcessingText}" />
+            <Label
+                AutomationId="PagesExcluded"
+                FontSize="13"
+                IsVisible="{Binding HasExcludedPages}"
+                Text="{Binding ExcludedText}"
+                TextColor="{StaticResource Gray500}" />
+            <HorizontalStackLayout IsVisible="{Binding HasUncertainPages}" Spacing="8">
+                <Label
+                    AutomationId="PagesUncertain"
+                    FontSize="13"
+                    Text="{Binding UncertainText}"
+                    TextColor="#E67E22"
+                    VerticalOptions="Center" />
+                <Button
+                    Clicked="OnReviewUncertainClicked"
+                    Padding="12,0"
+                    HeightRequest="36"
+                    Text="{x:Static strings:AppResources.PagesReviewText}" />
+            </HorizontalStackLayout>
+            <Button
+                Margin="0,4,0,0"
+                Command="{Binding RetryFailedCommand}"
+                HorizontalOptions="Start"
+                IsVisible="{Binding HasFailedPages}"
+                Text="{x:Static strings:AppResources.PagesRetryFailed}" />
+        </VerticalStackLayout>
+
+        <VerticalStackLayout Grid.Row="1" Margin="16,4">
+            <Label
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="{StaticResource Primary}" />
+            <Label
+                AutomationId="PagesInfo"
+                IsVisible="{Binding HasInfo}"
+                Text="{Binding InfoMessage}" />
+        </VerticalStackLayout>
+
+        <CollectionView
+            x:Name="PageGrid"
+            Grid.Row="2"
+            Margin="8,4"
+            CanReorderItems="True"
+            ItemsSource="{Binding Items}"
+            ReorderCompleted="OnReorderCompleted"
+            SelectionChanged="OnItemSelected"
+            SelectionMode="Single">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout
+                    HorizontalItemSpacing="6"
+                    Orientation="Vertical"
+                    Span="3"
+                    VerticalItemSpacing="6" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:PageGridItem">
+                    <Grid
+                        BackgroundColor="{StaticResource Gray100}"
+                        HeightRequest="150"
+                        RowDefinitions="*,Auto">
+                        <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
+                        <!--  Badges stacked so they never cover each other on a narrow tile.  -->
+                        <VerticalStackLayout
+                            Margin="4"
+                            HorizontalOptions="Start"
+                            Spacing="4"
+                            VerticalOptions="Start">
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E62C3E50"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding HasRoleBadge}"
+                                Text="{Binding RoleBadge}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6E67E22"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding NeedsSplitCheck}"
+                                Text="{x:Static strings:AppResources.PagesSplitUncertain}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6D35400"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding NeedsTextReview}"
+                                Text="{x:Static strings:AppResources.PagesTextUncertain}"
+                                TextColor="White" />
+                            <Label
+                                Padding="6,2"
+                                BackgroundColor="#E6C0392B"
+                                FontSize="11"
+                                HorizontalOptions="Start"
+                                IsVisible="{Binding HasFailedPage}"
+                                Text="{x:Static strings:AppResources.PagesPageFailed}"
+                                TextColor="White" />
+                        </VerticalStackLayout>
+                        <Grid
+                            Grid.Row="1"
+                            Padding="6,2"
+                            BackgroundColor="#CC000000"
+                            ColumnDefinitions="*,Auto">
+                            <Label
+                                FontSize="12"
+                                Text="{Binding Number}"
+                                TextColor="White" />
+                            <Label
+                                Grid.Column="1"
+                                FontSize="12"
+                                Text="{Binding ModeText}"
+                                TextColor="White" />
+                        </Grid>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <Label
+                    Padding="32"
+                    HorizontalTextAlignment="Center"
+                    Text="{x:Static strings:AppResources.PagesEmpty}" />
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

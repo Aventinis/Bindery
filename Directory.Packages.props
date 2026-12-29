@@ -1,0 +1,41 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="App">
+    <PackageVersion Include="CommunityToolkit.Maui" Version="16.0.0" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
+    <!-- On-device OCR, see docs/decisions/0001-ocr-engine.md. -->
+    <PackageVersion Include="Xamarin.Google.MLKit.TextRecognition" Version="116.0.1.10" />
+    <PackageVersion Include="Xamarin.GooglePlayServices.MLKit.Text.Recognition.Common" Version="119.1.1.1" />
+    <!-- ML Kit pulls older AndroidX ktx packages than MAUI; pinning them avoids duplicate classes in D8. -->
+    <PackageVersion Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData" Version="2.11.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.0.1" />
+    <!-- CameraX pulls a newer AndroidX Tracing than the ktx package MAUI references. -->
+    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.3" />
+    <!-- Native camera for the scan screen (tap-to-focus, photos written straight to disk).
+         1.7 needs AndroidX Lifecycle 2.11.1, which conflicts with the versions MAUI pins. -->
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Camera2" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.Lifecycle" Version="1.6.2" />
+    <PackageVersion Include="Xamarin.AndroidX.Camera.View" Version="1.6.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Libraries">
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <!-- SkiaSharp's native library for Linux test runs (CI); the app gets the Android one. -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

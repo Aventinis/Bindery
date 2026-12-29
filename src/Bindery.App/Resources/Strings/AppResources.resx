@@ -1,0 +1,676 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Bindery</value>
+  </data>
+  <data name="LibraryTitle" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="LibraryEmptyTitle" xml:space="preserve">
+    <value>No books yet</value>
+  </data>
+  <data name="LibraryEmptyHint" xml:space="preserve">
+    <value>Tap "New book" to scan your first book.</value>
+  </data>
+  <data name="LibraryNewBook" xml:space="preserve">
+    <value>New book</value>
+  </data>
+  <data name="LibraryNewBookMessage" xml:space="preserve">
+    <value>Title of the book</value>
+  </data>
+  <data name="LibraryNewBookDefaultTitle" xml:space="preserve">
+    <value>Untitled book</value>
+  </data>
+  <data name="DialogCreate" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ScanCounterFormat" xml:space="preserve">
+    <value>{0} photos · {1} pages</value>
+  </data>
+  <data name="ScanModeDouble" xml:space="preserve">
+    <value>Double page</value>
+  </data>
+  <data name="ScanModeSingle" xml:space="preserve">
+    <value>Single page</value>
+  </data>
+  <data name="ScanTorchOn" xml:space="preserve">
+    <value>Light on</value>
+  </data>
+  <data name="ScanTorchOff" xml:space="preserve">
+    <value>Light off</value>
+  </data>
+  <data name="ScanFlashOff" xml:space="preserve">
+    <value>Flash off</value>
+  </data>
+  <data name="ScanFlashAuto" xml:space="preserve">
+    <value>Flash auto</value>
+  </data>
+  <data name="ScanFlashOn" xml:space="preserve">
+    <value>Flash on</value>
+  </data>
+  <data name="ScanCapture" xml:space="preserve">
+    <value>Capture</value>
+  </data>
+  <data name="ScanRetake" xml:space="preserve">
+    <value>Retake</value>
+  </data>
+  <data name="ScanDeleteLast" xml:space="preserve">
+    <value>Delete last</value>
+  </data>
+  <data name="ScanPermissionDenied" xml:space="preserve">
+    <value>Bindery needs the camera to scan pages. Allow camera access in the app settings.</value>
+  </data>
+  <data name="ScanOpenSettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="ScanCaptureFailed" xml:space="preserve">
+    <value>The photo could not be saved. Please try again.</value>
+  </data>
+  <data name="ScanCameraFailed" xml:space="preserve">
+    <value>The camera could not be started.</value>
+  </data>
+  <data name="ScanPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="ScanInsertHint" xml:space="preserve">
+    <value>New photos are inserted at position {0}</value>
+  </data>
+  <data name="ScanReplaceHint" xml:space="preserve">
+    <value>The next photo replaces the selected one</value>
+  </data>
+  <data name="PagesTitle" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="PagesHint" xml:space="preserve">
+    <value>Tap a photo for options; touch and hold to move it.</value>
+  </data>
+  <data name="PagesEmpty" xml:space="preserve">
+    <value>No photos yet.</value>
+  </data>
+  <data name="PagesPhotoTitle" xml:space="preserve">
+    <value>Photo {0}</value>
+  </data>
+  <data name="PagesInsertBefore" xml:space="preserve">
+    <value>Insert photo before</value>
+  </data>
+  <data name="PagesInsertAfter" xml:space="preserve">
+    <value>Insert photo after</value>
+  </data>
+  <data name="PagesMakeSingle" xml:space="preserve">
+    <value>Make single page</value>
+  </data>
+  <data name="PagesMakeDouble" xml:space="preserve">
+    <value>Make double page</value>
+  </data>
+  <data name="PagesDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="PagesDeleteTitle" xml:space="preserve">
+    <value>Delete photo {0}?</value>
+  </data>
+  <data name="PagesDeleteMessage" xml:space="preserve">
+    <value>The photo and its pages are removed from the book.</value>
+  </data>
+  <data name="PagesModeDouble" xml:space="preserve">
+    <value>Double</value>
+  </data>
+  <data name="PagesModeSingle" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="PagesChangeFailed" xml:space="preserve">
+    <value>The change could not be saved.</value>
+  </data>
+  <data name="PagesAdjustSplit" xml:space="preserve">
+    <value>Adjust split line</value>
+  </data>
+  <data name="PagesSplitUncertain" xml:space="preserve">
+    <value>Check split</value>
+  </data>
+  <data name="SplitTitle" xml:space="preserve">
+    <value>Split line</value>
+  </data>
+  <data name="SplitPositionFormat" xml:space="preserve">
+    <value>Photo {0} · double page {1} of {2}</value>
+  </data>
+  <data name="SplitHint" xml:space="preserve">
+    <value>Drag the line onto the fold between the pages, or tap where it belongs.</value>
+  </data>
+  <data name="SplitSourceDetected" xml:space="preserve">
+    <value>Detected automatically</value>
+  </data>
+  <data name="SplitSourceUncertain" xml:space="preserve">
+    <value>Detected automatically – please check</value>
+  </data>
+  <data name="SplitSourceManual" xml:space="preserve">
+    <value>Set by you</value>
+  </data>
+  <data name="SplitSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SplitRedetect" xml:space="preserve">
+    <value>Detect again</value>
+  </data>
+  <data name="SplitPrevious" xml:space="preserve">
+    <value>Previous double page</value>
+  </data>
+  <data name="SplitNext" xml:space="preserve">
+    <value>Next double page</value>
+  </data>
+  <data name="SplitFailed" xml:space="preserve">
+    <value>The split line could not be loaded or saved.</value>
+  </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Recognizing text: {0} %</value>
+  </data>
+  <data name="ProcessingRunningWithFailed" xml:space="preserve">
+    <value>Recognizing text: {0} % · {1} pages failed</value>
+  </data>
+  <data name="ProcessingDone" xml:space="preserve">
+    <value>Text recognized</value>
+  </data>
+  <data name="ProcessingFailed" xml:space="preserve">
+    <value>Text recognized · {0} pages failed</value>
+  </data>
+  <data name="PagesProcessingFormat" xml:space="preserve">
+    <value>Text recognized on {0} of {1} pages</value>
+  </data>
+  <data name="PagesProcessingFailedFormat" xml:space="preserve">
+    <value>Text recognized on {0} of {1} pages · {2} failed</value>
+  </data>
+  <data name="PagesRetryFailed" xml:space="preserve">
+    <value>Retry failed pages</value>
+  </data>
+  <data name="PagesPageFailed" xml:space="preserve">
+    <value>Text failed</value>
+  </data>
+  <data name="PagesSetRole" xml:space="preserve">
+    <value>Page role…</value>
+  </data>
+  <data name="PagesRoleSideTitle" xml:space="preserve">
+    <value>Which page?</value>
+  </data>
+  <data name="PagesRoleSideLeft" xml:space="preserve">
+    <value>Left page</value>
+  </data>
+  <data name="PagesRoleSideRight" xml:space="preserve">
+    <value>Right page</value>
+  </data>
+  <data name="PagesRoleSideBoth" xml:space="preserve">
+    <value>Both pages</value>
+  </data>
+  <data name="PagesRoleTitle" xml:space="preserve">
+    <value>Role of the page</value>
+  </data>
+  <data name="PagesRoleNotReady" xml:space="preserve">
+    <value>The pages of this photo are still being created. Try again in a moment.</value>
+  </data>
+  <data name="PageRoleText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="PageRoleIllustration" xml:space="preserve">
+    <value>Illustration</value>
+  </data>
+  <data name="PageRoleContents" xml:space="preserve">
+    <value>Table of contents</value>
+  </data>
+  <data name="PageRoleSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="PageRoleBadgeText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="PageRoleBadgeIllustration" xml:space="preserve">
+    <value>Picture</value>
+  </data>
+  <data name="PageRoleBadgeContents" xml:space="preserve">
+    <value>Contents</value>
+  </data>
+  <data name="PageRoleBadgeSkip" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="PagesExcludedFormat" xml:space="preserve">
+    <value>{0} pages not in the book text</value>
+  </data>
+  <data name="PagesExcludedOne" xml:space="preserve">
+    <value>1 page not in the book text</value>
+  </data>
+  <data name="DialogSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PagesBookDetails" xml:space="preserve">
+    <value>Book details</value>
+  </data>
+  <data name="PagesSetCover" xml:space="preserve">
+    <value>Use as cover</value>
+  </data>
+  <data name="PagesStartChapter" xml:space="preserve">
+    <value>Chapter starts here…</value>
+  </data>
+  <data name="PagesCoverSet" xml:space="preserve">
+    <value>Cover set.</value>
+  </data>
+  <data name="PagePlaceFormat" xml:space="preserve">
+    <value>Photo {0}</value>
+  </data>
+  <data name="PagePlaceLeftFormat" xml:space="preserve">
+    <value>Photo {0} · left</value>
+  </data>
+  <data name="PagePlaceRightFormat" xml:space="preserve">
+    <value>Photo {0} · right</value>
+  </data>
+  <data name="BookDetailsTitle" xml:space="preserve">
+    <value>Book details</value>
+  </data>
+  <data name="BookDetailsTitleLabel" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="BookDetailsAuthorLabel" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="BookDetailsLanguageLabel" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="BookDetailsLanguageNone" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="BookDetailsCoverLabel" xml:space="preserve">
+    <value>Cover</value>
+  </data>
+  <data name="BookDetailsCoverDefaultFormat" xml:space="preserve">
+    <value>{0} (first page)</value>
+  </data>
+  <data name="BookDetailsCoverHint" xml:space="preserve">
+    <value>To use another page as cover, tap its photo in the page overview and choose “Use as cover”.</value>
+  </data>
+  <data name="BookDetailsCoverReset" xml:space="preserve">
+    <value>Use the first page</value>
+  </data>
+  <data name="BookDetailsNoPages" xml:space="preserve">
+    <value>No pages yet</value>
+  </data>
+  <data name="BookDetailsChaptersFormat" xml:space="preserve">
+    <value>Chapters ({0})</value>
+  </data>
+  <data name="BookDetailsSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="BookDetailsSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="BookDetailsSaveFailed" xml:space="preserve">
+    <value>Saving failed.</value>
+  </data>
+  <data name="BookDetailsTitleRequired" xml:space="preserve">
+    <value>The title must not be empty.</value>
+  </data>
+  <data name="ChaptersTitle" xml:space="preserve">
+    <value>Chapters</value>
+  </data>
+  <data name="ChaptersHint" xml:space="preserve">
+    <value>Suggested chapters come from headings in the recognized text. Tap a chapter to rename or delete it.</value>
+  </data>
+  <data name="ChaptersLoading" xml:space="preserve">
+    <value>Reading the book text…</value>
+  </data>
+  <data name="ChaptersLoadFailed" xml:space="preserve">
+    <value>The chapters could not be loaded.</value>
+  </data>
+  <data name="ChaptersChangeFailed" xml:space="preserve">
+    <value>Changing the chapters failed.</value>
+  </data>
+  <data name="ChaptersAlreadyStarts" xml:space="preserve">
+    <value>A chapter already starts at this paragraph.</value>
+  </data>
+  <data name="ChaptersEmpty" xml:space="preserve">
+    <value>No chapters yet. They are suggested once pages are recognized, or add one yourself.</value>
+  </data>
+  <data name="ChaptersCountFormat" xml:space="preserve">
+    <value>{0} chapters</value>
+  </data>
+  <data name="ChaptersSuggested" xml:space="preserve">
+    <value>Suggested</value>
+  </data>
+  <data name="ChaptersAdd" xml:space="preserve">
+    <value>Add chapter</value>
+  </data>
+  <data name="ChaptersRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="ChaptersDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ChaptersTitlePrompt" xml:space="preserve">
+    <value>Chapter title</value>
+  </data>
+  <data name="ChaptersAddConfirm" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="ChaptersDefaultTitleFormat" xml:space="preserve">
+    <value>Chapter {0}</value>
+  </data>
+  <data name="ChaptersPickHint" xml:space="preserve">
+    <value>Tap the paragraph the chapter starts with.</value>
+  </data>
+  <data name="ChaptersPickPositionFormat" xml:space="preserve">
+    <value>Photo {0} of {1}</value>
+  </data>
+  <data name="ChaptersPickNoText" xml:space="preserve">
+    <value>No paragraph begins on this photo: it is not recognized yet, not part of the book text, or a paragraph runs on over it.</value>
+  </data>
+  <data name="ChaptersPickPrevious" xml:space="preserve">
+    <value>Previous photo</value>
+  </data>
+  <data name="ChaptersPickNext" xml:space="preserve">
+    <value>Next photo</value>
+  </data>
+  <data name="ChaptersStartMarker" xml:space="preserve">
+    <value>Chapter start</value>
+  </data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Check text</value>
+  </data>
+  <data name="ReviewToggleView" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="ReviewRetake" xml:space="preserve">
+    <value>Retake photo</value>
+  </data>
+  <data name="ReviewRevert" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="ReviewRevertTitle" xml:space="preserve">
+    <value>Discard your changes?</value>
+  </data>
+  <data name="ReviewRevertMessage" xml:space="preserve">
+    <value>The text of this page goes back to what text recognition read. Your corrections on this page are lost.</value>
+  </data>
+  <data name="ReviewPrevious" xml:space="preserve">
+    <value>Previous page</value>
+  </data>
+  <data name="ReviewNext" xml:space="preserve">
+    <value>Next page</value>
+  </data>
+  <data name="ReviewNextUncertain" xml:space="preserve">
+    <value>Uncertain</value>
+  </data>
+  <data name="ReviewTextPlaceholder" xml:space="preserve">
+    <value>No text yet. Separate paragraphs with a blank line; start a heading with "# ".</value>
+  </data>
+  <data name="ReviewPositionFormat" xml:space="preserve">
+    <value>Page {0} of {1} · {2}</value>
+  </data>
+  <data name="ReviewEdited" xml:space="preserve">
+    <value>Edited by you</value>
+  </data>
+  <data name="ReviewRecognizing" xml:space="preserve">
+    <value>Text is being recognized … you can edit it afterwards.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>Recognition failed – you can type the text yourself.</value>
+  </data>
+  <data name="ReviewNoText" xml:space="preserve">
+    <value>No text found on this page</value>
+  </data>
+  <data name="ReviewRecognized" xml:space="preserve">
+    <value>Recognized</value>
+  </data>
+  <data name="ReviewConfidenceFormat" xml:space="preserve">
+    <value>Recognized with {0:P0} confidence</value>
+  </data>
+  <data name="ReviewUncertainFormat" xml:space="preserve">
+    <value>Recognized with {0:P0} confidence – uncertain, compare with the photo</value>
+  </data>
+  <data name="ReviewNotBookTextFormat" xml:space="preserve">
+    <value>{0} – not part of the book text</value>
+  </data>
+  <data name="ReviewNoUncertain" xml:space="preserve">
+    <value>No other page with uncertain text.</value>
+  </data>
+  <data name="ReviewSaved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="ReviewReverted" xml:space="preserve">
+    <value>The recognized text is back.</value>
+  </data>
+  <data name="ReviewSaveFailed" xml:space="preserve">
+    <value>The text could not be saved.</value>
+  </data>
+  <data name="ReviewLoadFailed" xml:space="preserve">
+    <value>The page could not be loaded.</value>
+  </data>
+  <data name="ReviewImageFailed" xml:space="preserve">
+    <value>The image of this page could not be prepared.</value>
+  </data>
+  <data name="ReviewNoPages" xml:space="preserve">
+    <value>This book has no pages to check yet.</value>
+  </data>
+  <data name="EditsLostTitle" xml:space="preserve">
+    <value>Lose your corrections?</value>
+  </data>
+  <data name="RetakeEditedMessage" xml:space="preserve">
+    <value>You corrected the text on this photo. The new photo is recognized again, and your corrections on its pages are lost.</value>
+  </data>
+  <data name="ModeEditedMessage" xml:space="preserve">
+    <value>You corrected the text on this photo. Its pages are cut and recognized again, and your corrections are lost.</value>
+  </data>
+  <data name="ModeEditedAccept" xml:space="preserve">
+    <value>Change anyway</value>
+  </data>
+  <data name="PagesReviewText" xml:space="preserve">
+    <value>Check text</value>
+  </data>
+  <data name="PagesReviewTextAction" xml:space="preserve">
+    <value>Check text…</value>
+  </data>
+  <data name="PagesTextUncertain" xml:space="preserve">
+    <value>Uncertain text</value>
+  </data>
+  <data name="PagesUncertainOne" xml:space="preserve">
+    <value>1 page with uncertain text</value>
+  </data>
+  <data name="PagesUncertainFormat" xml:space="preserve">
+    <value>{0} pages with uncertain text</value>
+  </data>
+  <data name="ReviewNextUncertainDescription" xml:space="preserve">
+    <value>Next page with uncertain text</value>
+  </data>
+  <data name="PagesExport" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportTitle" xml:space="preserve">
+    <value>Export e-book</value>
+  </data>
+  <data name="ExportNoAuthor" xml:space="preserve">
+    <value>No author given</value>
+  </data>
+  <data name="ExportHint" xml:space="preserve">
+    <value>Creates an EPUB from the book text: chapters as table of contents, the cover page as cover. Pages marked as illustration, contents or skipped are left out.</value>
+  </data>
+  <data name="ExportMissingFormat" xml:space="preserve">
+    <value>{0} pages have no text yet (still being recognized or failed) and will be missing.</value>
+  </data>
+  <data name="ExportUncertainFormat" xml:space="preserve">
+    <value>{0} pages with uncertain text</value>
+  </data>
+  <data name="ExportCreate" xml:space="preserve">
+    <value>Create EPUB</value>
+  </data>
+  <data name="ExportSummaryFormat" xml:space="preserve">
+    <value>{0} is ready: {1} chapters, {2}.</value>
+  </data>
+  <data name="ExportWithCover" xml:space="preserve">
+    <value>with cover</value>
+  </data>
+  <data name="ExportWithoutCover" xml:space="preserve">
+    <value>without cover</value>
+  </data>
+  <data name="ExportNoText" xml:space="preserve">
+    <value>The e-book is ready but has no text yet.</value>
+  </data>
+  <data name="ExportShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ExportSaveToDownloads" xml:space="preserve">
+    <value>Save to Downloads</value>
+  </data>
+  <data name="ExportSavedFormat" xml:space="preserve">
+    <value>Saved to Downloads as {0}.</value>
+  </data>
+  <data name="ExportLoadFailed" xml:space="preserve">
+    <value>The book could not be loaded.</value>
+  </data>
+  <data name="ExportFailed" xml:space="preserve">
+    <value>The e-book could not be created.</value>
+  </data>
+  <data name="ExportShareFailed" xml:space="preserve">
+    <value>The e-book could not be shared.</value>
+  </data>
+  <data name="ExportSaveFailed" xml:space="preserve">
+    <value>The e-book could not be saved to Downloads.</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="LibraryNoPhotos" xml:space="preserve">
+    <value>No photos yet</value>
+  </data>
+  <data name="LibraryPhotosFormat" xml:space="preserve">
+    <value>{0} photos</value>
+  </data>
+  <data name="LibraryExported" xml:space="preserve">
+    <value>EPUB created</value>
+  </data>
+  <data name="LibraryContinueScanning" xml:space="preserve">
+    <value>Continue scanning</value>
+  </data>
+  <data name="LibraryOpenPages" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="LibraryRename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="LibraryRenameMessage" xml:space="preserve">
+    <value>New title of the book</value>
+  </data>
+  <data name="LibraryDelete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="LibraryDeleteTitleFormat" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="LibraryDeleteMessage" xml:space="preserve">
+    <value>All photos, texts, chapters and the e-book of this book are deleted. This cannot be undone.</value>
+  </data>
+  <data name="LibraryActionFailed" xml:space="preserve">
+    <value>That did not work. Please try again.</value>
+  </data>
+  <data name="PagesScan" xml:space="preserve">
+    <value>Scan</value>
+  </data>
+  <data name="LibraryOnePhoto" xml:space="preserve">
+    <value>1 photo</value>
+  </data>
+  <data name="ReaderContents" xml:space="preserve">
+    <value>Contents</value>
+  </data>
+  <data name="ReaderRecreate" xml:space="preserve">
+    <value>Create e-book again</value>
+  </data>
+  <data name="ReaderPreparing" xml:space="preserve">
+    <value>Opening the book …</value>
+  </data>
+  <data name="ReaderOpenFailed" xml:space="preserve">
+    <value>The book could not be opened.</value>
+  </data>
+  <data name="ReaderRecreateFailed" xml:space="preserve">
+    <value>The e-book could not be created again.</value>
+  </data>
+  <data name="ReaderNoContents" xml:space="preserve">
+    <value>This book has no table of contents.</value>
+  </data>
+  <data name="LibraryRead" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="LibraryReadingFormat" xml:space="preserve">
+    <value>Read: {0} %</value>
+  </data>
+  <data name="ReaderSettings" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="ReaderSettingsDone" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="ReaderFontSize" xml:space="preserve">
+    <value>Font size</value>
+  </data>
+  <data name="ReaderSmallerDescription" xml:space="preserve">
+    <value>Smaller text</value>
+  </data>
+  <data name="ReaderLargerDescription" xml:space="preserve">
+    <value>Larger text</value>
+  </data>
+  <data name="ReaderFont" xml:space="preserve">
+    <value>Font</value>
+  </data>
+  <data name="ReaderFontSerif" xml:space="preserve">
+    <value>Serif</value>
+  </data>
+  <data name="ReaderFontSans" xml:space="preserve">
+    <value>Sans</value>
+  </data>
+  <data name="ReaderLineSpacing" xml:space="preserve">
+    <value>Line spacing</value>
+  </data>
+  <data name="ReaderSpacingCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="ReaderSpacingNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderSpacingRelaxed" xml:space="preserve">
+    <value>Relaxed</value>
+  </data>
+  <data name="ReaderMargins" xml:space="preserve">
+    <value>Margins</value>
+  </data>
+  <data name="ReaderMarginsNarrow" xml:space="preserve">
+    <value>Narrow</value>
+  </data>
+  <data name="ReaderMarginsNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ReaderMarginsWide" xml:space="preserve">
+    <value>Wide</value>
+  </data>
+  <data name="ReaderTheme" xml:space="preserve">
+    <value>Colours</value>
+  </data>
+  <data name="ReaderThemeDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="ReaderThemeSepia" xml:space="preserve">
+    <value>Sepia</value>
+  </data>
+  <data name="ReaderThemeNight" xml:space="preserve">
+    <value>Night</value>
+  </data>
+  <data name="ReaderSettingsButton" xml:space="preserve">
+    <value>Aa</value>
+    <comment>Toolbar button that opens the reader's display settings; short so the book title keeps its room.</comment>
+  </data>
+</root>

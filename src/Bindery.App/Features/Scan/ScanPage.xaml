@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Bindery.App.Features.Scan.ScanPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
+    xmlns:scan="clr-namespace:Bindery.App.Features.Scan"
+    xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    x:DataType="scan:ScanViewModel"
+    Title="{Binding BookTitle}"
+    BackgroundColor="Black">
+
+    <ContentPage.Resources>
+        <Style x:Key="ScanToolButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#33FFFFFF" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinimumHeightRequest" Value="36" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Property="BackgroundColor" Value="#1AFFFFFF" />
+                                <Setter Property="TextColor" Value="#66FFFFFF" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
+        <Style x:Key="ShutterButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="BorderColor" Value="#80FFFFFF" />
+            <Setter Property="BorderWidth" Value="4" />
+            <Setter Property="CornerRadius" Value="36" />
+            <Setter Property="HeightRequest" Value="72" />
+            <Setter Property="WidthRequest" Value="72" />
+            <Setter Property="SemanticProperties.Description" Value="{x:Static strings:AppResources.ScanCapture}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem
+            x:Name="PagesToolbarItem"
+            Clicked="OnPagesClicked"
+            Text="{x:Static strings:AppResources.ScanPages}" />
+    </ContentPage.ToolbarItems>
+
+    <!--
+        One layout for both orientations: in landscape the preview takes the full height and the controls move
+        into a column on the right. The code-behind switches the state when the page's shape changes.
+    -->
+    <Grid
+        x:Name="Root"
+        ColumnDefinitions="*,Auto"
+        RowDefinitions="Auto,*,Auto,Auto">
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="OrientationStates">
+                    <VisualState x:Name="Portrait" />
+                    <VisualState x:Name="Landscape">
+                        <VisualState.Setters>
+                            <Setter TargetName="TopBar" Property="IsVisible" Value="False" />
+                            <Setter TargetName="RecentStrip" Property="IsVisible" Value="False" />
+                            <Setter TargetName="BottomBar" Property="IsVisible" Value="False" />
+                            <Setter TargetName="SidePanel" Property="IsVisible" Value="True" />
+                            <Setter TargetName="PreviewArea" Property="Grid.Row" Value="0" />
+                            <Setter TargetName="PreviewArea" Property="Grid.RowSpan" Value="4" />
+                            <Setter TargetName="PreviewArea" Property="Grid.ColumnSpan" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Portrait: counter, light and flash -->
+        <Grid
+            x:Name="TopBar"
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            Padding="12,8"
+            ColumnDefinitions="*,Auto,Auto"
+            ColumnSpacing="8">
+            <Label
+                AutomationId="ScanCounter"
+                Text="{Binding CounterText}"
+                TextColor="White"
+                VerticalOptions="Center" />
+            <Button
+                Grid.Column="1"
+                Command="{Binding ToggleTorchCommand}"
+                IsVisible="{Binding HasFlashUnit}"
+                Style="{StaticResource ScanToolButton}"
+                Text="{Binding TorchText}" />
+            <Button
+                Grid.Column="2"
+                Command="{Binding CycleFlashCommand}"
+                IsVisible="{Binding HasFlashUnit}"
+                Style="{StaticResource ScanToolButton}"
+                Text="{Binding FlashText}" />
+        </Grid>
+
+        <!-- Live preview with focus ring and messages -->
+        <Grid
+            x:Name="PreviewArea"
+            Grid.Row="1"
+            Grid.ColumnSpan="2">
+            <controls:CameraPreview x:Name="Preview" FocusRequested="OnFocusRequested" />
+
+            <!--
+                Guide for the fold of a double page. The fold runs from top to bottom of the photo: a vertical
+                line, or a horizontal one when the phone is turned while the screen keeps its orientation.
+            -->
+            <BoxView
+                HorizontalOptions="Center"
+                InputTransparent="True"
+                IsVisible="{Binding IsFoldGuideVertical}"
+                Opacity="0.5"
+                WidthRequest="1"
+                Color="White" />
+            <BoxView
+                HeightRequest="1"
+                InputTransparent="True"
+                IsVisible="{Binding IsFoldGuideHorizontal}"
+                Opacity="0.5"
+                VerticalOptions="Center"
+                Color="White" />
+
+            <Ellipse
+                x:Name="FocusRing"
+                HeightRequest="64"
+                HorizontalOptions="Start"
+                InputTransparent="True"
+                Opacity="0"
+                Stroke="White"
+                StrokeThickness="2"
+                VerticalOptions="Start"
+                WidthRequest="64" />
+
+            <ActivityIndicator
+                HorizontalOptions="Center"
+                IsRunning="{Binding IsBusy}"
+                VerticalOptions="Center"
+                Color="White" />
+
+            <VerticalStackLayout
+                Padding="32"
+                IsVisible="{Binding IsPermissionDenied}"
+                Spacing="12"
+                VerticalOptions="Center">
+                <Label
+                    HorizontalTextAlignment="Center"
+                    Text="{x:Static strings:AppResources.ScanPermissionDenied}"
+                    TextColor="White" />
+                <Button
+                    Command="{Binding OpenSettingsCommand}"
+                    HorizontalOptions="Center"
+                    Text="{x:Static strings:AppResources.ScanOpenSettings}" />
+            </VerticalStackLayout>
+
+            <Label
+                Margin="16"
+                Padding="12,8"
+                BackgroundColor="#CC512BD4"
+                HorizontalOptions="Center"
+                IsVisible="{Binding HasTargetHint}"
+                Text="{Binding TargetHint}"
+                TextColor="White"
+                VerticalOptions="Start" />
+
+            <Label
+                Margin="16"
+                Padding="12,8"
+                BackgroundColor="#CC000000"
+                HorizontalOptions="Center"
+                IsVisible="{Binding HasError}"
+                Text="{Binding ErrorMessage}"
+                TextColor="White"
+                VerticalOptions="End" />
+        </Grid>
+
+        <!-- Portrait: latest captures, newest on the right -->
+        <CollectionView
+            x:Name="RecentStrip"
+            Grid.Row="2"
+            Grid.ColumnSpan="2"
+            Margin="8,8,8,0"
+            HeightRequest="84"
+            ItemsLayout="HorizontalList"
+            ItemsSource="{Binding RecentCaptures}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="scan:RecentCaptureItem">
+                    <Grid Padding="4" WidthRequest="84">
+                        <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
+                        <Label
+                            Padding="4,0"
+                            BackgroundColor="#99000000"
+                            FontSize="11"
+                            HorizontalOptions="End"
+                            Text="{Binding Number}"
+                            TextColor="White"
+                            VerticalOptions="End" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Portrait: mode, shutter, retake/delete -->
+        <Grid
+            x:Name="BottomBar"
+            Grid.Row="3"
+            Grid.ColumnSpan="2"
+            Padding="12,12,12,20"
+            ColumnDefinitions="*,Auto,*"
+            ColumnSpacing="12">
+            <Button
+                Command="{Binding ToggleModeCommand}"
+                HorizontalOptions="Start"
+                Style="{StaticResource ScanToolButton}"
+                Text="{Binding ModeText}" />
+
+            <Button
+                Grid.Column="1"
+                AutomationId="ShutterButton"
+                Command="{Binding CaptureCommand}"
+                Style="{StaticResource ShutterButton}" />
+
+            <VerticalStackLayout
+                Grid.Column="2"
+                HorizontalOptions="End"
+                IsVisible="{Binding IsAppending}"
+                Spacing="6">
+                <Button
+                    Command="{Binding RetakeCommand}"
+                    Style="{StaticResource ScanToolButton}"
+                    Text="{x:Static strings:AppResources.ScanRetake}" />
+                <Button
+                    Command="{Binding DeleteLastCommand}"
+                    Style="{StaticResource ScanToolButton}"
+                    Text="{x:Static strings:AppResources.ScanDeleteLast}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Landscape: all controls in one column next to the preview -->
+        <Grid
+            x:Name="SidePanel"
+            Grid.RowSpan="4"
+            Grid.Column="1"
+            Padding="12"
+            IsVisible="False"
+            RowDefinitions="Auto,Auto,*,Auto,Auto,*,Auto"
+            RowSpacing="8"
+            WidthRequest="228">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label
+                    FontSize="13"
+                    Text="{Binding CounterText}"
+                    TextColor="White"
+                    VerticalOptions="Center" />
+                <Button
+                    x:Name="PagesButton"
+                    Grid.Column="1"
+                    Clicked="OnPagesClicked"
+                    IsVisible="{Binding IsAppending}"
+                    Style="{StaticResource ScanToolButton}"
+                    Text="{x:Static strings:AppResources.ScanPages}" />
+            </Grid>
+
+            <HorizontalStackLayout
+                Grid.Row="1"
+                IsVisible="{Binding HasFlashUnit}"
+                Spacing="8">
+                <Button
+                    Command="{Binding ToggleTorchCommand}"
+                    Style="{StaticResource ScanToolButton}"
+                    Text="{Binding TorchText}" />
+                <Button
+                    Command="{Binding CycleFlashCommand}"
+                    Style="{StaticResource ScanToolButton}"
+                    Text="{Binding FlashText}" />
+            </HorizontalStackLayout>
+
+            <Button
+                Grid.Row="3"
+                AutomationId="ShutterButtonLandscape"
+                Command="{Binding CaptureCommand}"
+                HorizontalOptions="Center"
+                Style="{StaticResource ShutterButton}" />
+
+            <Button
+                Grid.Row="4"
+                Command="{Binding ToggleModeCommand}"
+                HorizontalOptions="Center"
+                Style="{StaticResource ScanToolButton}"
+                Text="{Binding ModeText}" />
+
+            <Grid
+                Grid.Row="6"
+                ColumnDefinitions="Auto,*"
+                ColumnSpacing="8">
+                <Image
+                    Aspect="AspectFit"
+                    HeightRequest="64"
+                    Source="{Binding LatestThumbnailPath}"
+                    VerticalOptions="End"
+                    WidthRequest="64" />
+                <VerticalStackLayout
+                    Grid.Column="1"
+                    IsVisible="{Binding IsAppending}"
+                    Spacing="6"
+                    VerticalOptions="End">
+                    <Button
+                        Command="{Binding RetakeCommand}"
+                        Style="{StaticResource ScanToolButton}"
+                        Text="{x:Static strings:AppResources.ScanRetake}" />
+                    <Button
+                        Command="{Binding DeleteLastCommand}"
+                        Style="{StaticResource ScanToolButton}"
+                        Text="{x:Static strings:AppResources.ScanDeleteLast}" />
+                </VerticalStackLayout>
+            </Grid>
+        </Grid>
+    </Grid>
+
+</ContentPage>

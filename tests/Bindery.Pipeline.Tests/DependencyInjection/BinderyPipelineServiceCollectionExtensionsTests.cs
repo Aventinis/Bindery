@@ -1,0 +1,97 @@
+using Bindery.Core.Export;
+using Bindery.Core.Imaging;
+using Bindery.Core.Library;
+using Bindery.Core.Ocr;
+using Bindery.Core.Preparation;
+using Bindery.Core.Processing;
+using Bindery.Core.Reading;
+using Bindery.Core.Scanning;
+using Bindery.Core.Splitting;
+using Bindery.Core.Storage;
+using Bindery.Core.Text;
+using Bindery.Pipeline.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Bindery.Pipeline.Tests.DependencyInjection;
+
+public sealed class BinderyPipelineServiceCollectionExtensionsTests
+{
+    [Fact]
+    public void AddBinderyPipeline_ReturnsSameCollectionForChaining()
+    {
+        var services = new ServiceCollection();
+
+        var result = services.AddBinderyPipeline();
+
+        Assert.Same(services, result);
+    }
+
+    [Fact]
+    public void AddBinderyPipeline_ProducesValidServiceProviderWithItsDependencies()
+    {
+        var services = AddDependencies(new ServiceCollection()).AddBinderyPipeline();
+        var options = new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true };
+
+        using var provider = services.BuildServiceProvider(options);
+
+        Assert.NotNull(provider.GetService<ICaptureService>());
+        Assert.NotNull(provider.GetService<IPageSplitService>());
+        Assert.NotNull(provider.GetService<IPageImageService>());
+        Assert.NotNull(provider.GetService<IPageProcessingWorker>());
+        Assert.NotNull(provider.GetService<IBookProcessingService>());
+        Assert.NotNull(provider.GetService<IBookTextService>());
+        Assert.NotNull(provider.GetService<IBookOutlineService>());
+        Assert.NotNull(provider.GetService<IBookContentService>());
+        Assert.NotNull(provider.GetService<IPageReviewService>());
+        Assert.NotNull(provider.GetService<IBookExportService>());
+        Assert.NotNull(provider.GetService<IBookCoverThumbnails>());
+        Assert.NotNull(provider.GetService<ILibraryService>());
+        Assert.NotNull(provider.GetService<IReaderService>());
+        Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
+    }
+
+    [Fact]
+    public void AddBinderyPipeline_ThrowsForNullCollection()
+    {
+        IServiceCollection services = null!;
+
+        Assert.Throws<ArgumentNullException>(() => services.AddBinderyPipeline());
+    }
+
+    private static IServiceCollection AddDependencies(IServiceCollection services)
+    {
+        var files = new DirectoryBookFileStore();
+
+        services.AddSingleton<IScanCamera, FakeScanCamera>();
+        services.AddSingleton<IBookFileStore>(files);
+        services.AddSingleton<ICaptureRepository>(new InMemoryCaptureRepository(files));
+        services.AddSingleton<ICaptureSplitRepository, InMemoryCaptureSplitRepository>();
+        services.AddSingleton<IPageRepository, InMemoryPageRepository>();
+        services.AddSingleton<IThumbnailRenderer, FakeThumbnailRenderer>();
+        services.AddSingleton<IGutterDetector, FakeGutterDetector>();
+        services.AddSingleton<IPagePreparer, FakePagePreparer>();
+        services.AddSingleton<IOcrEngine, FakeOcrEngine>();
+        services.AddSingleton<IReadingOrder, FakeReadingOrder>();
+        services.AddSingleton<IPageRoleClassifier, FakePageRoleClassifier>();
+        services.AddSingleton<IPageTextRepository, InMemoryPageTextRepository>();
+        services.AddSingleton<IPageLayoutRepository, InMemoryPageLayoutRepository>();
+        services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
+        services.AddSingleton<IEditableTextFormatter, RecordingEditableTextFormatter>();
+        services.AddSingleton<IBookTextComposer, RecordingBookTextComposer>();
+        services.AddSingleton<IBookRepository, InMemoryBookRepository>();
+        services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();
+        services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());
+        services.AddSingleton<IChapterDivider, RecordingChapterDivider>();
+        services.AddSingleton<IEpubWriter, RecordingEpubWriter>();
+        services.AddSingleton<IEpubReader>(new FixedEpubReader(new EpubOutline("Book", "de", [], [])));
+        services.AddSingleton<IReadingPositionRepository, InMemoryReadingPositionRepository>();
+        services.AddSingleton<IPageProcessingRepository>(provider => new InMemoryPageProcessingRepository(
+            (InMemoryPageRepository)provider.GetRequiredService<IPageRepository>(),
+            (InMemoryCaptureRepository)provider.GetRequiredService<ICaptureRepository>()));
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+
+        return services;
+    }
+}

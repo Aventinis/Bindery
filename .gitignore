@@ -55,3 +55,31 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# IDEs
+.vs/
+.idea/
+*.user
+*.suo
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OCR benchmark data: photos and texts of copyrighted books must never be committed
+tools/ocr_benchmark/samples/
+tools/ocr_benchmark/references/
+tools/ocr_benchmark/runs/
+tools/ocr_benchmark/prepared/
+__pycache__/
+
+# Acceptance runs hold book text (snapshots) - local only
+tools/acceptance/runs/
+
+# The release tools are source, not build output (see [Rr]elease/ above)
+!tools/release/
+
+# Signing keys never go into the repository (docs/releasing.md)
+*.keystore
+*.jks
+*.p12
+*.pfx
