@@ -1,5 +1,6 @@
 using Bindery.Core.Text;
 using Bindery.Text.Chapters;
+using Bindery.Text.Derivation;
 using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
@@ -22,6 +23,7 @@ public static class BinderyTextServiceCollectionExtensions
 
         services.AddSingleton<IReadingOrder, ReadingOrderArranger>();
         services.AddSingleton<IPageRoleClassifier, PageRoleClassifier>();
+        services.AddSingleton<IPageDerivation, PageDerivation>();
         services.AddSingleton<IPageLineExtractor, PageLineExtractor>();
         services.AddSingleton<IEditableTextFormatter, EditableTextFormatter>();
 

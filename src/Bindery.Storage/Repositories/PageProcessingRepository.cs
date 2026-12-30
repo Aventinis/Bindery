@@ -77,6 +77,14 @@ internal sealed class PageProcessingRepository(
             throw new ArgumentOutOfRangeException(nameof(recognition), recognition.SuggestedRole, "Unknown page role.");
         }
 
+        if (recognition.DerivationVersion < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(recognition),
+                recognition.DerivationVersion,
+                "The derivation version cannot be negative.");
+        }
+
         await using var connection = await connections.OpenAsync(cancellationToken);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
@@ -89,7 +97,7 @@ internal sealed class PageProcessingRepository(
 
         await SaveTextAsync(connection, transaction, pageId, recognition, updatedAt, cancellationToken);
         await PageLayoutRepository.SaveAsync(connection, transaction, pageId, recognition.Layout, updatedAt, cancellationToken);
-        await SuggestRoleAsync(connection, transaction, pageId, recognition.SuggestedRole, cancellationToken);
+        await StoreDerivationAsync(connection, transaction, pageId, recognition, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return true;
@@ -182,18 +190,29 @@ internal sealed class PageProcessingRepository(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    /// <summary>Replaces a suggested role with the new suggestion; a role the user chose stays.</summary>
-    private static async Task SuggestRoleAsync(
+    /// <summary>
+    /// Replaces a suggested role with the new suggestion (a role the user chose stays) and records the version of
+    /// the rules that derived text and role.
+    /// </summary>
+    private static async Task StoreDerivationAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
         Guid pageId,
-        PageRole role,
+        PageRecognition recognition,
         CancellationToken cancellationToken)
     {
         await using var command = connection
-            .CreateCommand($"UPDATE pages SET role = $role WHERE id = $id AND role_source = {SuggestedRole};", transaction)
+            .CreateCommand(
+                $"""
+                UPDATE pages
+                SET role = CASE WHEN role_source = {SuggestedRole} THEN $role ELSE role END,
+                    derivation_version = $version
+                WHERE id = $id;
+                """,
+                transaction)
             .WithParameter("$id", SqliteValues.FromGuid(pageId))
-            .WithParameter("$role", SqliteValues.FromEnum(role));
+            .WithParameter("$role", SqliteValues.FromEnum(recognition.SuggestedRole))
+            .WithParameter("$version", recognition.DerivationVersion);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

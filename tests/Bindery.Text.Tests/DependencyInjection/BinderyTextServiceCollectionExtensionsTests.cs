@@ -44,6 +44,14 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyText_RegistersThePageDerivation()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IPageDerivation>());
+    }
+
+    [Fact]
     public void AddBinderyText_RegistersTheTextPostProcessing()
     {
         using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();

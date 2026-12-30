@@ -52,8 +52,8 @@ public static class BinderyPipelineServiceCollectionExtensions
         // Steps run in this order.
         services.AddSingleton<IPageProcessingStep, PrepareImageStep>();
         services.AddSingleton<IPageProcessingStep, RecognizeTextStep>();
-        services.AddSingleton<IPageProcessingStep, ArrangeTextStep>();
-        services.AddSingleton<IPageProcessingStep, ClassifyPageStep>();
+        services.AddSingleton<IPageProcessingStep, DeriveTextStep>();
+        services.AddSingleton<IOutdatedPageDeriver, OutdatedPageDeriver>();
         services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
         services.AddSingleton<IBookProcessingService, BookProcessingService>();
         services.AddSingleton<IBookTextService, BookTextService>();

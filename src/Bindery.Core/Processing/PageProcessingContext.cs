@@ -1,5 +1,6 @@
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
+using Bindery.Core.Text;
 
 namespace Bindery.Core.Processing;
 
@@ -21,9 +22,12 @@ public sealed class PageProcessingContext(Page page, string workFilePath)
     /// <summary>The recognized layout, once a step recognized it.</summary>
     public OcrResult? Recognition { get; set; }
 
-    /// <summary>The page's text in reading order, once a step arranged it; otherwise the engine's order is used.</summary>
-    public string? Text { get; set; }
+    /// <summary>
+    /// Text in reading order, confidence and suggested role, once a step derived them from the layout; otherwise
+    /// the engine's order is stored and the page is text.
+    /// </summary>
+    public DerivedPage? Derived { get; set; }
 
-    /// <summary>The role suggested from the layout, once a step classified the page; otherwise the page is text.</summary>
-    public PageRole? SuggestedRole { get; set; }
+    /// <summary>The version of the rules that produced <see cref="Derived"/>; 0 while nothing was derived.</summary>
+    public int DerivationVersion { get; set; }
 }

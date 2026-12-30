@@ -130,8 +130,9 @@ src/
     Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph) + enums;
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
                          ChapterSource; TextConfidence (the one rule which page texts are uncertain)
-    Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue), IBookFileStore,
-                         IStorageMaintenance, EntityNotFoundException
+    Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue,
+                         IPageDerivationRepository → OutdatedPage), IBookFileStore, IStorageMaintenance,
+                         EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
@@ -139,6 +140,7 @@ src/
                          IPagePreparer + PagePreparationRequest/Options, PreparedPage
     Preparation/         IPageImageService (page id → prepared image, transient)
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
+                         IPageDerivation (layout → DerivedPage: text, confidence, suggested role; Version),
                          text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
                          with TextLineMetrics), IBookTextComposer (pages → BookText: TextParagraphs + RemovedLines),
                          IBookTextService (stored book → BookText); chapters: IChapterSuggester (BookText →
@@ -161,7 +163,8 @@ src/
   Bindery.Storage/       SQLite repositories, per-book file storage
     Database/            connection factory, SchemaMigrator, Migrations/MigrationNNN*.cs
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
-                         fails pages atomically (state transitions on the pages table); PageLayoutRepository;
+                         fails pages atomically (state transitions on the pages table); PageDerivationRepository
+                         (pages derived by older rules, replaces their text and suggested role); PageLayoutRepository;
                          ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books)
     Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
@@ -181,6 +184,8 @@ src/
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw)
   Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing, chapters
+    Derivation/          PageDerivation (IPageDerivation): reading order + role classifier + average confidence;
+                         CurrentVersion is raised whenever ReadingOrder/ or PageRoles/ change
     ReadingOrder/        ArrangedPage: LayoutRegions (bands at wide gaps, columns only if both sides hold running
                          text) → RowBuilder (pieces join a row where the facing word ends lie level; drop caps go in
                          front of the first line beside them) → ArrangedRows with geometry, LineHeight;
@@ -216,8 +221,9 @@ src/
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer, one page at a time
                          (worker and review never hold two decoded pages)
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
-                         claim next page → steps → complete/fail), steps PrepareImageStep → RecognizeTextStep →
-                         ArrangeTextStep → ClassifyPageStep,
+                         claim next page → steps → complete/fail; with nothing to recognize, OutdatedPageDeriver
+                         derives a batch of pages again whose derivation_version is older than the rules), steps
+                         PrepareImageStep → RecognizeTextStep → DeriveTextStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText;
                          BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
@@ -352,7 +358,7 @@ Further rules:
   recreates them.
 - **Page roles** (`pages.role`, `pages.role_source`): every page is `Text` unless processing suggests
   `Contents` or `Illustration` from its layout, or the user chooses a role. A suggestion is replaced by the
-  next recognition, a role the user chose never is; re-splitting keeps the role. Only `PageRole.IsBookText()`
+  next recognition or derivation (#46), a role the user chose never is; re-splitting keeps the role. Only `PageRole.IsBookText()`
   decides which pages text post-processing, review and export use. The suggestion is deliberately strict: in
   doubt a page stays text (title pages, dedications, short chapter ends and blank pages are text).
 - **Book text is derived, not stored.** Page texts stay what the page shows, line by line in reading order –
@@ -363,6 +369,12 @@ Further rules:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
   Text the user edits uses a blank line to separate paragraphs and starts a heading line with "# "
   (`IEditableTextFormatter` writes a recognized page that way, so an edit keeps its paragraphs and headings).
+- **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
+  order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
+  `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from
+  its stored layout (no OCR), in batches while nothing waits for recognition, and stores the version. Text the user
+  edited and a role the user chose stay; a page that is pending again or already current is skipped. A page
+  without a layout or whose layout fails is only marked with the version.
 - **Review** (#12): a page text is *uncertain* if it is recognized text with an average word confidence below
   `TextConfidence.MinConfidence` (0.7); edited text counts as checked, a blank page is never uncertain. Saving
   stores the text as `UserEdited` and keeps the confidence; discarding restores the recognized text from the stored

@@ -1,6 +1,7 @@
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
 using Bindery.Core.Storage;
+using Bindery.Core.Text;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Splitting;
 using Bindery.Pipeline.Tests.Infrastructure;
@@ -17,6 +18,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
     private readonly InMemoryCaptureSplitRepository _splits = new();
     private readonly FakeGutterDetector _detector = new();
     private readonly FakeProcessingStep _step = new();
+    private readonly RecordingOutdatedPageDeriver _deriver = new();
     private readonly ProcessingSignal _signal = new();
     private readonly ImmediateTimeProvider _clock = new();
     private readonly InMemoryCaptureRepository _captures;
@@ -59,7 +61,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
     {
         _step.Behavior = (context, _) =>
         {
-            context.Text = "Arranged text";
+            context.Derived = new DerivedPage("Arranged text", 0.9, PageRole.Text);
 
             return Task.CompletedTask;
         };
@@ -69,7 +71,66 @@ public sealed class PageProcessingWorkerTests : IDisposable
 
         var page = Assert.Single(_pages.Snapshot());
         Assert.Equal("Arranged text", _queue.Texts[page.Id].Text);
+        Assert.Equal(0.9, _queue.Texts[page.Id].Confidence);
         Assert.Equal($"Text of {page.Id}", _queue.Layouts[page.Id].Text);
+    }
+
+    [Fact]
+    public async Task RunAsync_StoresTheVersionOfTheDerivation()
+    {
+        _step.Behavior = (context, _) =>
+        {
+            context.Derived = new DerivedPage("Arranged text", 0.9, PageRole.Text);
+            context.DerivationVersion = 4;
+
+            return Task.CompletedTask;
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+
+        await RunUntilAsync(AllCompleted);
+
+        Assert.Equal(4, _queue.DerivationVersions[Assert.Single(_pages.Snapshot()).Id]);
+    }
+
+    [Fact]
+    public async Task RunAsync_WithoutDerivationStoresTheEngineTextAsVersionZero()
+    {
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+
+        await RunUntilAsync(AllCompleted);
+
+        var page = Assert.Single(_pages.Snapshot());
+        Assert.Equal($"Text of {page.Id}", _queue.Texts[page.Id].Text);
+        Assert.Equal(0, _queue.DerivationVersions[page.Id]);
+        Assert.Equal(PageRole.Text, page.Role);
+    }
+
+    [Fact]
+    public async Task RunAsync_DerivesOutdatedPagesWhenNothingWaitsForRecognition()
+    {
+        _deriver.Batches = 2;
+
+        await RunUntilAsync(() => _deriver.Calls >= 3);
+
+        Assert.Equal(3, _deriver.Calls);
+    }
+
+    [Fact]
+    public async Task RunAsync_RecognizesWaitingPagesBeforeDerivingOutdatedOnes()
+    {
+        var pendingAtFirstBatch = -1;
+        _deriver.OnBatch = () =>
+        {
+            if (pendingAtFirstBatch < 0)
+            {
+                pendingAtFirstBatch = _pages.Snapshot().Count(page => page.ProcessingState != PageProcessingState.Completed);
+            }
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.DoublePage);
+
+        await RunUntilAsync(() => AllCompleted() && _deriver.Calls > 0);
+
+        Assert.Equal(0, pendingAtFirstBatch);
     }
 
     [Fact]
@@ -77,7 +138,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
     {
         _step.Behavior = (context, _) =>
         {
-            context.SuggestedRole = PageRole.Illustration;
+            context.Derived = new DerivedPage("Text", 0.9, PageRole.Illustration);
 
             return Task.CompletedTask;
         };
@@ -95,7 +156,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
     {
         _step.Behavior = (context, _) =>
         {
-            context.SuggestedRole = PageRole.Illustration;
+            context.Derived = new DerivedPage("Text", 0.9, PageRole.Illustration);
 
             return Task.CompletedTask;
         };
@@ -288,6 +349,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
             _queue,
             _splitter,
             [_step],
+            _deriver,
             _signal,
             _options,
             _clock,

@@ -11,6 +11,7 @@ internal sealed partial class PageProcessingWorker(
     IPageProcessingRepository queue,
     IPageSplitService splitter,
     IEnumerable<IPageProcessingStep> steps,
+    IOutdatedPageDeriver outdatedPages,
     ProcessingSignal signal,
     PageProcessingOptions options,
     TimeProvider timeProvider,
@@ -63,7 +64,10 @@ internal sealed partial class PageProcessingWorker(
         }
     }
 
-    /// <summary>Splits a few captures that need it, then processes one page or waits for new work.</summary>
+    /// <summary>
+    /// Splits a few captures that need it, then processes one page; with no page waiting it derives outdated pages
+    /// again, and only then waits for new work.
+    /// </summary>
     private async Task RunOnceAsync(CancellationToken cancellationToken)
     {
         await SplitCapturesWithoutPagesAsync(cancellationToken);
@@ -72,6 +76,11 @@ internal sealed partial class PageProcessingWorker(
 
         if (page is null)
         {
+            if (await outdatedPages.DeriveBatchAsync(cancellationToken))
+            {
+                return;
+            }
+
             LogIdle();
             await signal.WaitAsync(cancellationToken);
             return;
@@ -117,15 +126,7 @@ internal sealed partial class PageProcessingWorker(
                 await step.ExecuteAsync(context, cancellationToken);
             }
 
-            var recognition = context.Recognition
-                ?? throw new InvalidOperationException("No processing step recognized the text.");
-            var confidence = recognition.AverageWordConfidence is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
-            var result = new PageRecognition(
-                context.Text ?? recognition.Text,
-                confidence,
-                recognition,
-                context.SuggestedRole ?? PageRole.Text);
-            var completed = await queue.CompleteAsync(page.Id, result, cancellationToken);
+            var completed = await queue.CompleteAsync(page.Id, Result(context), cancellationToken);
 
             LogProcessed(page.Id, completed, (long)timeProvider.GetElapsedTime(started).TotalMilliseconds);
         }
@@ -148,6 +149,27 @@ internal sealed partial class PageProcessingWorker(
             File.Delete(options.WorkFilePath);
             signal.ReportProgress(page.BookId);
         }
+    }
+
+    /// <summary>What the steps found out; without a derivation the engine's order is stored and the page is text.</summary>
+    private static PageRecognition Result(PageProcessingContext context)
+    {
+        var recognition = context.Recognition
+            ?? throw new InvalidOperationException("No processing step recognized the text.");
+
+        if (context.Derived is { } derived)
+        {
+            return new PageRecognition(
+                derived.Text,
+                derived.Confidence,
+                recognition,
+                derived.SuggestedRole,
+                context.DerivationVersion);
+        }
+
+        var confidence = recognition.AverageWordConfidence is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
+
+        return new PageRecognition(recognition.Text, confidence, recognition, PageRole.Text, DerivationVersion: 0);
     }
 
     private static string Describe(Exception exception)

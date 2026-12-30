@@ -9,6 +9,7 @@ using Bindery.Core.Scanning;
 using Bindery.Core.Splitting;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
+using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -40,6 +41,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageSplitService>());
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
+        Assert.NotNull(provider.GetService<IOutdatedPageDeriver>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());
         Assert.NotNull(provider.GetService<IBookTextService>());
         Assert.NotNull(provider.GetService<IBookOutlineService>());
@@ -49,7 +51,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookCoverThumbnails>());
         Assert.NotNull(provider.GetService<ILibraryService>());
         Assert.NotNull(provider.GetService<IReaderService>());
-        Assert.Equal(["prepare", "recognize", "arrange", "classify"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
+        Assert.Equal(["prepare", "recognize", "derive"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
     [Fact]
@@ -73,8 +75,8 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IGutterDetector, FakeGutterDetector>();
         services.AddSingleton<IPagePreparer, FakePagePreparer>();
         services.AddSingleton<IOcrEngine, FakeOcrEngine>();
-        services.AddSingleton<IReadingOrder, FakeReadingOrder>();
-        services.AddSingleton<IPageRoleClassifier, FakePageRoleClassifier>();
+        services.AddSingleton<IPageDerivation, FakePageDerivation>();
+        services.AddSingleton<IPageDerivationRepository, InMemoryPageDerivationRepository>();
         services.AddSingleton<IPageTextRepository, InMemoryPageTextRepository>();
         services.AddSingleton<IPageLayoutRepository, InMemoryPageLayoutRepository>();
         services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
