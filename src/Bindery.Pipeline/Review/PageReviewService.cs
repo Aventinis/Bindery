@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Storage;
@@ -9,7 +10,8 @@ namespace Bindery.Pipeline.Review;
 /// <remarks>
 /// A recognized page is shown with the paragraphs and headings of its layout (<see cref="IEditableTextFormatter"/>),
 /// so saving it unchanged apart from a typo keeps them. Restoring the recognized text derives it from the stored
-/// layout again (<see cref="IPageDerivation"/>), the same way processing does – instantly, without the photo.
+/// layout again (<see cref="IPageDerivation"/>), the same way processing does – instantly, without the photo. The
+/// layout's words come along with their places, so the review can mark the doubtful ones in the image.
 /// </remarks>
 internal sealed class PageReviewService(
     IPageRepository pages,
@@ -26,7 +28,9 @@ internal sealed class PageReviewService(
         var text = await texts.GetAsync(pageId, cancellationToken);
         var layout = await layouts.GetAsync(pageId, cancellationToken);
 
-        return new PageReview(page, EditableText(pageId, text, layout), text?.Source, text?.Confidence, layout is not null);
+        var words = text?.Source == PageTextSource.UserEdited ? null : WordsOf(layout);
+
+        return new PageReview(page, EditableText(pageId, text, layout), text?.Source, text?.Confidence, layout is not null, words);
     }
 
     public async Task<bool> SaveAsync(Guid pageId, string text, CancellationToken cancellationToken = default)
@@ -77,6 +81,23 @@ internal sealed class PageReviewService(
     }
 
     /// <summary>Unix line endings, no spaces at the ends of lines and no blank lines at the start or end.</summary>
+    /// <summary>The words of the layout with their place, to mark them in the review; <see langword="null"/> without one.</summary>
+    private static ReviewWords? WordsOf(OcrResult? layout)
+    {
+        if (layout is null)
+        {
+            return null;
+        }
+
+        var words = layout.Blocks
+            .SelectMany(block => block.Lines)
+            .SelectMany(line => line.Words)
+            .Select(word => new ReviewWord(WordText.Core(word.Text), word.Confidence, word.Bounds))
+            .ToList();
+
+        return new ReviewWords(new PixelSize(layout.ImageWidth, layout.ImageHeight), words);
+    }
+
     private static string Normalize(string text)
     {
         var lines = text.ReplaceLineEndings("\n").Split('\n').Select(line => line.TrimEnd());

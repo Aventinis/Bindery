@@ -71,7 +71,7 @@ internal sealed class PageWordExtractor : IPageWordExtractor
                 continue;
             }
 
-            var core = WordToken.Core(texts[index]);
+            var core = WordText.Core(texts[index]);
 
             if (core.Length > 0)
             {

@@ -87,6 +87,12 @@ public sealed partial class ReviewWordSuggestions(
         HasVisible = Visible.Count > 0;
     }
 
+    /// <summary>The suggestions for the page that the user has not dealt with.</summary>
+    public IReadOnlyList<WordSuggestion> ForPage(Guid? pageId)
+    {
+        return pageId is { } id && _byPage.TryGetValue(id, out var list) ? list : [];
+    }
+
     /// <summary>Whether the page has suggestions the user has not dealt with.</summary>
     public bool Has(Guid pageId)
     {

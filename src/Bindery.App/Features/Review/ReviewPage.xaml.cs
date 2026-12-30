@@ -19,6 +19,7 @@ public partial class ReviewPage : ContentPage
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.PageShown += OnPageShown;
         viewModel.WordReplaced += OnWordReplaced;
+        viewModel.WordSelected += OnWordSelected;
     }
 
     protected override async void OnAppearing()
@@ -90,6 +91,25 @@ public partial class ReviewPage : ContentPage
     private void OnWordReplaced(object? sender, int position)
     {
         TextEditor.CursorPosition = Math.Min(position, TextEditor.Text?.Length ?? 0);
+    }
+
+    /// <summary>
+    /// Selects the chosen word in the text, with the keyboard open to correct it, and enlarges the image around it (it
+    /// stays there while the keyboard resizes the screen).
+    /// </summary>
+    private void OnWordSelected(object? sender, ReviewWordSelection selection)
+    {
+        if (_viewModel.ShowText)
+        {
+            TextEditor.Focus();
+            TextEditor.CursorPosition = selection.Position;
+            TextEditor.SelectionLength = selection.Length;
+        }
+
+        if (selection.Bounds is { } bounds && _viewModel.ShowImage)
+        {
+            PageImage.FocusOn(bounds);
+        }
     }
 
     /// <summary>Gives the whole area to the image or the text, or splits it between them.</summary>

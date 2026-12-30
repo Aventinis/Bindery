@@ -14,6 +14,17 @@ public sealed class TextConfidenceTests
         Assert.Equal(expected, TextConfidence.IsUncertain(PageTextSource.Ocr, confidence));
     }
 
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(0.49, true)]
+    [InlineData(0.5, false)]
+    [InlineData(0.9, false)]
+    [InlineData(null, false)]
+    public void IsUncertainWord_ComparesTheWordConfidenceWithTheThreshold(double? confidence, bool expected)
+    {
+        Assert.Equal(expected, TextConfidence.IsUncertainWord(confidence));
+    }
+
     [Fact]
     public void IsUncertain_IsFalseForTextTheUserEdited()
     {

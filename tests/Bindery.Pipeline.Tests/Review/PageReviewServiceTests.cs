@@ -1,6 +1,8 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Storage;
+using Bindery.Core.Text;
 using Bindery.Pipeline.Review;
 using Bindery.Pipeline.Tests.Infrastructure;
 
@@ -36,6 +38,39 @@ public sealed class PageReviewServiceTests
         Assert.True(review.CanRevert);
         Assert.True(review.IsUncertain);
         Assert.False(review.IsEdited);
+    }
+
+    [Fact]
+    public async Task LoadAsync_ReturnsTheWordsOfTheLayoutWithTheirPlace()
+    {
+        Recognized("„recognized,", 0.65);
+
+        var review = await Service().LoadAsync(_page.Id, Ct);
+
+        Assert.NotNull(review.Words);
+        Assert.Equal(new PixelSize(800, 1200), review.Words.ImageSize);
+        Assert.Equal(new ReviewWord("recognized", 0.8, new OcrBoundingBox(10, 10, 200, 20)), Assert.Single(review.Words.Words));
+    }
+
+    [Fact]
+    public async Task LoadAsync_ReturnsNoWordsForTextTheUserEdited()
+    {
+        Recognized("recognized", 0.65);
+        await _texts.SaveAsync(_page.Id, "edited", PageTextSource.UserEdited, 0.65, Ct);
+
+        var review = await Service().LoadAsync(_page.Id, Ct);
+
+        Assert.Null(review.Words);
+    }
+
+    [Fact]
+    public async Task LoadAsync_ReturnsNoWordsWithoutLayout()
+    {
+        await _texts.SaveAsync(_page.Id, "recognized before layouts", PageTextSource.Ocr, 0.9, Ct);
+
+        var review = await Service().LoadAsync(_page.Id, Ct);
+
+        Assert.Null(review.Words);
     }
 
     [Fact]
@@ -126,6 +161,7 @@ public sealed class PageReviewServiceTests
         Assert.Equal(0.8, text.Confidence);
         Assert.Equal("formatted: layout", review.Text);
         Assert.False(review.IsEdited);
+        Assert.NotNull(review.Words);
     }
 
     [Fact]

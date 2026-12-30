@@ -13,9 +13,21 @@ public static class TextConfidence
     /// </summary>
     public const double MinConfidence = 0.7;
 
+    /// <summary>
+    /// A recognized word below this confidence is uncertain and marked in the review. On a book of 400 pages (#56)
+    /// this marks about one word per page, almost half of them unknown to a dictionary (5 % of all words are).
+    /// </summary>
+    public const double MinWordConfidence = 0.5;
+
     /// <summary>Whether a page text from <paramref name="source"/> with <paramref name="confidence"/> is uncertain.</summary>
     public static bool IsUncertain(PageTextSource source, double? confidence)
     {
         return source == PageTextSource.Ocr && confidence < MinConfidence;
+    }
+
+    /// <summary>Whether a recognized word with <paramref name="confidence"/> is uncertain; unknown confidence is not.</summary>
+    public static bool IsUncertainWord(double? confidence)
+    {
+        return confidence < MinWordConfidence;
     }
 }
