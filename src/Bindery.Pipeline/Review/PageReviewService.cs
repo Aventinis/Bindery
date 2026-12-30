@@ -8,8 +8,8 @@ namespace Bindery.Pipeline.Review;
 /// <inheritdoc cref="IPageReviewService"/>
 /// <remarks>
 /// A recognized page is shown with the paragraphs and headings of its layout (<see cref="IEditableTextFormatter"/>),
-/// so saving it unchanged apart from a typo keeps them. Restoring the recognized text arranges the stored layout
-/// again (<see cref="IReadingOrder"/>), the same way processing does – instantly, without the photo.
+/// so saving it unchanged apart from a typo keeps them. Restoring the recognized text derives it from the stored
+/// layout again (<see cref="IPageDerivation"/>), the same way processing does – instantly, without the photo.
 /// </remarks>
 internal sealed class PageReviewService(
     IPageRepository pages,
@@ -17,7 +17,7 @@ internal sealed class PageReviewService(
     IPageLayoutRepository layouts,
     IPageLineExtractor extractor,
     IEditableTextFormatter formatter,
-    IReadingOrder readingOrder) : IPageReviewService
+    IPageDerivation derivation) : IPageReviewService
 {
     public async Task<PageReview> LoadAsync(Guid pageId, CancellationToken cancellationToken = default)
     {
@@ -53,7 +53,9 @@ internal sealed class PageReviewService(
         var layout = await layouts.GetAsync(pageId, cancellationToken)
             ?? throw new InvalidOperationException($"Page {pageId} has no stored layout to restore its text from.");
 
-        await texts.SaveAsync(pageId, readingOrder.Arrange(layout), PageTextSource.Ocr, Confidence(layout), cancellationToken);
+        var derived = derivation.Derive(layout);
+
+        await texts.SaveAsync(pageId, derived.Text, PageTextSource.Ocr, derived.Confidence, cancellationToken);
 
         return await LoadAsync(pageId, cancellationToken);
     }
@@ -72,12 +74,6 @@ internal sealed class PageReviewService(
         }
 
         return text?.Text ?? string.Empty;
-    }
-
-    /// <summary>The confidence processing stores for a layout.</summary>
-    private static double? Confidence(OcrResult layout)
-    {
-        return layout.AverageWordConfidence is { } value ? Math.Clamp(value, 0, 1) : null;
     }
 
     /// <summary>Unix line endings, no spaces at the ends of lines and no blank lines at the start or end.</summary>

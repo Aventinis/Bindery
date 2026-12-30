@@ -54,43 +54,35 @@ public sealed class ProcessingStepTests : IDisposable
     }
 
     [Fact]
-    public async Task ArrangeTextStep_PutsTheRecognizedTextIntoReadingOrder()
+    public async Task DeriveTextStep_DerivesTextAndRoleFromTheLayout()
     {
-        var readingOrder = new FakeReadingOrder();
+        var derivation = new FakePageDerivation { Role = PageRole.Contents };
         var context = CreateContext();
         context.Recognition = FakeProcessingStep.Result("Recognized");
 
-        await new ArrangeTextStep(readingOrder).ExecuteAsync(context, Token);
+        await new DeriveTextStep(derivation).ExecuteAsync(context, Token);
 
-        Assert.Same(context.Recognition, Assert.Single(readingOrder.Calls));
-        Assert.Equal("Arranged: Recognized", context.Text);
+        Assert.Same(context.Recognition, Assert.Single(derivation.Calls));
+        Assert.Equal("Arranged: Recognized", context.Derived?.Text);
+        Assert.Equal(PageRole.Contents, context.Derived?.SuggestedRole);
     }
 
     [Fact]
-    public async Task ArrangeTextStep_NeedsARecognition()
+    public async Task DeriveTextStep_RecordsTheVersionOfTheRules()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ArrangeTextStep(new FakeReadingOrder()).ExecuteAsync(CreateContext(), Token));
-    }
-
-    [Fact]
-    public async Task ClassifyPageStep_SuggestsTheRoleFromTheLayout()
-    {
-        var classifier = new FakePageRoleClassifier { Role = PageRole.Contents };
         var context = CreateContext();
         context.Recognition = FakeProcessingStep.Result("Recognized");
 
-        await new ClassifyPageStep(classifier).ExecuteAsync(context, Token);
+        await new DeriveTextStep(new FakePageDerivation { Version = 7 }).ExecuteAsync(context, Token);
 
-        Assert.Same(context.Recognition, Assert.Single(classifier.Calls));
-        Assert.Equal(PageRole.Contents, context.SuggestedRole);
+        Assert.Equal(7, context.DerivationVersion);
     }
 
     [Fact]
-    public async Task ClassifyPageStep_NeedsARecognition()
+    public async Task DeriveTextStep_NeedsARecognition()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => new ClassifyPageStep(new FakePageRoleClassifier()).ExecuteAsync(CreateContext(), Token));
+            () => new DeriveTextStep(new FakePageDerivation()).ExecuteAsync(CreateContext(), Token));
     }
 
     private PageProcessingContext CreateContext()

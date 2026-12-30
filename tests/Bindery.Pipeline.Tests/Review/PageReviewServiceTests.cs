@@ -18,7 +18,7 @@ public sealed class PageReviewServiceTests
 
     private readonly InMemoryPageTextRepository _texts = new();
     private readonly InMemoryPageLayoutRepository _layouts = new();
-    private readonly FakeReadingOrder _readingOrder = new();
+    private readonly FakePageDerivation _derivation = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -145,7 +145,7 @@ public sealed class PageReviewServiceTests
             _layouts,
             new RecordingPageLineExtractor(),
             new RecordingEditableTextFormatter(),
-            _readingOrder);
+            _derivation);
     }
 
     /// <summary>Stores a recognized text and a layout whose one word has a confidence of 0.8.</summary>

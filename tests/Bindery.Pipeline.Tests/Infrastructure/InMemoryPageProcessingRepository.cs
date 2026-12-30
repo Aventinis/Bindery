@@ -21,6 +21,9 @@ internal sealed class InMemoryPageProcessingRepository(
     /// <summary>Stored layouts by page id.</summary>
     public ConcurrentDictionary<Guid, OcrResult> Layouts { get; } = new();
 
+    /// <summary>Stored derivation versions by page id.</summary>
+    public ConcurrentDictionary<Guid, int> DerivationVersions { get; } = new();
+
     /// <summary>Order in which pages were claimed.</summary>
     public ConcurrentQueue<Guid> Claimed { get; } = new();
 
@@ -82,6 +85,7 @@ internal sealed class InMemoryPageProcessingRepository(
         {
             Texts[pageId] = (recognition.Text, recognition.Confidence);
             Layouts[pageId] = recognition.Layout;
+            DerivationVersions[pageId] = recognition.DerivationVersion;
         }
 
         return Task.FromResult(completed);

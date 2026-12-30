@@ -73,8 +73,9 @@ internal static class TestData
         string text,
         double? confidence,
         OcrResult layout,
-        PageRole role = PageRole.Text)
+        PageRole role = PageRole.Text,
+        int derivationVersion = 1)
     {
-        return new PageRecognition(text, confidence, layout, role);
+        return new PageRecognition(text, confidence, layout, role, derivationVersion);
     }
 }

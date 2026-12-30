@@ -118,6 +118,30 @@ public sealed class SchemaMigratorTests : IDisposable
     }
 
     [Fact]
+    public async Task MigrateAsync_LetsExistingRecognizedPagesBeDerivedAgain()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator(MigrationCatalog.All.Take(7).ToList()).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                """
+                INSERT INTO books (id, title, status, created_at, updated_at) VALUES ('0190a000-0000-7000-8000-00000000000b', 'Old', 0, 0, 0);
+                INSERT INTO captures (id, book_id, position, mode, captured_at) VALUES ('0190a000-0000-7000-8000-00000000000c', '0190a000-0000-7000-8000-00000000000b', 0, 1, 0);
+                INSERT INTO pages (id, book_id, capture_id, side, processing_state, processing_error) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', '0190a000-0000-7000-8000-00000000000b', '0190a000-0000-7000-8000-00000000000c', 0, 2, NULL);
+                INSERT INTO page_layouts (page_id, image_width, image_height, layout, updated_at) VALUES
+                    ('0190a000-0000-7000-8000-0000000000d0', 100, 100, '{}', 0);
+                """);
+        }
+
+        var outdated = await _storage.Derivations.GetOutdatedAsync(1, 10, Ct);
+
+        Assert.Equal(Guid.Parse("0190a000-0000-7000-8000-0000000000d0"), Assert.Single(outdated).PageId);
+    }
+
+    [Fact]
     public async Task MigrateAsync_KeepsExistingChaptersAsTheUsersAtTheFirstParagraph()
     {
         Directory.CreateDirectory(_storage.RootDirectory);

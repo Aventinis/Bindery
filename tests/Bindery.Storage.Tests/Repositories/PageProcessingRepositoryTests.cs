@@ -180,6 +180,40 @@ public sealed class PageProcessingRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task CompleteAsync_StoresTheDerivationVersion()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+
+        await _storage.Processing.CompleteAsync(left.Id, TestData.Recognition("Text", null, _layout, derivationVersion: 2), Ct);
+
+        Assert.Empty(await _storage.Derivations.GetOutdatedAsync(2, 10, Ct));
+        Assert.Equal([left.Id], (await _storage.Derivations.GetOutdatedAsync(3, 10, Ct)).Select(page => page.PageId));
+    }
+
+    [Fact]
+    public async Task CompleteAsync_StoresTheDerivationVersionEvenWhenTheUserEditedTheText()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Texts.SaveAsync(left.Id, "Corrected by hand", PageTextSource.UserEdited, null, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+
+        await _storage.Processing.CompleteAsync(left.Id, TestData.Recognition("Text", null, _layout, derivationVersion: 2), Ct);
+
+        Assert.Empty(await _storage.Derivations.GetOutdatedAsync(2, 10, Ct));
+    }
+
+    [Fact]
+    public async Task CompleteAsync_RejectsANegativeDerivationVersion()
+    {
+        var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        await _storage.Processing.ClaimNextAsync(null, Ct);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => _storage.Processing.CompleteAsync(left.Id, TestData.Recognition("Text", null, _layout, derivationVersion: -1), Ct));
+    }
+
+    [Fact]
     public async Task CompleteAsync_RejectsAnUndefinedRole()
     {
         var (_, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);

@@ -35,7 +35,7 @@ public sealed class BookProcessingServiceTests : IDisposable
     {
         await AddPagesAsync();
         var claimed = await _queue.ClaimNextAsync(null, Token);
-        await _queue.CompleteAsync(claimed!.Id, new PageRecognition("Text", null, FakeProcessingStep.Result("Text"), PageRole.Text), Token);
+        await _queue.CompleteAsync(claimed!.Id, new PageRecognition("Text", null, FakeProcessingStep.Result("Text"), PageRole.Text, DerivationVersion: 1), Token);
 
         Assert.Equal(new BookProcessingProgress(2, 1, 0), await _service.GetProgressAsync(_bookId, Token));
     }
