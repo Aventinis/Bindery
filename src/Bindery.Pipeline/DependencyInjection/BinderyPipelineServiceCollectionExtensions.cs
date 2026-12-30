@@ -57,6 +57,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
         services.AddSingleton<IBookProcessingService, BookProcessingService>();
         services.AddSingleton<IBookTextService, BookTextService>();
+        services.AddSingleton<IWordSuggestionService, WordSuggestionService>();
         services.AddSingleton<IBookOutlineService, BookOutlineService>();
         services.AddSingleton<IBookContentService, BookContentService>();
         services.AddSingleton<IPageReviewService, PageReviewService>();

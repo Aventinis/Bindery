@@ -46,6 +46,8 @@ internal sealed class TestStorage : IDisposable
 
     public IChapterRepository Chapters => Get<IChapterRepository>();
 
+    public IWordDismissalRepository WordDismissals => Get<IWordDismissalRepository>();
+
     public IReadingPositionRepository ReadingPositions => Get<IReadingPositionRepository>();
 
     public IReaderSettingsRepository ReaderSettings => Get<IReaderSettingsRepository>();

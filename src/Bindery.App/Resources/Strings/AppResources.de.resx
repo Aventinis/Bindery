@@ -436,7 +436,7 @@
     <value>{0} – nicht Teil des Buchtexts</value>
   </data>
   <data name="ReviewNoUncertain" xml:space="preserve">
-    <value>Keine weitere Seite mit unsicherem Text.</value>
+    <value>Keine weitere Seite mit unsicherem Text oder zu prüfenden Wörtern.</value>
   </data>
   <data name="ReviewSaved" xml:space="preserve">
     <value>Gespeichert.</value>
@@ -484,7 +484,7 @@
     <value>{0} Seiten mit unsicherem Text</value>
   </data>
   <data name="ReviewNextUncertainDescription" xml:space="preserve">
-    <value>Nächste Seite mit unsicherem Text</value>
+    <value>Nächste Seite mit unsicherem Text oder zu prüfenden Wörtern</value>
   </data>
   <data name="PagesExport" xml:space="preserve">
     <value>Exportieren</value>
@@ -669,5 +669,20 @@
   <data name="ReaderSettingsButton" xml:space="preserve">
     <value>Aa</value>
     <comment>Toolbar button that opens the reader's display settings; short so the book title keeps its room.</comment>
+  </data>
+  <data name="ReviewSuggestionsTitle" xml:space="preserve">
+    <value>Vermutlich falsch erkannt</value>
+  </data>
+  <data name="ReviewSuggestionReplace" xml:space="preserve">
+    <value>Ersetzen</value>
+  </data>
+  <data name="ReviewSuggestionKeep" xml:space="preserve">
+    <value>Behalten</value>
+  </data>
+  <data name="ReviewSuggestionReplaceDescription" xml:space="preserve">
+    <value>Wort durch den Vorschlag ersetzen</value>
+  </data>
+  <data name="ReviewSuggestionKeepDescription" xml:space="preserve">
+    <value>Wort in diesem Buch so behalten</value>
   </data>
 </root>

@@ -18,6 +18,7 @@ public partial class ReviewPage : ContentPage
         BindingContext = viewModel;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.PageShown += OnPageShown;
+        viewModel.WordReplaced += OnWordReplaced;
     }
 
     protected override async void OnAppearing()
@@ -83,6 +84,12 @@ public partial class ReviewPage : ContentPage
     {
         TextEditor.Unfocus();
         TextEditor.CursorPosition = 0;
+    }
+
+    /// <summary>After a word was replaced the text stays at that word instead of jumping to its end.</summary>
+    private void OnWordReplaced(object? sender, int position)
+    {
+        TextEditor.CursorPosition = Math.Min(position, TextEditor.Text?.Length ?? 0);
     }
 
     /// <summary>Gives the whole area to the image or the text, or splits it between them.</summary>

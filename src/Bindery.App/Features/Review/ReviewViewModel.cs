@@ -14,7 +14,7 @@ namespace Bindery.App.Features.Review;
 /// <summary>
 /// State of the text review: one page at a time with the image text recognition saw and its text to correct,
 /// stepping through the pages of the book text. Changes are saved when the user saves, steps to another page or
-/// leaves.
+/// leaves. Probably misread words of the page are listed with a correction to apply or to keep the word.
 /// </summary>
 public sealed partial class ReviewViewModel(
     IPageReviewService reviews,
@@ -23,6 +23,7 @@ public sealed partial class ReviewViewModel(
     IPageTextRepository textRepository,
     IBookProcessingService processing,
     ReviewImageCache images,
+    ReviewWordSuggestions suggestions,
     ILogger<ReviewViewModel> logger) : ObservableObject, IQueryAttributable
 {
     /// <summary>Query parameter carrying the id of the book.</summary>
@@ -42,7 +43,13 @@ public sealed partial class ReviewViewModel(
     /// <summary>Raised after another page is shown, so the view can start at the top of its text.</summary>
     public event EventHandler? PageShown;
 
+    /// <summary>Raised after a word was replaced, with its place in the text, so the view can show it there.</summary>
+    public event EventHandler<int>? WordReplaced;
+
     public Guid BookId { get; private set; }
+
+    /// <summary>The probably misread words of the page shown.</summary>
+    public ReviewWordSuggestions Suggestions => suggestions;
 
     [ObservableProperty]
     public partial string PositionText { get; private set; } = string.Empty;
@@ -134,6 +141,7 @@ public sealed partial class ReviewViewModel(
     public void StopWatching()
     {
         processing.ProgressChanged -= OnProgressChanged;
+        suggestions.Cancel();
         _imageLoad?.Cancel();
         images.Clear();
     }
@@ -160,15 +168,20 @@ public sealed partial class ReviewViewModel(
         return StepToAsync(_index + 1);
     }
 
-    /// <summary>Steps to the next page with uncertain text after the current one, starting over at the end.</summary>
+    /// <summary>
+    /// Steps to the next page with uncertain text or probably misread words after the current one, starting over at
+    /// the end.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanStep))]
     private Task NextUncertainAsync()
     {
         for (var offset = 1; offset < _pages.Count; offset++)
         {
             var index = (_index + offset) % _pages.Count;
+            var pageId = _pages[index].Id;
+            var isUncertain = _statuses.TryGetValue(pageId, out var status) && status.IsUncertain;
 
-            if (_statuses.TryGetValue(_pages[index].Id, out var status) && status.IsUncertain)
+            if (isUncertain || suggestions.Has(pageId))
             {
                 return StepToAsync(index);
             }
@@ -185,6 +198,39 @@ public sealed partial class ReviewViewModel(
         if (await SaveChangesAsync(CancellationToken.None))
         {
             InfoMessage = AppResources.ReviewSaved;
+        }
+    }
+
+    /// <summary>Replaces the misread word by the suggestion everywhere on the page; saved like any other change.</summary>
+    [RelayCommand]
+    private void ReplaceWord(WordSuggestion suggestion)
+    {
+        var position = suggestion.FindIn(Text);
+
+        if (!IsEditable || position < 0)
+        {
+            return;
+        }
+
+        Text = suggestion.ApplyTo(Text);
+        WordReplaced?.Invoke(this, position);
+    }
+
+    /// <summary>Keeps the word as it is: it gets no suggestion in this book again.</summary>
+    [RelayCommand]
+    private async Task KeepWordAsync(WordSuggestion suggestion)
+    {
+        ErrorMessage = null;
+
+        try
+        {
+            await suggestions.KeepAsync(BookId, suggestion);
+            suggestions.Show(_pageId, Text, IsEditable);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Keeping a word in book {BookId} failed.", BookId);
+            ErrorMessage = AppResources.ReviewSaveFailed;
         }
     }
 
@@ -216,6 +262,8 @@ public sealed partial class ReviewViewModel(
 
             if (saved)
             {
+                // Edited text counts as checked: the page has no suggestions any more.
+                suggestions.Forget(pageId);
                 ShowReview(await reviews.LoadAsync(pageId, cancellationToken));
             }
             else
@@ -248,6 +296,7 @@ public sealed partial class ReviewViewModel(
         {
             ShowReview(await reviews.RevertAsync(pageId, CancellationToken.None));
             InfoMessage = AppResources.ReviewReverted;
+            LoadSuggestions();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -324,6 +373,7 @@ public sealed partial class ReviewViewModel(
 
         _index = -1;
         await ShowPageAsync(index, cancellationToken);
+        LoadSuggestions();
     }
 
     private async Task LoadStatusesAsync(CancellationToken cancellationToken)
@@ -363,6 +413,22 @@ public sealed partial class ReviewViewModel(
         if (review.Source is { } source)
         {
             _statuses[review.Page.Id] = new PageTextStatus(review.Page.Id, source, review.Confidence);
+        }
+
+        suggestions.Show(_pageId, Text, IsEditable);
+    }
+
+    partial void OnTextChanged(string value)
+    {
+        suggestions.Show(_pageId, value, IsEditable);
+    }
+
+    /// <summary>Finds the probably misread words of the book in the background, then shows those of the page.</summary>
+    private async void LoadSuggestions()
+    {
+        if (await suggestions.LoadAsync(BookId))
+        {
+            suggestions.Show(_pageId, Text, IsEditable);
         }
     }
 

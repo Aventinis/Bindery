@@ -439,7 +439,7 @@
     <value>{0} – not part of the book text</value>
   </data>
   <data name="ReviewNoUncertain" xml:space="preserve">
-    <value>No other page with uncertain text.</value>
+    <value>No other page with uncertain text or words to check.</value>
   </data>
   <data name="ReviewSaved" xml:space="preserve">
     <value>Saved.</value>
@@ -487,7 +487,7 @@
     <value>{0} pages with uncertain text</value>
   </data>
   <data name="ReviewNextUncertainDescription" xml:space="preserve">
-    <value>Next page with uncertain text</value>
+    <value>Next page with uncertain text or words to check</value>
   </data>
   <data name="PagesExport" xml:space="preserve">
     <value>Export</value>
@@ -672,5 +672,23 @@
   <data name="ReaderSettingsButton" xml:space="preserve">
     <value>Aa</value>
     <comment>Toolbar button that opens the reader's display settings; short so the book title keeps its room.</comment>
+  </data>
+  <data name="ReviewSuggestionsTitle" xml:space="preserve">
+    <value>Possibly misread</value>
+    <comment>Above the list of words that text recognition probably misread, each with a correction.</comment>
+  </data>
+  <data name="ReviewSuggestionReplace" xml:space="preserve">
+    <value>Replace</value>
+    <comment>Replaces the misread word with the suggested one on this page.</comment>
+  </data>
+  <data name="ReviewSuggestionKeep" xml:space="preserve">
+    <value>Keep</value>
+    <comment>Keeps the word as it is; it is not suggested again in this book.</comment>
+  </data>
+  <data name="ReviewSuggestionReplaceDescription" xml:space="preserve">
+    <value>Replace the word with the suggestion</value>
+  </data>
+  <data name="ReviewSuggestionKeepDescription" xml:space="preserve">
+    <value>Keep the word as it is in this book</value>
   </data>
 </root>
