@@ -52,6 +52,15 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyText_RegistersTheCheckForMisreadWords()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<IPageWordExtractor>());
+        Assert.NotNull(provider.GetService<IWordSuggester>());
+    }
+
+    [Fact]
     public void AddBinderyText_RegistersTheTextPostProcessing()
     {
         using var provider = new ServiceCollection().AddBinderyText().BuildServiceProvider();

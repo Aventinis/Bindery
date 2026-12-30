@@ -44,6 +44,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IOutdatedPageDeriver>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());
         Assert.NotNull(provider.GetService<IBookTextService>());
+        Assert.NotNull(provider.GetService<IWordSuggestionService>());
         Assert.NotNull(provider.GetService<IBookOutlineService>());
         Assert.NotNull(provider.GetService<IBookContentService>());
         Assert.NotNull(provider.GetService<IPageReviewService>());
@@ -82,6 +83,9 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
         services.AddSingleton<IEditableTextFormatter, RecordingEditableTextFormatter>();
         services.AddSingleton<IBookTextComposer, RecordingBookTextComposer>();
+        services.AddSingleton<IPageWordExtractor, RecordingPageWordExtractor>();
+        services.AddSingleton<IWordSuggester, RecordingWordSuggester>();
+        services.AddSingleton<IWordDismissalRepository, InMemoryWordDismissalRepository>();
         services.AddSingleton<IBookRepository, InMemoryBookRepository>();
         services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();
         services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());

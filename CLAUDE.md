@@ -131,8 +131,8 @@ src/
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
                          ChapterSource; TextConfidence (the one rule which page texts are uncertain)
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue,
-                         IPageDerivationRepository → OutdatedPage), IBookFileStore, IStorageMaintenance,
-                         EntityNotFoundException
+                         IPageDerivationRepository → OutdatedPage, IWordDismissalRepository), IBookFileStore,
+                         IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
@@ -148,7 +148,10 @@ src/
                          IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
                          suggestions), IBookContentService (export entry point → BookContent: book, cover page,
                          sections); review: IEditableTextFormatter (PageLines → the text the user edits),
-                         IPageReviewService (load / save / revert one page → PageReview)
+                         IPageReviewService (load / save / revert one page → PageReview); misread words:
+                         IPageWordExtractor (layout or text → PageWords of RecognizedWords), IWordSuggester (→
+                         PageWordSuggestions of WordSuggestion: IsIn / FindIn / ApplyTo a text), IWordSuggestionService
+                         (stored book → suggestions; keep a word)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
     Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
@@ -165,7 +168,8 @@ src/
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
                          fails pages atomically (state transitions on the pages table); PageDerivationRepository
                          (pages derived by older rules, replaces their text and suggested role); PageLayoutRepository;
-                         ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books)
+                         ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books);
+                         WordDismissalRepository (words the user kept, per book)
     Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
@@ -186,6 +190,9 @@ src/
   Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing, chapters
     Derivation/          PageDerivation (IPageDerivation): reading order + role classifier + average confidence;
                          CurrentVersion is raised whenever ReadingOrder/ or PageRoles/ change
+    WordCheck/           PageWordExtractor (whole words with their confidence; parts of a word broken at a line end,
+                         also with the hyphen on its own, are left out) → WordSuggester: book vocabulary (case
+                         ignored) + OcrConfusions (a/ä, B/ß, rn/m, l/I/1, …, one place at a time) + WordSuggestionRules
     ReadingOrder/        ArrangedPage: LayoutRegions (bands at wide gaps, columns only if both sides hold running
                          text) → RowBuilder (pieces join a row where the facing word ends lie level; drop caps go in
                          front of the first line beside them) → ArrangedRows with geometry, LineHeight;
@@ -227,7 +234,8 @@ src/
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText;
                          BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
-                         cover defaults to the first page)
+                         cover defaults to the first page); WordSuggestionService (book text pages: edited text →
+                         checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
     Library/             LibraryService; BookCoverThumbnails: cover page (chosen, else first page, else first photo)
@@ -256,8 +264,10 @@ src/
                          photo (ParagraphCatalog) to add a chapter
                          Split: split line editor – drag/tap the line, detect again, step through double pages
                          Review: prepared page image (ReviewImageCache, ZoomImage) above the editable text, view
-                         toggle, step through the book text pages, next uncertain page, save (also on stepping and
-                         leaving), discard changes, retake the photo; the keyboard resizes the screen here only
+                         toggle, step through the book text pages, next uncertain page (or page with misread words),
+                         save (also on stepping and leaving), discard changes, retake the photo; misread words of the
+                         page (ReviewWordSuggestions, loaded in the background) with Replace / Keep; the keyboard
+                         resizes the screen here only
                          Export: what the e-book lacks (pages without text, uncertain pages → Review), create the
                          EPUB, share it, save it to Downloads
                          Reader: HybridWebView (HybridRoot "reader" = Bindery.Reader.Web/src) that requests
@@ -380,6 +390,13 @@ Further rules:
   stores the text as `UserEdited` and keeps the confidence; discarding restores the recognized text from the stored
   layout (no new OCR). Retaking a photo or changing its mode creates new pages, so the user's text edits on it are
   lost – the app warns first. The review shows the prepared image (transient, one file in the cache directory).
+- **Misread words** (#67, `word_dismissals`): suggestions are derived on demand, never stored. A word of a
+  recognized page gets one if it occurs at most twice in the book, was recognized with less than 0.8 confidence and
+  one typical misreading (`OcrConfusions`) turns it into a word the book uses at least three times and three times as
+  often – the book's own spelling, no dictionary. Pages the user edited count as checked: they get no suggestions but
+  their words count. Replacing changes the editor text only (saved like any edit); keeping a word stores it per book
+  (case ignored, deleted with the book), so no page of the book suggests it again. In doubt no suggestion; nothing
+  is replaced without the user.
 - **Chapters** (`chapters`, `chapter_dismissals`): a chapter starts at a paragraph of a page – the index among
   the paragraphs that *begin* on that page in the composed book text (a paragraph carried over from the previous
   page does not count); several chapters may start on one page. Chapters are either `Suggested` (from headings

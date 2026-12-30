@@ -16,6 +16,7 @@ public static class ReviewFeatureServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddTransient<ReviewImageCache>();
+        services.AddTransient<ReviewWordSuggestions>();
         services.AddTransient<ReviewViewModel>();
         services.AddTransient<ReviewPage>();
         Routing.RegisterRoute(Route, typeof(ReviewPage));

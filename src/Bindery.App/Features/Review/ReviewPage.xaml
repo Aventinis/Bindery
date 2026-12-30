@@ -6,6 +6,7 @@
     xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:review="clr-namespace:Bindery.App.Features.Review"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:text="clr-namespace:Bindery.Core.Text;assembly=Bindery.Core"
     x:DataType="review:ReviewViewModel"
     SafeAreaEdges="All"
     Title="{x:Static strings:AppResources.ReviewTitle}">
@@ -53,6 +54,69 @@
                 IsVisible="{Binding HasRoleText}"
                 Text="{Binding RoleText}"
                 TextColor="{StaticResource Gray500}" />
+
+            <!--  Probably misread words of the page, each with a correction  -->
+            <VerticalStackLayout
+                Margin="0,4,0,0"
+                IsVisible="{Binding Suggestions.HasVisible}"
+                Spacing="2">
+                <Label
+                    FontSize="13"
+                    Text="{x:Static strings:AppResources.ReviewSuggestionsTitle}"
+                    TextColor="{StaticResource Gray500}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Suggestions.Visible}" Spacing="2">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="text:WordSuggestion">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                <Label
+                                    AutomationId="ReviewSuggestion"
+                                    FontSize="15"
+                                    LineBreakMode="TailTruncation"
+                                    VerticalOptions="Center">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <!--  A monospaced font tells I, l and 1 apart  -->
+                                            <Span
+                                                FontFamily="monospace"
+                                                Text="{Binding Word}"
+                                                TextColor="#E67E22"
+                                                TextDecorations="Strikethrough" />
+                                            <Span Text="  →  " />
+                                            <Span
+                                                FontAttributes="Bold"
+                                                FontFamily="monospace"
+                                                Text="{Binding Suggestion}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Button
+                                    Grid.Column="1"
+                                    Padding="12,0"
+                                    Command="{Binding ReplaceWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
+                                    CommandParameter="{Binding .}"
+                                    FontSize="13"
+                                    HeightRequest="36"
+                                    SemanticProperties.Description="{x:Static strings:AppResources.ReviewSuggestionReplaceDescription}"
+                                    Text="{x:Static strings:AppResources.ReviewSuggestionReplace}" />
+                                <Button
+                                    Grid.Column="2"
+                                    Padding="12,0"
+                                    BackgroundColor="Transparent"
+                                    BorderColor="{StaticResource Primary}"
+                                    BorderWidth="1"
+                                    Command="{Binding KeepWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
+                                    CommandParameter="{Binding .}"
+                                    FontSize="13"
+                                    HeightRequest="36"
+                                    SemanticProperties.Description="{x:Static strings:AppResources.ReviewSuggestionKeepDescription}"
+                                    Text="{x:Static strings:AppResources.ReviewSuggestionKeep}"
+                                    TextColor="{StaticResource Primary}" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
             <Label
                 IsVisible="{Binding HasError}"
                 Text="{Binding ErrorMessage}"

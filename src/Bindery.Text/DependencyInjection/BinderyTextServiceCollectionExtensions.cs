@@ -4,6 +4,7 @@ using Bindery.Text.Derivation;
 using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
+using Bindery.Text.WordCheck;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -34,6 +35,8 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IBookTextComposer, BookTextComposer>();
         services.AddSingleton<IChapterSuggester, ChapterSuggester>();
         services.AddSingleton<IChapterDivider, ChapterDivider>();
+        services.AddSingleton<IPageWordExtractor, PageWordExtractor>();
+        services.AddSingleton<IWordSuggester, WordSuggester>();
 
         return services;
     }
