@@ -72,7 +72,11 @@
                                     AutomationId="ReviewSuggestion"
                                     FontSize="15"
                                     LineBreakMode="TailTruncation"
+                                    SemanticProperties.Description="{x:Static strings:AppResources.ReviewFindWordDescription}"
                                     VerticalOptions="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding SelectWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}" CommandParameter="{Binding Word}" />
+                                    </Label.GestureRecognizers>
                                     <Label.FormattedText>
                                         <FormattedString>
                                             <!--  A monospaced font tells I, l and 1 apart  -->
@@ -117,6 +121,38 @@
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
+            <!--  Words read with low confidence: a tap selects one in the text and shows it in the photo  -->
+            <VerticalStackLayout
+                Margin="0,4,0,0"
+                IsVisible="{Binding Marks.HasUncertain}"
+                Spacing="2">
+                <Label
+                    FontSize="13"
+                    Text="{x:Static strings:AppResources.ReviewUncertainWordsTitle}"
+                    TextColor="{StaticResource Gray500}" />
+                <FlexLayout BindableLayout.ItemsSource="{Binding Marks.Uncertain}" Wrap="Wrap">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="text:WordMark">
+                            <Button
+                                Margin="0,0,6,4"
+                                Padding="10,0"
+                                AutomationId="ReviewUncertainWord"
+                                BackgroundColor="Transparent"
+                                BorderColor="#E67E22"
+                                BorderWidth="1"
+                                Command="{Binding SelectWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
+                                CommandParameter="{Binding Word}"
+                                FontFamily="monospace"
+                                FontSize="14"
+                                HeightRequest="34"
+                                SemanticProperties.Description="{x:Static strings:AppResources.ReviewFindWordDescription}"
+                                Text="{Binding Word}"
+                                TextColor="#E67E22" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </FlexLayout>
+            </VerticalStackLayout>
+
             <Label
                 IsVisible="{Binding HasError}"
                 Text="{Binding ErrorMessage}"
@@ -134,7 +170,11 @@
             Grid.Row="1"
             RowDefinitions="*,*">
             <Grid BackgroundColor="Black" IsVisible="{Binding ShowImage}">
-                <controls:ZoomImage SourcePath="{Binding ImagePath}" />
+                <controls:ZoomImage
+                    x:Name="PageImage"
+                    ImagePixelSize="{Binding Marks.ImageSize}"
+                    Marks="{Binding Marks.ImageMarks}"
+                    SourcePath="{Binding ImagePath}" />
                 <ActivityIndicator
                     HorizontalOptions="Center"
                     IsRunning="{Binding IsImageLoading}"

@@ -685,4 +685,10 @@
   <data name="ReviewSuggestionKeepDescription" xml:space="preserve">
     <value>Wort in diesem Buch so behalten</value>
   </data>
+  <data name="ReviewUncertainWordsTitle" xml:space="preserve">
+    <value>Unsicher gelesen – Wort antippen, um es zu finden</value>
+  </data>
+  <data name="ReviewFindWordDescription" xml:space="preserve">
+    <value>Wort im Text und im Foto finden</value>
+  </data>
 </root>

@@ -129,7 +129,7 @@ src/
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph) + enums;
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
-                         ChapterSource; TextConfidence (the one rule which page texts are uncertain)
+                         ChapterSource; TextConfidence (the one rule which page texts and which words are uncertain)
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue,
                          IPageDerivationRepository → OutdatedPage, IWordDismissalRepository), IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
@@ -151,7 +151,9 @@ src/
                          IPageReviewService (load / save / revert one page → PageReview); misread words:
                          IPageWordExtractor (layout or text → PageWords of RecognizedWords), IWordSuggester (→
                          PageWordSuggestions of WordSuggestion: IsIn / FindIn / ApplyTo a text), IWordSuggestionService
-                         (stored book → suggestions; keep a word)
+                         (stored book → suggestions; keep a word); WordText (word without punctuation, whole-word
+                         search and replace), ReviewWords (layout words with boxes in PageReview), WordMarks (the one
+                         rule which words the review marks → WordMark: Suggestion, then Uncertain)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
     Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
@@ -266,8 +268,9 @@ src/
                          Review: prepared page image (ReviewImageCache, ZoomImage) above the editable text, view
                          toggle, step through the book text pages, next uncertain page (or page with misread words),
                          save (also on stepping and leaving), discard changes, retake the photo; misread words of the
-                         page (ReviewWordSuggestions, loaded in the background) with Replace / Keep; the keyboard
-                         resizes the screen here only
+                         page (ReviewWordSuggestions, loaded in the background) with Replace / Keep; uncertain words
+                         (ReviewWordMarks) as chips – a tap selects the word in the text and zooms the image to it;
+                         frames of all marked words over the image; the keyboard resizes the screen here only
                          Export: what the e-book lacks (pages without text, uncertain pages → Review), create the
                          EPUB, share it, save it to Downloads
                          Reader: HybridWebView (HybridRoot "reader" = Bindery.Reader.Web/src) that requests
@@ -283,7 +286,8 @@ src/
                          book.txt + removed.tsv + chapters.tsv per variant (post-processing and chapter suggestion
                          over its text pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview, ZoomImage: double tap, pinch and pan without a scroll
-                         view, double taps found from single taps)
+                         view, double taps found from single taps; ImageMark frames drawn over the fitted image,
+                         FocusOn a box)
     Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left",
                          UncertainPages)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
@@ -390,6 +394,10 @@ Further rules:
   stores the text as `UserEdited` and keeps the confidence; discarding restores the recognized text from the stored
   layout (no new OCR). Retaking a photo or changing its mode creates new pages, so the user's text edits on it are
   lost – the app warns first. The review shows the prepared image (transient, one file in the cache directory).
+  Words of a recognized page below `TextConfidence.MinWordConfidence` (0.5) are marked (#56): listed to tap and framed
+  in the image, using the word boxes of the stored layout (they refer to the same prepared image). `WordMarks` decides:
+  suggestions first, then uncertain words, each once and only while it still stands in the editor text; an edited page
+  has none. Single uncertain words do not make a page uncertain.
 - **Misread words** (#67, `word_dismissals`): suggestions are derived on demand, never stored. A word of a
   recognized page gets one if it occurs at most twice in the book, was recognized with less than 0.8 confidence and
   one typical misreading (`OcrConfusions`) turns it into a word the book uses at least three times and three times as

@@ -24,6 +24,7 @@ public sealed partial class ReviewViewModel(
     IBookProcessingService processing,
     ReviewImageCache images,
     ReviewWordSuggestions suggestions,
+    ReviewWordMarks marks,
     ILogger<ReviewViewModel> logger) : ObservableObject, IQueryAttributable
 {
     /// <summary>Query parameter carrying the id of the book.</summary>
@@ -39,6 +40,7 @@ public sealed partial class ReviewViewModel(
     private Guid? _pageId;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _imageLoad;
+    private PageReview? _review;
 
     /// <summary>Raised after another page is shown, so the view can start at the top of its text.</summary>
     public event EventHandler? PageShown;
@@ -46,10 +48,16 @@ public sealed partial class ReviewViewModel(
     /// <summary>Raised after a word was replaced, with its place in the text, so the view can show it there.</summary>
     public event EventHandler<int>? WordReplaced;
 
+    /// <summary>Raised after the user chose a marked word, so the view can select it and show it in the image.</summary>
+    public event EventHandler<ReviewWordSelection>? WordSelected;
+
     public Guid BookId { get; private set; }
 
     /// <summary>The probably misread words of the page shown.</summary>
     public ReviewWordSuggestions Suggestions => suggestions;
+
+    /// <summary>The uncertain words of the page shown and the frames of all marked words over its image.</summary>
+    public ReviewWordMarks Marks => marks;
 
     [ObservableProperty]
     public partial string PositionText { get; private set; } = string.Empty;
@@ -225,13 +233,36 @@ public sealed partial class ReviewViewModel(
         try
         {
             await suggestions.KeepAsync(BookId, suggestion);
-            suggestions.Show(_pageId, Text, IsEditable);
+            RefreshMarks(Text);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogError(exception, "Keeping a word in book {BookId} failed.", BookId);
             ErrorMessage = AppResources.ReviewSaveFailed;
         }
+    }
+
+    /// <summary>Selects a marked word in the text and shows where it is in the image.</summary>
+    [RelayCommand]
+    private void SelectWord(string word)
+    {
+        if (marks.Select(word) is not { } mark)
+        {
+            return;
+        }
+
+        var position = mark.FindIn(Text);
+
+        if (position < 0)
+        {
+            return;
+        }
+
+        Rect? bounds = mark.Boxes.Count > 0
+            ? new Rect(mark.Boxes[0].Left, mark.Boxes[0].Top, mark.Boxes[0].Width, mark.Boxes[0].Height)
+            : null;
+
+        WordSelected?.Invoke(this, new ReviewWordSelection(position, mark.Word.Length, bounds));
     }
 
     [RelayCommand]
@@ -398,6 +429,7 @@ public sealed partial class ReviewViewModel(
     /// <summary>Shows the text and status of a page; the editor gets the stored text.</summary>
     private void ShowReview(PageReview review)
     {
+        _review = review;
         InfoMessage = null;
         Text = review.Text;
         _savedText = review.Text;
@@ -415,12 +447,21 @@ public sealed partial class ReviewViewModel(
             _statuses[review.Page.Id] = new PageTextStatus(review.Page.Id, source, review.Confidence);
         }
 
-        suggestions.Show(_pageId, Text, IsEditable);
+        RefreshMarks(Text);
     }
 
     partial void OnTextChanged(string value)
     {
-        suggestions.Show(_pageId, value, IsEditable);
+        RefreshMarks(value);
+    }
+
+    /// <summary>Shows the suggestions and marked words of the page whose words still stand in <paramref name="text"/>.</summary>
+    private void RefreshMarks(string text)
+    {
+        var review = _review?.Page.Id == _pageId ? _review : null;
+
+        suggestions.Show(_pageId, text, IsEditable);
+        marks.Update(review, suggestions.ForPage(_pageId), text, IsEditable);
     }
 
     /// <summary>Finds the probably misread words of the book in the background, then shows those of the page.</summary>
@@ -428,7 +469,7 @@ public sealed partial class ReviewViewModel(
     {
         if (await suggestions.LoadAsync(BookId))
         {
-            suggestions.Show(_pageId, Text, IsEditable);
+            RefreshMarks(Text);
         }
     }
 
