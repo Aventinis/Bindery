@@ -1,5 +1,6 @@
 using Bindery.Core.Text;
 using Bindery.Text.Chapters;
+using Bindery.Text.Contents;
 using Bindery.Text.Derivation;
 using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
@@ -35,6 +36,8 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IBookTextComposer, BookTextComposer>();
         services.AddSingleton<IChapterSuggester, ChapterSuggester>();
         services.AddSingleton<IChapterDivider, ChapterDivider>();
+        services.AddSingleton<IContentsReader, ContentsReader>();
+        services.AddSingleton<IContentsChapterMatcher, ContentsChapterMatcher>();
         services.AddSingleton<IPageWordExtractor, PageWordExtractor>();
         services.AddSingleton<IWordSuggester, WordSuggester>();
 

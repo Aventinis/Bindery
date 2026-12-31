@@ -7,18 +7,22 @@ namespace Bindery.App.Features.OcrLab;
 /// <summary>
 /// Runs the text post-processing (#10) over the text pages of a lab variant as if they were one book and writes
 /// <c>book.txt</c> (paragraphs separated by a blank line, headings marked with <c>#</c>) and <c>removed.tsv</c>
-/// (page, reason and text of every line left out) and <c>chapters.tsv</c> (page, paragraph and title of every
-/// suggested chapter, #11). All stay on the device like the recognized text.
+/// (page, reason and text of every line left out), <c>contents.tsv</c> (page number and title of every entry of
+/// the contents pages, #53) and <c>chapters.tsv</c> (page, paragraph and title of every suggested chapter, checked
+/// against the contents, and whether its title comes from them, #11). All stay on the device like the recognized
+/// text.
 /// </summary>
 internal sealed class OcrLabBookWriter(
     IPageLineExtractor lineExtractor,
+    IContentsReader contentsReader,
     IBookTextComposer composer,
-    IChapterSuggester chapterSuggester)
+    IChapterSuggester chapterSuggester,
+    IContentsChapterMatcher contentsMatcher)
 {
-    /// <summary>An empty book to collect a variant's text pages in.</summary>
+    /// <summary>An empty book to collect a variant's pages in.</summary>
     public OcrLabBook NewBook()
     {
-        return new OcrLabBook(lineExtractor);
+        return new OcrLabBook(lineExtractor, contentsReader);
     }
 
     public async Task WriteAsync(OcrLabBook book, string outputDirectory, CancellationToken cancellationToken)
@@ -28,18 +32,35 @@ internal sealed class OcrLabBookWriter(
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, "book.txt"), FormatParagraphs(text, book), cancellationToken);
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, "removed.tsv"), FormatRemoved(text, book), cancellationToken);
 
+        await File.WriteAllTextAsync(Path.Combine(outputDirectory, "contents.tsv"), FormatContents(book.Contents), cancellationToken);
+
         // The samples have no book title; a heading that repeats one cannot be recognized here.
-        var chapters = chapterSuggester.Suggest(text, string.Empty);
+        var suggestions = chapterSuggester.Suggest(text, string.Empty);
+        var chapters = contentsMatcher.Match(text, book.PageOrder, book.Contents, suggestions);
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, "chapters.tsv"), FormatChapters(chapters, book), cancellationToken);
+    }
+
+    private static string FormatContents(IReadOnlyList<ContentsEntry> contents)
+    {
+        var builder = new StringBuilder("page_number\ttitle\n");
+
+        foreach (var entry in contents)
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"{entry.PageNumber}\t{entry.Title}\n");
+        }
+
+        return builder.ToString();
     }
 
     private static string FormatChapters(IReadOnlyList<ChapterSuggestion> chapters, OcrLabBook book)
     {
-        var builder = new StringBuilder("page\tparagraph\ttitle\n");
+        var titles = book.Contents.Select(entry => entry.Title).ToHashSet(StringComparer.Ordinal);
+        var builder = new StringBuilder("page\tparagraph\tfrom_contents\ttitle\n");
 
         foreach (var chapter in chapters)
         {
-            builder.Append(CultureInfo.InvariantCulture, $"{book.NameOf(chapter.PageId)}\t{chapter.Paragraph}\t{chapter.Title}\n");
+            var fromContents = titles.Contains(chapter.Title) ? "yes" : "no";
+            builder.Append(CultureInfo.InvariantCulture, $"{book.NameOf(chapter.PageId)}\t{chapter.Paragraph}\t{fromContents}\t{chapter.Title}\n");
         }
 
         return builder.ToString();

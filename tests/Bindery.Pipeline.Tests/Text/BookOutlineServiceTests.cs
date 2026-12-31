@@ -1,4 +1,5 @@
 using Bindery.Core.Models;
+using Bindery.Core.Ocr;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
 using Bindery.Pipeline.Tests.Infrastructure;
@@ -12,6 +13,9 @@ public sealed class BookOutlineServiceTests
 
     private readonly InMemoryBookRepository _books = new();
     private readonly InMemoryChapterRepository _chapters = new();
+    private readonly InMemoryPageLayoutRepository _layouts = new();
+    private readonly FixedContentsReader _contentsReader = new();
+    private readonly RecordingContentsChapterMatcher _contentsMatcher = new();
     private readonly Page _first = Page(PageRole.Text);
     private readonly Page _second = Page(PageRole.Illustration);
 
@@ -31,9 +35,28 @@ public sealed class BookOutlineServiceTests
         Assert.Same(text, outline.Text);
         Assert.Same(text, suggester.Text);
         Assert.Equal("The Silver Lake", suggester.BookTitle);
-        Assert.Equal([suggestion], Assert.Single(_chapters.SuggestionCalls));
+        Assert.Equal([suggestion with { Title = "Chapter 1 (checked)" }], Assert.Single(_chapters.SuggestionCalls));
         Assert.Equal([_first.Id, _second.Id], outline.PageOrder);
-        Assert.Equal((_first.Id, "Chapter 1", ChapterSource.Suggested), (Assert.Single(outline.Chapters).StartPageId, outline.Chapters[0].Title, outline.Chapters[0].Source));
+        Assert.Equal((_first.Id, "Chapter 1 (checked)", ChapterSource.Suggested), (Assert.Single(outline.Chapters).StartPageId, outline.Chapters[0].Title, outline.Chapters[0].Source));
+    }
+
+    [Fact]
+    public async Task LoadAsync_ChecksTheSuggestionsAgainstTheContentsPages()
+    {
+        _books.Add(_bookId, "The Silver Lake");
+        var contents = Page(PageRole.Contents);
+        var otherContents = Page(PageRole.Contents);
+        var withoutLayout = Page(PageRole.Contents);
+        _layouts.Layouts[contents.Id] = OcrResult.Empty(800, 1200);
+        _layouts.Layouts[otherContents.Id] = OcrResult.Empty(600, 1200);
+        _layouts.Layouts[_first.Id] = OcrResult.Empty(700, 1200);
+        var service = Service(BookText.Empty, new FixedChapterSuggester(), [contents, otherContents, withoutLayout, _first, _second]);
+
+        await service.LoadAsync(_bookId, Token);
+
+        Assert.Equal(["width 800", "width 600"], _contentsMatcher.Contents!.Select(entry => entry.Title));
+        Assert.Equal(2, _contentsReader.LayoutsRead);
+        Assert.Equal([contents.Id, otherContents.Id, withoutLayout.Id, _first.Id, _second.Id], _contentsMatcher.PageOrder);
     }
 
     [Fact]
@@ -45,9 +68,17 @@ public sealed class BookOutlineServiceTests
         Assert.Empty(_chapters.SuggestionCalls);
     }
 
-    private BookOutlineService Service(BookText text, FixedChapterSuggester suggester)
+    private BookOutlineService Service(BookText text, FixedChapterSuggester suggester, Page[]? pages = null)
     {
-        return new BookOutlineService(_books, new FixedBookPageRepository([_first, _second]), _chapters, new FixedBookTextService(text), suggester);
+        return new BookOutlineService(
+            _books,
+            new FixedBookPageRepository(pages ?? [_first, _second]),
+            _chapters,
+            new FixedBookTextService(text),
+            suggester,
+            _layouts,
+            _contentsReader,
+            _contentsMatcher);
     }
 
     private static Page Page(PageRole role)

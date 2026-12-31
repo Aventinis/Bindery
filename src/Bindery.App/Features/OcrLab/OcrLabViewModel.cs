@@ -26,10 +26,13 @@ public sealed partial class OcrLabViewModel : ObservableObject
         IPageLineExtractor lineExtractor,
         IBookTextComposer composer,
         IChapterSuggester chapterSuggester,
+        IContentsReader contentsReader,
+        IContentsChapterMatcher contentsMatcher,
         ILogger<OcrLabViewModel> logger)
     {
         _engines = engines.ToList();
-        _runner = new OcrLabRunner(preparer, readingOrder, classifier, new OcrLabBookWriter(lineExtractor, composer, chapterSuggester));
+        var bookWriter = new OcrLabBookWriter(lineExtractor, contentsReader, composer, chapterSuggester, contentsMatcher);
+        _runner = new OcrLabRunner(preparer, readingOrder, classifier, bookWriter);
         _logger = logger;
         EngineNames = _engines.Select(engine => engine.Name).ToList();
         SelectedEngine = EngineNames.FirstOrDefault();
