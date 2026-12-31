@@ -130,10 +130,7 @@ internal sealed class OcrLabRunner(
         var text = run.ArrangeText ? readingOrder.Arrange(result) : result.Text;
         var role = classifier.Suggest(result);
 
-        if (role.IsBookText())
-        {
-            book.Add(page.Name, result);
-        }
+        book.Add(page.Name, result, role);
         var measurement = new Measurement(stopwatch.ElapsedMilliseconds, memory, prepared?.Page, role);
 
         await File.WriteAllTextAsync(Path.Combine(outputDirectory, page.Name + ".txt"), text, cancellationToken);

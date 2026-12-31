@@ -104,9 +104,13 @@ page boundaries, running headers and page numbers. Like all run output, both fil
 ### Chapter suggestions (#11)
 
 The same run writes `chapters.tsv`: the chapters suggested from that composed text (`IChapterSuggester`) with
-`page`, `paragraph` (index among the paragraphs that begin on the page) and `title`. The samples carry no book
-title, so a title page's heading shows up here although the app leaves it out once the book is named. Report
-findings as counts and positions only; the titles are book text.
+`page`, `paragraph` (index among the paragraphs that begin on the page), `from_contents` and `title`. The samples carry no book
+title, so a title page's heading shows up here although the app leaves it out once the book is named.
+
+Pages suggested as `Contents` check those chapters (#53) as in the app: `contents.tsv` lists the entries read from
+them (`page_number`, `title`), and `chapters.tsv` marks with `from_contents` whether a chapter's title comes from an
+entry (confirmed or added). Put the contents photo and the chapter openings into one variant directory, in reading
+order. Report findings as counts and positions only; the titles are book text.
 
 ## Metrics
 

@@ -144,7 +144,9 @@ src/
                          text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
                          with TextLineMetrics), IBookTextComposer (pages → BookText: TextParagraphs + RemovedLines),
                          IBookTextService (stored book → BookText); chapters: IChapterSuggester (BookText →
-                         ChapterSuggestions), IChapterDivider (BookText + chapters → ChapterTexts),
+                         ChapterSuggestions), IChapterDivider (BookText + chapters → ChapterTexts), printed
+                         contents: IContentsReader (layout → ContentsEntry: title, printed page number),
+                         IContentsChapterMatcher (suggestions checked against the entries),
                          IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
                          suggestions), IBookContentService (export entry point → BookContent: book, cover page,
                          sections); review: IEditableTextFormatter (PageLines → the text the user edits),
@@ -213,8 +215,14 @@ src/
                          not "Book One of …"), number-only headings, headings at the top of a page (not if they
                          repeat on other pages or repeat the book title); headings below join the title.
                          ChapterDivider: chapter starts → paragraph positions → sections
-    PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (page numbers set apart from their
-                         titles) → Contents, IllustrationCue (short labels scattered over the area, no running
+    Contents/            the printed table of contents (#53): ContentsEntryFinder (lines ending in a page number set
+                         apart from the title – shared with ContentsCue) → ContentsReader (IContentsReader, PrintedNumber:
+                         l/I/| as 1, no roman numerals); ContentsChapterMatcher (IContentsChapterMatcher): ContentsNumbers
+                         (lost hundreds restored from the rising order) → PrintedPageNumbers (removed page numbers,
+                         gaps from agreeing neighbours) → ContentsTitle (letters alike, or the start or end of a
+                         longer heading) → confirm / add / drop
+    PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (entries via ContentsEntryFinder) →
+                         Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
   Bindery.Epub/          EPUB 3 generator
     Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
@@ -238,7 +246,8 @@ src/
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     Text/                BookTextService: pages of a book (book text only) → edited text (with its layout) or
                          layout → BookText;
-                         BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
+                         BookOutlineService (text → suggestions, checked against the entries of the contents pages'
+                         layouts → stored → chapters), BookContentService (+ divider,
                          cover defaults to the first page); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
@@ -286,8 +295,8 @@ src/
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
-                         book.txt + removed.tsv + chapters.tsv per variant (post-processing and chapter suggestion
-                         over its text pages, OcrLabBookWriter)
+                         book.txt + removed.tsv + contents.tsv + chapters.tsv per variant (post-processing and
+                         chapter suggestion over its text pages, checked against its contents pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview, ZoomImage: double tap, pinch and pan without a scroll
                          view, double taps found from single taps; ImageMark frames drawn over the fitted image,
                          FocusOn a box)
@@ -418,7 +427,13 @@ Further rules:
   in the book text, replaced as a whole whenever `IBookOutlineService` runs – on opening the chapter screen and
   for the export) or the `User`'s (added or renamed; never replaced). Deleting a chapter records its start in
   `chapter_dismissals`, so it is not suggested there again; adding one there again is allowed. The suggestion
-  is strict like page roles: in doubt no chapter. The chapter title is for the table of contents only – the
+  is strict like page roles: in doubt no chapter. Pages with the role `Contents` check the suggestions (#53): an
+  entry (title and printed page number, read from the stored layout) finds its page by the page numbers the book
+  text removed – a page without one by its neighbours – and there confirms a suggestion whose title matches (the
+  suggestion takes the entry's title) or adds one at a paragraph that is the title (alone or after a chapter
+  number). Only if at least 3 entries and 80 % of the entries whose page the book holds are confirmed, unconfirmed
+  suggestions between the first and the last confirmed chapter are dropped. The chapter title is for the table of
+  contents only – the
   printed heading stays the first paragraph of the chapter text. Text before the first chapter is an untitled
   section. A start whose paragraph no longer exists moves to the page's last paragraph, or to the next paragraph
   after the page.
