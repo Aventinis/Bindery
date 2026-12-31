@@ -206,7 +206,9 @@ src/
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
                          Hyphenation (the book's own BookVocabulary decides real hyphens); paragraphs at the top of a
                          page are marked (StartsPage); EditableTextFormatter (a page's own paragraphs, blank lines,
-                         "# " headings – EditableTextFormat), read back by PageLineExtractor.FromText
+                         "# " headings – EditableTextFormat), read back by PageLineExtractor.FromText (with the
+                         page's layout its lines keep the metrics of the recognized lines they still match –
+                         RecognizedLineMatch –, used only at the page's edges and for running lines)
     Chapters/            ChapterSuggester: ChapterHeadingPattern (Kapitel/Chapter/Teil/Part + number, Prolog, …;
                          not "Book One of …"), number-only headings, headings at the top of a page (not if they
                          repeat on other pages or repeat the book title); headings below join the title.
@@ -234,7 +236,8 @@ src/
                          derives a batch of pages again whose derivation_version is older than the rules), steps
                          PrepareImageStep → RecognizeTextStep → DeriveTextStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
-    Text/                BookTextService: pages of a book (book text only) → edited text or layout → BookText;
+    Text/                BookTextService: pages of a book (book text only) → edited text (with its layout) or
+                         layout → BookText;
                          BookOutlineService (text → suggestions stored → chapters), BookContentService (+ divider,
                          cover defaults to the first page); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
@@ -383,6 +386,10 @@ Further rules:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
   Text the user edits uses a blank line to separate paragraphs and starts a heading line with "# "
   (`IEditableTextFormatter` writes a recognized page that way, so an edit keeps its paragraphs and headings).
+  An edited page is read together with its stored layout (#77): its lines that still match a recognized line
+  (letters at least 80 % alike, nearby in order) keep that line's position, so the page's edges keep their cues
+  – an indented first line starts a paragraph, a full last line runs on, a header set apart is removed. Within the
+  page the text decides: metrics never split a paragraph the user joined or make a heading of an unmarked line.
 - **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
   order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
   `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from

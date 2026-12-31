@@ -27,10 +27,21 @@ public sealed class BookTextServiceTests
     }
 
     [Fact]
-    public async Task ComposeAsync_UsesTheTextTheUserEdited()
+    public async Task ComposeAsync_UsesTheTextTheUserEditedWithItsLayout()
     {
         var page = NewPage();
         Recognized(page, "recognized");
+        await _texts.SaveAsync(page.Id, "edited by hand", PageTextSource.UserEdited, null, TestContext.Current.CancellationToken);
+
+        var text = await Service(page).ComposeAsync(_bookId, TestContext.Current.CancellationToken);
+
+        Assert.Equal("edited by hand + layout", Assert.Single(text.Paragraphs).Text);
+    }
+
+    [Fact]
+    public async Task ComposeAsync_UsesTheTextTheUserEditedOnAPageWithoutLayout()
+    {
+        var page = NewPage();
         await _texts.SaveAsync(page.Id, "edited by hand", PageTextSource.UserEdited, null, TestContext.Current.CancellationToken);
 
         var text = await Service(page).ComposeAsync(_bookId, TestContext.Current.CancellationToken);

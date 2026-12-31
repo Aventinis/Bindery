@@ -12,8 +12,10 @@ public interface IPageLineExtractor
     PageLines FromLayout(Guid pageId, OcrResult recognition);
 
     /// <summary>
-    /// The lines of <paramref name="text"/> without metrics: every line break ends a line, a blank line
-    /// ends a block and a line starting with "# " is a heading (<see cref="IEditableTextFormatter"/>).
+    /// The lines of <paramref name="text"/>: every line break ends a line, a blank line ends a block and a line
+    /// starting with "# " is a heading (<see cref="IEditableTextFormatter"/>). With the page's
+    /// <paramref name="recognition"/> a line that still matches a recognized line gets its metrics, so the
+    /// page's edges keep what the photo shows (an indented first line, a short last line); other lines have none.
     /// </summary>
-    PageLines FromText(Guid pageId, string text);
+    PageLines FromText(Guid pageId, string text, OcrResult? recognition = null);
 }
