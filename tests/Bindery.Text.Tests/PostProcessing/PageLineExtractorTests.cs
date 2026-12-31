@@ -1,16 +1,12 @@
 using Bindery.Core.Ocr;
 using Bindery.Text.PostProcessing;
+using static Bindery.Text.Tests.PostProcessing.Layouts;
 
 namespace Bindery.Text.Tests.PostProcessing;
 
-/// <summary>
-/// Synthetic layouts: words are 20 px high, lines 30 px apart, the column runs from x = 100 to x = 700.
-/// </summary>
+/// <summary>Synthetic layouts (<see cref="Layouts"/>): the column runs from x = 100 to x = 700.</summary>
 public sealed class PageLineExtractorTests
 {
-    private const int WordHeight = 20;
-    private const int LinePitch = 30;
-
     private readonly PageLineExtractor _extractor = new();
 
     [Fact]
@@ -123,30 +119,31 @@ public sealed class PageLineExtractorTests
         Assert.Empty(_extractor.FromText(Guid.CreateVersion7(), "\n \n").Lines);
     }
 
-    private static OcrResult Page(params OcrBlock[] blocks)
+    [Fact]
+    public void FromText_MarksTheLinesAsReadFromText()
     {
-        return new OcrResult(800, 1200, blocks);
+        var page = _extractor.FromText(Guid.CreateVersion7(), "# Chapter Two\n\nThe boat drifted");
+
+        Assert.All(page.Lines, line => Assert.True(line.IsFromText));
+        Assert.All(_extractor.FromLayout(Guid.CreateVersion7(), Page(Line("The boat drifted", 100, 0, 700))).Lines, line => Assert.False(line.IsFromText));
     }
 
-    private static OcrResult Page(params OcrLine[] lines)
+    [Fact]
+    public void FromText_TakesTheMetricsOfTheRecognizedLinesItStillMatches()
     {
-        return Page(new OcrBlock(new OcrBoundingBox(0, 0, 800, 1200), lines));
-    }
+        var recognition = Page(
+            Line("The boat drifted slowly towards the", 130, 0, 700),
+            Line("shore and stopped in the soft sand", 100, 1, 700),
+            Line("at lasl.", 100, 2, 260));
+        var pageId = Guid.CreateVersion7();
+        var recognized = _extractor.FromLayout(pageId, recognition).Lines;
 
-    private static int Top(int row)
-    {
-        return 100 + (row * LinePitch);
-    }
+        var page = _extractor.FromText(pageId, "The boat drifted slowly towards the\nshore, where it stopped for good\nat last.", recognition);
 
-    /// <summary>A line whose words fill it evenly.</summary>
-    private static OcrLine Line(string text, int left, int row, int right)
-    {
-        var texts = text.Split(' ');
-        var width = (double)(right - left) / texts.Length;
-        var words = texts
-            .Select((word, index) => new OcrWord(word, new OcrBoundingBox(left + (int)(index * width), Top(row), (int)width - 4, WordHeight), null))
-            .ToList();
-
-        return new OcrLine(text, new OcrBoundingBox(left, Top(row), right - left, WordHeight), null, words);
+        Assert.Equal(recognized[0].Metrics, page.Lines[0].Metrics);
+        Assert.Null(page.Lines[1].Metrics);
+        Assert.Equal(recognized[2].Metrics, page.Lines[2].Metrics);
+        Assert.Equal("at last.", page.Lines[2].Text);
+        Assert.All(page.Lines, line => Assert.True(line.IsFromText));
     }
 }

@@ -10,7 +10,8 @@ namespace Bindery.Text.PostProcessing;
 /// line's metrics refer to the edges of its block's column (<see cref="ColumnEdges"/>) – the edges of the whole
 /// page for a block of fewer than <see cref="MinColumnRows"/> rows, such as a running header or a page number
 /// on their own. Text is read as the user edits it (<see cref="EditableTextFormatter"/>): a blank line ends a
-/// block, a line starting with "# " is a heading.
+/// block, a line starting with "# " is a heading. With the page's layout its lines take the metrics of the
+/// recognized lines they still match (<see cref="RecognizedLineMatch"/>).
 /// </remarks>
 internal sealed class PageLineExtractor : IPageLineExtractor
 {
@@ -41,10 +42,26 @@ internal sealed class PageLineExtractor : IPageLineExtractor
         return new PageLines(pageId, lines);
     }
 
-    public PageLines FromText(Guid pageId, string text)
+    public PageLines FromText(Guid pageId, string text, OcrResult? recognition = null)
     {
         ArgumentNullException.ThrowIfNull(text);
 
+        var lines = ReadText(text);
+
+        if (recognition is null)
+        {
+            return new PageLines(pageId, lines);
+        }
+
+        var metrics = RecognizedLineMatch.Match(lines, FromLayout(pageId, recognition).Lines);
+        var measured = lines.Select((line, index) => line with { Metrics = metrics[index] }).ToList();
+
+        return new PageLines(pageId, measured);
+    }
+
+    /// <summary>The lines of edited text without metrics.</summary>
+    private static List<TextLine> ReadText(string text)
+    {
         var lines = new List<TextLine>();
         var block = 0;
         var blankBefore = false;
@@ -68,7 +85,7 @@ internal sealed class PageLineExtractor : IPageLineExtractor
             lines.Add(ReadLine(trimmed, block));
         }
 
-        return new PageLines(pageId, lines);
+        return lines;
     }
 
     /// <summary>A line of edited text; a line starting with the heading marker is a heading.</summary>
@@ -80,11 +97,11 @@ internal sealed class PageLineExtractor : IPageLineExtractor
 
             if (heading.Length > 0)
             {
-                return new TextLine(heading, block, null, IsHeading: true);
+                return new TextLine(heading, block, null, IsHeading: true, IsFromText: true);
             }
         }
 
-        return new TextLine(text, block, null);
+        return new TextLine(text, block, null, IsFromText: true);
     }
 
     private static TextLineMetrics Measure(ArrangedRow row, ArrangedRow? previous, ColumnEdges column, double lineHeight)

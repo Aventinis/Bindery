@@ -12,6 +12,9 @@ namespace Bindery.Text.PostProcessing;
 /// </summary>
 /// <remarks>
 /// The flags at the page's edges decide whether a paragraph runs on to the next page (<see cref="PageBoundary"/>).
+/// Lines read from text (<see cref="TextLine.IsFromText"/>) are grouped as if they had no positions: the metrics
+/// they took from the recognized page only decide the edges – an indented first line starts a paragraph, a short
+/// last line ends one –, so a paragraph the user joined or a heading marker the user removed stays as written.
 /// </remarks>
 internal static class ParagraphBuilder
 {
@@ -36,7 +39,8 @@ internal static class ParagraphBuilder
             throw new ArgumentException("A page without lines has no paragraphs.", nameof(page));
         }
 
-        var context = new PageContext(lines, HeadingFinder.Find(lines), TypicalLength(lines));
+        var withinPage = lines.Select(WithinPage).ToList();
+        var context = new PageContext(withinPage, HeadingFinder.Find(withinPage), TypicalLength(lines));
         var paragraphs = new List<DraftParagraph>();
 
         for (var index = 0; index < lines.Count; index++)
@@ -50,10 +54,16 @@ internal static class ParagraphBuilder
             paragraphs[^1].Lines.Add(lines[index].Text);
         }
 
-        var starts = context.Headings[0] || IsIndented(context, 0);
+        var starts = context.Headings[0] || IsIndented(context with { Lines = lines }, 0);
         var ends = context.Headings[^1] || EndsPage(lines[^1]);
 
         return new PageParagraphs(page.PageId, paragraphs, starts, ends);
+    }
+
+    /// <summary>The line as it counts within the page: a line read from text without the metrics it took over.</summary>
+    private static TextLine WithinPage(TextLine line)
+    {
+        return line.IsFromText ? line with { Metrics = null } : line;
     }
 
     private static bool StartsParagraph(PageContext context, int index)
@@ -114,7 +124,7 @@ internal static class ParagraphBuilder
         return line.Metrics is { } metrics ? LineShape.IsShort(metrics) : SentenceEnd.IsAtEnd(line.Text);
     }
 
-    /// <summary>Whether the line starts right of the other body lines of its block around it.</summary>
+    /// <summary>Whether the line starts right of the other body lines of its column around it (<see cref="InSameColumn"/>).</summary>
     private static bool IsIndented(PageContext context, int index)
     {
         var lines = context.Lines;
@@ -133,7 +143,7 @@ internal static class ParagraphBuilder
         {
             var neighbour = lines[other];
 
-            if (other != index && neighbour.Block == line.Block && neighbour.Metrics is { } around && !context.Headings[other])
+            if (other != index && InSameColumn(lines, index, other) && neighbour.Metrics is { } around && !context.Headings[other])
             {
                 edge = Math.Min(edge, around.Indent);
             }
@@ -142,6 +152,34 @@ internal static class ParagraphBuilder
         var indent = metrics.Indent - edge;
 
         return edge < double.MaxValue && indent >= LineShape.MinIndent && indent <= LineShape.MaxIndent;
+    }
+
+    /// <summary>
+    /// Whether two lines lie in the same column of text: in the same block or, for a line read from text – whose
+    /// blocks are the paragraphs the user wrote, not the columns of the photo –, without a gap between them that
+    /// sets text apart.
+    /// </summary>
+    private static bool InSameColumn(List<TextLine> lines, int index, int other)
+    {
+        if (lines[index].Block == lines[other].Block)
+        {
+            return true;
+        }
+
+        if (!lines[index].IsFromText)
+        {
+            return false;
+        }
+
+        for (var between = Math.Min(index, other) + 1; between <= Math.Max(index, other); between++)
+        {
+            if (lines[between].Metrics is not { } metrics || metrics.GapBefore >= LineShape.SeparatingGap)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The median length of the page's lines, in characters.</summary>

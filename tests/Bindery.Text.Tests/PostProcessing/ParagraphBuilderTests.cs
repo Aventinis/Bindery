@@ -162,6 +162,77 @@ public sealed class ParagraphBuilderTests
     }
 
     [Fact]
+    public void Build_LetsTheMetricsOfEditedTextKeepAParagraphRunningOnAtThePagesEdges()
+    {
+        // Both lines fill the column: the page neither starts nor ends a paragraph, although the text alone
+        // would end it at the sentence end.
+        var page = Build(
+            Edited(Lines.Full("towards the shore. It stopped in the")),
+            Edited(Lines.Full("soft sand and lay there all night.")));
+
+        Assert.False(page.StartsParagraph);
+        Assert.False(page.EndsParagraph);
+    }
+
+    [Fact]
+    public void Build_StartsEditedTextAtAnIndentedFirstLine()
+    {
+        var page = Build(
+            Edited(Lines.Indented("‘Come here,’ she called across the")),
+            Edited(Lines.Full("water, but nobody on the boat heard")));
+
+        Assert.True(page.StartsParagraph);
+    }
+
+    [Fact]
+    public void Build_StartsEditedTextAtAnIndentedParagraphOfOneLine()
+    {
+        // The blank line after the one-line paragraph is the user's; the column goes on below it.
+        var page = Build(
+            Edited(Lines.Short("He nodded.", indent: 1.5)),
+            Edited(Lines.Indented("Nobody on the beach saw it come in", block: 1)),
+            Edited(Lines.Full("until the keel scraped over the", block: 1)));
+
+        Assert.True(page.StartsParagraph);
+    }
+
+    [Fact]
+    public void Build_DoesNotCompareTheIndentOfEditedTextAcrossAGap()
+    {
+        var page = Build(
+            Edited(Lines.At("A Journey North", 0, indent: 1.5, rightGap: 15)),
+            Edited(Lines.At("The boat drifted slowly towards the", 1, indent: 0, rightGap: 0, gapBefore: 2)),
+            Edited(Lines.Full("shore and stopped in the soft sand", block: 1)));
+
+        Assert.False(page.StartsParagraph);
+    }
+
+    [Fact]
+    public void Build_KeepsTheParagraphsOfEditedTextAsWritten()
+    {
+        // The user joined two paragraphs: the indent the photo shows does not split them again.
+        var page = Build(
+            Edited(Lines.Full("The boat drifted slowly towards the")),
+            Edited(Lines.Full("shore and stopped in the soft sand,")),
+            Edited(Lines.Indented("and nobody on the beach saw it come")),
+            Edited(Lines.Full("in until the keel scraped over the")));
+
+        Assert.Single(page.Paragraphs);
+    }
+
+    [Fact]
+    public void Build_TakesNoHeadingFromTheMetricsOfEditedText()
+    {
+        // The user removed the heading marker of a centred line.
+        var page = Build(
+            Edited(Lines.Centred("The Silver Lake", height: 2)),
+            Edited(Lines.Full("The boat drifted slowly towards the", block: 1)),
+            Edited(Lines.Full("shore and stopped in the soft sand", block: 1)));
+
+        Assert.All(page.Paragraphs, paragraph => Assert.Equal(TextParagraphKind.Paragraph, paragraph.Kind));
+    }
+
+    [Fact]
     public void Build_ThrowsForAPageWithoutLines()
     {
         Assert.Throws<ArgumentException>(() => Build());
@@ -170,6 +241,12 @@ public sealed class ParagraphBuilderTests
     private static PageParagraphs Build(params TextLine[] lines)
     {
         return ParagraphBuilder.Build(new PageDraft(Guid.CreateVersion7(), lines));
+    }
+
+    /// <summary>The line as read from edited text, with the metrics of the recognized line it matches.</summary>
+    private static TextLine Edited(TextLine line)
+    {
+        return line with { IsFromText = true };
     }
 
     private static List<List<string>> Paragraphs(PageParagraphs page)

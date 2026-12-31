@@ -6,7 +6,8 @@ namespace Bindery.Pipeline.Text;
 
 /// <inheritdoc cref="IBookTextService"/>
 /// <remarks>
-/// A page's lines come from the text the user edited, else from the stored layout – with positions, for the
+/// A page's lines come from the text the user edited – with the positions of the lines the stored layout still
+/// holds, so the page's edges keep their paragraph cues –, else from the stored layout – with positions, for the
 /// best paragraphs – and, for a page recognized before layouts were stored, from its text. Each layout is
 /// loaded, turned into lines and dropped before the next page, so the book never holds more than one layout.
 /// </remarks>
@@ -39,13 +40,12 @@ internal sealed class BookTextService(
     private async Task<PageLines?> LinesOfAsync(Guid pageId, CancellationToken cancellationToken)
     {
         var text = await texts.GetAsync(pageId, cancellationToken);
+        var layout = await layouts.GetAsync(pageId, cancellationToken);
 
         if (text?.Source == PageTextSource.UserEdited)
         {
-            return extractor.FromText(pageId, text.Text);
+            return extractor.FromText(pageId, text.Text, layout);
         }
-
-        var layout = await layouts.GetAsync(pageId, cancellationToken);
 
         if (layout is not null)
         {
