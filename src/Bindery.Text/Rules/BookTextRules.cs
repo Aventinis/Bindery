@@ -16,9 +16,10 @@ internal sealed class BookTextRules : IEbookRulesVersion
     /// 2: dropped opening quotation marks of dialogue are restored (#50). 3: numbered parts of the book are suggested
     /// as parts that hold the chapters after them (#52). 4: dropped closing quotation marks before speech tags, and
     /// both marks of dialogue that lost them all, are restored (#87). 5: straight quotation marks and apostrophes
-    /// become typographic ones in the e-book (#88).
+    /// become typographic ones in the e-book (#88). 6: hyphens between spaces become dashes and three dots an ellipsis
+    /// in the e-book (#97).
     /// </remarks>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     public string Name => "text";
 

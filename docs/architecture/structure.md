@@ -46,7 +46,7 @@ src/
                          IContentsChapterMatcher (suggestions checked against the entries),
                          IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
                          suggestions), IBookContentService (export entry point → BookContent: book, cover page,
-                         sections), IQuotationTypesetter (sections + language → typographic marks, #88); review: IEditableTextFormatter (PageLines → the text the user edits),
+                         sections), ITypesetter (sections + language → typographic marks, dashes and ellipses, #88, #97); review: IEditableTextFormatter (PageLines → the text the user edits),
                          IPageReviewService (load / save / revert one page → PageReview); misread words:
                          IPageWordExtractor (layout or text → PageWords of RecognizedWords), IWordSuggester (→
                          PageWordSuggestions of WordSuggestion: IsIn / FindIn / ApplyTo a text), IWordSuggestionService
@@ -133,9 +133,11 @@ src/
     PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (entries via ContentsEntryFinder) →
                          Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
-    Typography/          QuotationTypesetter (IQuotationTypesetter): TypographicConventions (book's QuotationStyle, else
-                         its language → English, German guillemets, German low marks or neutral) → StraightMarks: each
+    Typography/          Typesetter (ITypesetter): TypographicConventions (book's QuotationStyle, else
+                         its language → English, German guillemets, German low marks or neutral); Dashes (hyphen
+                         between spaces → –) → StraightMarks: each
                          ' and " by its MarkPlace (between letters, before a digit or word, after a word) and Elisions
+                         → Ellipses (... → …)
   Bindery.Epub/          EPUB 3 generator
     Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
                          (OPF: metadata, manifest, spine), NavigationDocument (toc: chapters nested below their part),
@@ -166,7 +168,7 @@ src/
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
                          cover defaults to the first page, IllustrationPlacement puts illustration pages into the
-                         text, IQuotationTypesetter with the book's language); WordSuggestionService (book text pages: edited text →
+                         text, ITypesetter with the book's language); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout

@@ -25,7 +25,7 @@ internal static class SampleBooks
                 [
                     Heading(page, "Chapter One"),
                     Heading(page, "The Boat"),
-                    Body(page, "‘Don’t wait,’ she said. “It’s late.” The boat drifted slowly towards the shore, where nobody saw it come in."),
+                    Body(page, "‘Don’t wait,’ she said. “It’s late.” The boat drifted slowly – too slowly – towards the shore, where nobody saw it come in…"),
                     Body(page, "»Look!« said Anna. \"Tom & Jerry <both> were there\" – and the gulls rose."),
                 ]),
             new(

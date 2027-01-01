@@ -103,7 +103,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();
         services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());
         services.AddSingleton<IChapterDivider, RecordingChapterDivider>();
-        services.AddSingleton<IQuotationTypesetter, RecordingQuotationTypesetter>();
+        services.AddSingleton<ITypesetter, RecordingTypesetter>();
         services.AddSingleton<IContentsReader, FixedContentsReader>();
         services.AddSingleton<IContentsChapterMatcher, RecordingContentsChapterMatcher>();
         services.AddSingleton<IEpubWriter, RecordingEpubWriter>();

@@ -3,7 +3,7 @@ using Bindery.Core.Text;
 namespace Bindery.Pipeline.Tests.Infrastructure;
 
 /// <summary>Remembers the sections and the language it was given and marks each section title as typeset.</summary>
-internal sealed class RecordingQuotationTypesetter : IQuotationTypesetter
+internal sealed class RecordingTypesetter : ITypesetter
 {
     public IReadOnlyList<ChapterText>? Sections { get; private set; }
 
