@@ -74,4 +74,35 @@ public sealed class QuotationMarksTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => QuotationMarks.OpeningFor('x'));
     }
+
+    [Theory]
+    [InlineData('\'', '\'')]
+    [InlineData('"', '"')]
+    [InlineData('‘', '’')]
+    [InlineData('“', '”')]
+    [InlineData('»', '«')]
+    [InlineData('„', '“')]
+    [InlineData('›', '‹')]
+    [InlineData('‚', '‘')]
+    public void ClosingFor_ThePairOfEachConvention(char opening, char closing)
+    {
+        Assert.Equal(closing, QuotationMarks.ClosingFor(opening));
+    }
+
+    [Fact]
+    public void ClosingFor_ThrowsForACharacterThatOpensNothing()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => QuotationMarks.ClosingFor('«'));
+    }
+
+    [Theory]
+    [InlineData("»Ich bin gleich zurück.", true)]
+    [InlineData("»Ja«, sagte er.", false)]
+    [InlineData("He went to the Joneses'", false)]
+    [InlineData("'He came to the Joneses' house.", true)]
+    [InlineData("No quotation at all.", false)]
+    public void EndsOpen_WhetherAQuotationIsStillOpen(string text, bool expected)
+    {
+        Assert.Equal(expected, QuotationMarks.EndsOpen(text));
+    }
 }

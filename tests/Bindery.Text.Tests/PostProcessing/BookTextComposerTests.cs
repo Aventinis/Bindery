@@ -224,6 +224,18 @@ public sealed class BookTextComposerTests
     }
 
     [Fact]
+    public void Compose_RestoresADroppedClosingMarkBeforeASpeechTag()
+    {
+        var page = Lines.Page(
+            Lines.Indented("»Komm herein, draußen ist es kalt,"),
+            Lines.Short("sagte Anna."));
+
+        var text = _composer.Compose([page]);
+
+        Assert.Equal(["»Komm herein, draußen ist es kalt«, sagte Anna."], Texts(text));
+    }
+
+    [Fact]
     public void Compose_LeavesTheQuotationMarksOfAPageTheUserEdited()
     {
         var page = Lines.Page(Lines.Indented("Come in, it is cold outside,' said"), Lines.Short("Anna.")) with { IsChecked = true };

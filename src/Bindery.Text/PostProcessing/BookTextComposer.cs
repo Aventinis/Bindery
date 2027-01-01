@@ -7,7 +7,7 @@ namespace Bindery.Text.PostProcessing;
 /// Runs the page furniture rules in their order (page numbers, then running headers and footers), groups each
 /// page's lines into paragraphs (<see cref="ParagraphBuilder"/>), carries paragraphs across page boundaries
 /// (<see cref="PageBoundary"/>), joins their lines (<see cref="LineJoiner"/>) with the book's vocabulary and restores
-/// dropped opening quotation marks of dialogue (<see cref="DialogueOpening"/>). Blank pages are skipped, so a
+/// dropped quotation marks of dialogue (<see cref="DialogueRepair"/>). Blank pages are skipped, so a
 /// paragraph may run on across them.
 /// </remarks>
 internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : IBookTextComposer
@@ -56,7 +56,7 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
             .Select(page => page.PageId)
             .ToHashSet();
 
-        return new BookText(DialogueOpening.Apply(text, checkedPages), removed);
+        return new BookText(DialogueRepair.Apply(text, checkedPages), removed);
     }
 
     private static TextParagraph ToText(DraftParagraph paragraph, BookVocabulary vocabulary)
