@@ -93,6 +93,29 @@
   <data name="ScanReplaceHint" xml:space="preserve">
     <value>The next photo replaces the selected one</value>
   </data>
+  <data name="ScanBlurryHint" xml:space="preserve">
+    <value>Photo {0} looks blurry ({1}). Take it again?</value>
+    <comment>{0} = photo number, {1} = which page</comment>
+  </data>
+  <data name="ScanBlurrySingleHint" xml:space="preserve">
+    <value>Photo {0} looks blurry. Take it again?</value>
+    <comment>{0} = photo number</comment>
+  </data>
+  <data name="ScanBlurryLeft" xml:space="preserve">
+    <value>left page</value>
+  </data>
+  <data name="ScanBlurryRight" xml:space="preserve">
+    <value>right page</value>
+  </data>
+  <data name="ScanBlurryBoth" xml:space="preserve">
+    <value>both pages</value>
+  </data>
+  <data name="ScanBlurryRetake" xml:space="preserve">
+    <value>Take again</value>
+  </data>
+  <data name="ScanBlurryKeep" xml:space="preserve">
+    <value>Keep</value>
+  </data>
   <data name="PagesTitle" xml:space="preserve">
     <value>Pages</value>
   </data>

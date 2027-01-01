@@ -47,6 +47,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageSplitService, PageSplitService>();
         services.AddSingleton<IPageDecisionTransfer, PageDecisionTransfer>();
         services.AddSingleton<ICaptureService, CaptureService>();
+        services.AddSingleton<ICaptureSharpnessCheck, CaptureSharpnessCheck>();
         services.AddSingleton<IPageImageService, PageImageService>();
 
         // Steps run in this order.

@@ -22,10 +22,12 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     private readonly IBookRepository _bookRepository;
     private readonly ICaptureRepository _captureRepository;
     private readonly IBookProcessingService _processing;
+    private readonly ICaptureSharpnessCheck _sharpnessCheck;
     private readonly ILogger<ScanViewModel> _logger;
     private ScanTarget _target = ScanTarget.FromQuery(new Dictionary<string, object>());
     private bool _targetModeApplied;
     private bool _isFinished;
+    private CancellationTokenSource? _sharpnessCancellation;
 
     public ScanViewModel(
         IScanCamera camera,
@@ -33,6 +35,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         IBookRepository bookRepository,
         ICaptureRepository captureRepository,
         IBookProcessingService processing,
+        ICaptureSharpnessCheck sharpnessCheck,
         ILogger<ScanViewModel> logger)
     {
         _camera = camera;
@@ -40,6 +43,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         _bookRepository = bookRepository;
         _captureRepository = captureRepository;
         _processing = processing;
+        _sharpnessCheck = sharpnessCheck;
         _logger = logger;
     }
 
@@ -78,7 +82,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCapture), nameof(CanEditLast))]
-    [NotifyCanExecuteChangedFor(nameof(CaptureCommand), nameof(RetakeCommand), nameof(DeleteLastCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CaptureCommand), nameof(RetakeCommand), nameof(DeleteLastCommand), nameof(RetakeBlurryCommand))]
     public partial bool IsCameraReady { get; private set; }
 
     [ObservableProperty]
@@ -86,7 +90,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCapture), nameof(CanEditLast))]
-    [NotifyCanExecuteChangedFor(nameof(CaptureCommand), nameof(RetakeCommand), nameof(DeleteLastCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CaptureCommand), nameof(RetakeCommand), nameof(DeleteLastCommand), nameof(RetakeBlurryCommand))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -103,6 +107,14 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public partial string? TargetHint { get; private set; }
 
     public bool HasTargetHint => TargetHint is not null;
+
+    /// <summary>The hint for the latest photo if it came out blurry; a suggestion only, scanning goes on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBlurryHint))]
+    [NotifyCanExecuteChangedFor(nameof(RetakeBlurryCommand))]
+    public partial BlurryCaptureHint? BlurryHint { get; private set; }
+
+    public bool HasBlurryHint => BlurryHint is not null;
 
     public string CounterText => string.Format(AppResources.Culture, AppResources.ScanCounterFormat, CaptureCount, PageCount);
 
@@ -195,6 +207,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         _camera.Stop();
         IsCameraReady = false;
         IsTorchOn = false;
+        DismissBlurryHint();
     }
 
     [RelayCommand(CanExecute = nameof(CanCapture))]
@@ -213,6 +226,33 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     private async Task DeleteLastAsync(CancellationToken cancellationToken)
     {
         await RunBusyAsync(RemoveLastAsync, cancellationToken);
+    }
+
+    /// <summary>Takes the blurry photo again: the new one replaces it at its position.</summary>
+    [RelayCommand(CanExecute = nameof(CanRetakeBlurry))]
+    private async Task RetakeBlurryAsync(CancellationToken cancellationToken)
+    {
+        var blurry = BlurryHint?.Capture;
+        DismissBlurryHint();
+
+        if (blurry is null)
+        {
+            return;
+        }
+
+        await RunBusyAsync(ReplaceBlurryAsync, cancellationToken);
+
+        async Task ReplaceBlurryAsync(CancellationToken token)
+        {
+            var replacement = await _captureService.ReplaceCaptureAsync(blurry.Id, blurry.Mode, token);
+            StartSharpnessCheck(replacement.Capture);
+        }
+    }
+
+    [RelayCommand]
+    private void KeepBlurry()
+    {
+        DismissBlurryHint();
     }
 
     [RelayCommand]
@@ -251,13 +291,22 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         return IsAppending && CanCapture && CaptureCount > 0;
     }
 
+    private bool CanRetakeBlurry()
+    {
+        return HasBlurryHint && CanCapture;
+    }
+
     private async Task TakePhotoAsync(CancellationToken cancellationToken)
     {
+        // A new photo means the book has moved on: a hint for the previous one no longer helps.
+        DismissBlurryHint();
+
         switch (_target.Kind)
         {
             case ScanTargetKind.Insert:
-                await _captureService.InsertCaptureAsync(_target.BookId, _target.InsertPosition, Mode, cancellationToken);
+                var inserted = await _captureService.InsertCaptureAsync(_target.BookId, _target.InsertPosition, Mode, cancellationToken);
                 _target.AdvanceInsertPosition();
+                StartSharpnessCheck(inserted.Capture);
                 break;
 
             case ScanTargetKind.Replace:
@@ -269,20 +318,61 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
                 break;
 
             default:
-                await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
+                var appended = await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
+                StartSharpnessCheck(appended.Capture);
                 break;
         }
     }
 
     private async Task ReplaceLastAsync(CancellationToken cancellationToken)
     {
+        DismissBlurryHint();
         await _captureService.DeleteLastCaptureAsync(_target.BookId, cancellationToken);
-        await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
+        var retaken = await _captureService.CaptureAsync(_target.BookId, Mode, cancellationToken);
+        StartSharpnessCheck(retaken.Capture);
     }
 
     private async Task RemoveLastAsync(CancellationToken cancellationToken)
     {
+        DismissBlurryHint();
         await _captureService.DeleteLastCaptureAsync(_target.BookId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks the photo's sharpness in the background, so the shutter is ready again at once. Only the latest
+    /// check may show its hint; a newer photo, a retake or leaving the screen cancels it.
+    /// </summary>
+    private void StartSharpnessCheck(ScanCapture capture)
+    {
+        _sharpnessCancellation?.Cancel();
+        _sharpnessCancellation?.Dispose();
+        _sharpnessCancellation = new CancellationTokenSource();
+        _ = ShowSharpnessAsync(capture, _sharpnessCancellation.Token);
+    }
+
+    private async Task ShowSharpnessAsync(ScanCapture capture, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var sharpness = await _sharpnessCheck.CheckAsync(capture, cancellationToken);
+
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                BlurryHint = BlurryCaptureHint.For(capture, sharpness);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer photo or leaving the screen replaced this check.
+        }
+    }
+
+    private void DismissBlurryHint()
+    {
+        _sharpnessCancellation?.Cancel();
+        _sharpnessCancellation?.Dispose();
+        _sharpnessCancellation = null;
+        BlurryHint = null;
     }
 
     /// <summary>Runs one capture operation at a time and refreshes the progress afterwards.</summary>

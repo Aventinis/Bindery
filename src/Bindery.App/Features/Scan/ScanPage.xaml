@@ -172,15 +172,48 @@
                 TextColor="White"
                 VerticalOptions="Start" />
 
-            <Label
+            <VerticalStackLayout
                 Margin="16"
-                Padding="12,8"
-                BackgroundColor="#CC000000"
-                HorizontalOptions="Center"
-                IsVisible="{Binding HasError}"
-                Text="{Binding ErrorMessage}"
-                TextColor="White"
-                VerticalOptions="End" />
+                Spacing="8"
+                VerticalOptions="End">
+                <!--  A photo that came out blurry: a suggestion only, the shutter stays ready  -->
+                <Border
+                    Padding="12,8"
+                    BackgroundColor="#E6B3261E"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding HasBlurryHint}"
+                    StrokeThickness="0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label
+                            AutomationId="BlurryHint"
+                            HorizontalTextAlignment="Center"
+                            Text="{Binding BlurryHint.Text, FallbackValue=''}"
+                            TextColor="White" />
+                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="8">
+                            <Button
+                                AutomationId="RetakeBlurryButton"
+                                Command="{Binding RetakeBlurryCommand}"
+                                Style="{StaticResource ScanToolButton}"
+                                Text="{x:Static strings:AppResources.ScanBlurryRetake}" />
+                            <Button
+                                Command="{Binding KeepBlurryCommand}"
+                                Style="{StaticResource ScanToolButton}"
+                                Text="{x:Static strings:AppResources.ScanBlurryKeep}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label
+                    Padding="12,8"
+                    BackgroundColor="#CC000000"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding HasError}"
+                    Text="{Binding ErrorMessage}"
+                    TextColor="White" />
+            </VerticalStackLayout>
         </Grid>
 
         <!-- Portrait: latest captures, newest on the right -->

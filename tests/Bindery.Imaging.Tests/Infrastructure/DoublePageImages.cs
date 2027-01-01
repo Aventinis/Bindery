@@ -198,7 +198,7 @@ internal static class DoublePageImages
     }
 
     /// <summary>Turns the upright photo into the stored pixels for EXIF orientation 6 or 8.</summary>
-    private static SKBitmap ToStored(SKBitmap upright, ushort exifOrientation)
+    internal static SKBitmap ToStored(SKBitmap upright, ushort exifOrientation)
     {
         // Orientation 6 means "rotate 90° clockwise to view", so the stored image is turned the other way.
         var degrees = exifOrientation switch
