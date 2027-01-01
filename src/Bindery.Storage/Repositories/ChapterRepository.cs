@@ -9,12 +9,16 @@ namespace Bindery.Storage.Repositories;
 /// <inheritdoc cref="IChapterRepository"/>
 internal sealed class ChapterRepository(SqliteConnectionFactory connections) : IChapterRepository
 {
-    private const string Columns = "ch.id, ch.book_id, ch.title, ch.start_page_id, ch.start_paragraph, ch.source";
+    private const string Columns =
+        "ch.id, ch.book_id, ch.title, ch.start_page_id, ch.start_paragraph, ch.source, ch.level";
+
+    private const string Returning = "RETURNING id, book_id, title, start_page_id, start_paragraph, source, level";
 
     public async Task<Chapter> AddAsync(
         Guid startPageId,
         int startParagraph,
         string title,
+        ChapterLevel? level = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(startParagraph);
@@ -40,7 +44,14 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
 
         await ForgetDismissalAsync(connection, transaction, startPageId, startParagraph, cancellationToken);
 
-        var chapter = new Chapter(Guid.CreateVersion7(), bookId, title, startPageId, startParagraph, ChapterSource.User);
+        var chapter = new Chapter(
+            Guid.CreateVersion7(),
+            bookId,
+            title,
+            startPageId,
+            startParagraph,
+            ChapterSource.User,
+            level ?? existing?.Level ?? ChapterLevel.Chapter);
         await InsertAsync(connection, transaction, chapter, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -71,13 +82,30 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
 
         await using var connection = await connections.OpenAsync(cancellationToken);
         await using var command = connection
-            .CreateCommand(
-                """
-                UPDATE chapters SET title = $title, source = $user WHERE id = $id
-                RETURNING id, book_id, title, start_page_id, start_paragraph, source;
-                """)
+            .CreateCommand($"UPDATE chapters SET title = $title, source = $user WHERE id = $id {Returning};")
             .WithParameter("$id", SqliteValues.FromGuid(chapterId))
             .WithParameter("$title", title)
+            .WithParameter("$user", SqliteValues.FromEnum(ChapterSource.User));
+
+        return await command.ReadSingleOrDefaultAsync(Map, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(Chapter), chapterId);
+    }
+
+    public async Task<Chapter> SetLevelAsync(
+        Guid chapterId,
+        ChapterLevel level,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(level))
+        {
+            throw new ArgumentOutOfRangeException(nameof(level), level, "Unknown chapter level.");
+        }
+
+        await using var connection = await connections.OpenAsync(cancellationToken);
+        await using var command = connection
+            .CreateCommand($"UPDATE chapters SET level = $level, source = $user WHERE id = $id {Returning};")
+            .WithParameter("$id", SqliteValues.FromGuid(chapterId))
+            .WithParameter("$level", SqliteValues.FromEnum(level))
             .WithParameter("$user", SqliteValues.FromEnum(ChapterSource.User));
 
         return await command.ReadSingleOrDefaultAsync(Map, cancellationToken)
@@ -147,8 +175,8 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
         await using var command = connection
             .CreateCommand(
                 """
-                INSERT INTO chapters (id, book_id, start_page_id, start_paragraph, title, source)
-                SELECT $id, $book, $page, $paragraph, $title, $suggested
+                INSERT INTO chapters (id, book_id, start_page_id, start_paragraph, title, source, level)
+                SELECT $id, $book, $page, $paragraph, $title, $suggested, $level
                 WHERE EXISTS (SELECT 1 FROM pages WHERE id = $page AND book_id = $book)
                   AND NOT EXISTS (SELECT 1 FROM chapter_dismissals WHERE page_id = $page AND paragraph = $paragraph)
                 ON CONFLICT (start_page_id, start_paragraph) DO NOTHING;
@@ -159,7 +187,8 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
             .WithParameter("$page", SqliteValues.FromGuid(suggestion.PageId))
             .WithParameter("$paragraph", suggestion.Paragraph)
             .WithParameter("$title", suggestion.Title)
-            .WithParameter("$suggested", SqliteValues.FromEnum(ChapterSource.Suggested));
+            .WithParameter("$suggested", SqliteValues.FromEnum(ChapterSource.Suggested))
+            .WithParameter("$level", SqliteValues.FromEnum(suggestion.Level));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -173,8 +202,8 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
         await using var command = connection
             .CreateCommand(
                 """
-                INSERT INTO chapters (id, book_id, start_page_id, start_paragraph, title, source)
-                VALUES ($id, $book, $page, $paragraph, $title, $source);
+                INSERT INTO chapters (id, book_id, start_page_id, start_paragraph, title, source, level)
+                VALUES ($id, $book, $page, $paragraph, $title, $source, $level);
                 """,
                 transaction)
             .WithParameter("$id", SqliteValues.FromGuid(chapter.Id))
@@ -182,7 +211,8 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
             .WithParameter("$page", SqliteValues.FromGuid(chapter.StartPageId))
             .WithParameter("$paragraph", chapter.StartParagraph)
             .WithParameter("$title", chapter.Title)
-            .WithParameter("$source", SqliteValues.FromEnum(chapter.Source));
+            .WithParameter("$source", SqliteValues.FromEnum(chapter.Source))
+            .WithParameter("$level", SqliteValues.FromEnum(chapter.Level));
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -254,6 +284,15 @@ internal sealed class ChapterRepository(SqliteConnectionFactory connections) : I
             reader.GetString(2),
             reader.GetGuidValue(3),
             reader.GetInt32(4),
-            (ChapterSource)reader.GetInt32(5));
+            (ChapterSource)reader.GetInt32(5),
+            LevelOf(reader.GetInt32(6)));
+    }
+
+    /// <summary>A level a newer app stored that this version does not know counts as a chapter.</summary>
+    private static ChapterLevel LevelOf(int value)
+    {
+        var level = (ChapterLevel)value;
+
+        return Enum.IsDefined(level) ? level : ChapterLevel.Chapter;
     }
 }

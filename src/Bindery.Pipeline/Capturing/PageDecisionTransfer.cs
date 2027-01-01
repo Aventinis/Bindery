@@ -94,7 +94,7 @@ internal sealed class PageDecisionTransfer(
     {
         try
         {
-            await chapters.AddAsync(pageId, chapter.StartParagraph, chapter.Title, cancellationToken);
+            await chapters.AddAsync(pageId, chapter.StartParagraph, chapter.Title, chapter.Level, cancellationToken);
         }
         catch (InvalidOperationException)
         {

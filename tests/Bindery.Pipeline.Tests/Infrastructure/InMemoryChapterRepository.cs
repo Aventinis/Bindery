@@ -14,7 +14,12 @@ internal sealed class InMemoryChapterRepository : IChapterRepository
 
     public List<IReadOnlyList<ChapterSuggestion>> SuggestionCalls { get; } = [];
 
-    public Task<Chapter> AddAsync(Guid startPageId, int startParagraph, string title, CancellationToken cancellationToken = default)
+    public Task<Chapter> AddAsync(
+        Guid startPageId,
+        int startParagraph,
+        string title,
+        ChapterLevel? level = null,
+        CancellationToken cancellationToken = default)
     {
         var existing = Chapters.Find(chapter => chapter.StartPageId == startPageId && chapter.StartParagraph == startParagraph);
 
@@ -28,7 +33,14 @@ internal sealed class InMemoryChapterRepository : IChapterRepository
             Chapters.Remove(existing);
         }
 
-        var chapter = new Chapter(Guid.CreateVersion7(), Guid.Empty, title, startPageId, startParagraph, ChapterSource.User);
+        var chapter = new Chapter(
+            Guid.CreateVersion7(),
+            Guid.Empty,
+            title,
+            startPageId,
+            startParagraph,
+            ChapterSource.User,
+            level ?? existing?.Level ?? ChapterLevel.Chapter);
         Chapters.Add(chapter);
 
         return Task.FromResult(chapter);
@@ -42,6 +54,11 @@ internal sealed class InMemoryChapterRepository : IChapterRepository
     }
 
     public Task<Chapter> RenameAsync(Guid chapterId, string title, CancellationToken cancellationToken = default)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<Chapter> SetLevelAsync(Guid chapterId, ChapterLevel level, CancellationToken cancellationToken = default)
     {
         throw new NotSupportedException();
     }
@@ -61,7 +78,14 @@ internal sealed class InMemoryChapterRepository : IChapterRepository
 
         foreach (var suggestion in suggestions)
         {
-            Chapters.Add(new Chapter(Guid.CreateVersion7(), bookId, suggestion.Title, suggestion.PageId, suggestion.Paragraph, ChapterSource.Suggested));
+            Chapters.Add(new Chapter(
+                Guid.CreateVersion7(),
+                bookId,
+                suggestion.Title,
+                suggestion.PageId,
+                suggestion.Paragraph,
+                ChapterSource.Suggested,
+                suggestion.Level));
         }
 
         return Task.CompletedTask;

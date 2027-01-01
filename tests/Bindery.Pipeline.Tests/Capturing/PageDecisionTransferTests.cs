@@ -27,7 +27,7 @@ public sealed class PageDecisionTransferTests
         var (old, oldPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
         await _pages.SetRoleAsync(oldPages[1].Id, PageRole.Illustration, Token);
         await _books.UpdateAsync((await _books.GetAsync(_bookId, Token))! with { CoverPageId = oldPages[1].Id }, Token);
-        await _chapters.AddAsync(oldPages[1].Id, 2, "Chapter 3", Token);
+        await _chapters.AddAsync(oldPages[1].Id, 2, "Chapter 3", cancellationToken: Token);
         var (replacement, newPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
 
         var decisions = await _transfer.ReadAsync(old, Token);
@@ -41,10 +41,23 @@ public sealed class PageDecisionTransferTests
     }
 
     [Fact]
+    public async Task Transfer_KeepsThePartOfTheUser()
+    {
+        var (old, oldPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
+        await _chapters.AddAsync(oldPages[0].Id, 0, "Part Two", ChapterLevel.Part, Token);
+        var (replacement, newPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
+
+        await _transfer.ApplyAsync(await _transfer.ReadAsync(old, Token), replacement.Id, Token);
+
+        var part = Assert.Single(_chapters.Chapters, chapter => chapter.StartPageId == newPages[0].Id);
+        Assert.Equal(ChapterLevel.Part, part.Level);
+    }
+
+    [Fact]
     public async Task Transfer_MovesDecisionsToTheFirstPageWhenTheSideIsGone()
     {
         var (old, oldPages) = await CaptureAsync(PageSide.Single);
-        await _chapters.AddAsync(oldPages[0].Id, 0, "Prologue", Token);
+        await _chapters.AddAsync(oldPages[0].Id, 0, "Prologue", cancellationToken: Token);
         var (replacement, newPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
 
         await _transfer.ApplyAsync(await _transfer.ReadAsync(old, Token), replacement.Id, Token);
@@ -58,8 +71,8 @@ public sealed class PageDecisionTransferTests
         var (old, oldPages) = await CaptureAsync(PageSide.Left, PageSide.Right);
         await _pages.SetRoleAsync(oldPages[0].Id, PageRole.Contents, Token);
         await _pages.SetRoleAsync(oldPages[1].Id, PageRole.Skip, Token);
-        await _chapters.AddAsync(oldPages[0].Id, 0, "Left", Token);
-        await _chapters.AddAsync(oldPages[1].Id, 0, "Right", Token);
+        await _chapters.AddAsync(oldPages[0].Id, 0, "Left", cancellationToken: Token);
+        await _chapters.AddAsync(oldPages[1].Id, 0, "Right", cancellationToken: Token);
         var (replacement, newPages) = await CaptureAsync(PageSide.Single);
 
         await _transfer.ApplyAsync(await _transfer.ReadAsync(old, Token), replacement.Id, Token);
@@ -86,7 +99,7 @@ public sealed class PageDecisionTransferTests
     public async Task Transfer_DoesNothingWhenTheNewCaptureHasNoPagesYet()
     {
         var (old, oldPages) = await CaptureAsync(PageSide.Single);
-        await _chapters.AddAsync(oldPages[0].Id, 0, "One", Token);
+        await _chapters.AddAsync(oldPages[0].Id, 0, "One", cancellationToken: Token);
 
         await _transfer.ApplyAsync(await _transfer.ReadAsync(old, Token), Guid.CreateVersion7(), Token);
 

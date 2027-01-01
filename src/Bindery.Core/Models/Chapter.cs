@@ -13,10 +13,12 @@ namespace Bindery.Core.Models;
 /// over from the previous page does not count. At most one chapter starts at a paragraph.
 /// </param>
 /// <param name="Source">Whether the chapter was suggested from the text or chosen by the user.</param>
+/// <param name="Level">Whether it is a chapter or a part that holds the chapters after it.</param>
 public sealed record Chapter(
     Guid Id,
     Guid BookId,
     string Title,
     Guid StartPageId,
     int StartParagraph,
-    ChapterSource Source);
+    ChapterSource Source,
+    ChapterLevel Level = ChapterLevel.Chapter);

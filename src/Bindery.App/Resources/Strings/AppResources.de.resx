@@ -340,7 +340,7 @@
     <value>Kapitel</value>
   </data>
   <data name="ChaptersHint" xml:space="preserve">
-    <value>Vorgeschlagene Kapitel stammen aus Überschriften im erkannten Text. Tippe auf ein Kapitel, um es umzubenennen oder zu löschen.</value>
+    <value>Vorgeschlagene Kapitel stammen aus Überschriften im erkannten Text. Tippe auf ein Kapitel, um es umzubenennen, zu löschen oder zum Teil zu machen: Die Kapitel nach einem Teil stehen im Inhaltsverzeichnis darunter.</value>
   </data>
   <data name="ChaptersLoading" xml:space="preserve">
     <value>Buchtext wird gelesen…</value>
@@ -368,6 +368,15 @@
   </data>
   <data name="ChaptersRename" xml:space="preserve">
     <value>Umbenennen</value>
+  </data>
+  <data name="ChaptersMakePart" xml:space="preserve">
+    <value>Zum Teil machen</value>
+  </data>
+  <data name="ChaptersMakeChapter" xml:space="preserve">
+    <value>Zum Kapitel machen</value>
+  </data>
+  <data name="ChaptersPart" xml:space="preserve">
+    <value>Teil</value>
   </data>
   <data name="ChaptersDelete" xml:space="preserve">
     <value>Löschen</value>

@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 using Bindery.Text.PostProcessing;
 
@@ -9,7 +10,8 @@ namespace Bindery.Text.Chapters;
 /// a heading that is only a number, or a heading at the top of its page. Headings right after it on the same page
 /// (the title below "Chapter 3") become part of the title. A heading at the top of a page that also stands at the
 /// top of another page repeats like a running header and is no chapter; neither is a heading that repeats the
-/// book's title, nor one without letters or digits (a scene break such as <c>* * *</c>).
+/// book's title, nor one without letters or digits (a scene break such as <c>* * *</c>). A numbered part of the
+/// book (<see cref="ChapterHeadingPattern.IsPartHeading"/>) is suggested as a part.
 /// </remarks>
 internal sealed class ChapterSuggester : IChapterSuggester
 {
@@ -47,7 +49,8 @@ internal sealed class ChapterSuggester : IChapterSuggester
 
             var titleEnd = TitleEnd(paragraphs, index);
             var title = Title(paragraphs, index, titleEnd);
-            suggestions.Add(new ChapterSuggestion(paragraph.PageId, indexOnPage[index], title));
+            var level = ChapterHeadingPattern.IsPartHeading(paragraph.Text) ? ChapterLevel.Part : ChapterLevel.Chapter;
+            suggestions.Add(new ChapterSuggestion(paragraph.PageId, indexOnPage[index], title, level));
             index = titleEnd - 1;
         }
 

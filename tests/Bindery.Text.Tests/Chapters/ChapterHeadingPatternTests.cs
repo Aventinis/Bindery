@@ -58,6 +58,43 @@ public sealed class ChapterHeadingPatternTests
     }
 
     [Theory]
+    [InlineData("Part One")]
+    [InlineData("PART TWO")]
+    [InlineData("Part 3: The Return")]
+    [InlineData("Teil 2")]
+    [InlineData("Zweiter Teil")]
+    [InlineData("Erster Teil – Die Stadt")]
+    [InlineData("Buch III")]
+    [InlineData("Drittes Buch: Der Winter")]
+    [InlineData("Book Two")]
+    [InlineData("Second Book")]
+    [InlineData("Last Part")]
+    public void IsPartHeading_AcceptsNumberedPartsOfTheBook(string text)
+    {
+        Assert.True(ChapterHeadingPattern.IsPartHeading(text));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Chapter 7")]
+    [InlineData("Kapitel 3: Die Reise")]
+    [InlineData("Erstes Kapitel")]
+    [InlineData("Act II")]
+    [InlineData("Section 4")]
+    [InlineData("Abschnitt 2")]
+    [InlineData("Prologue")]
+    [InlineData("3")]
+    [InlineData("Part of the reason was the weather.")]
+    [InlineData("Book One of the Northern Trilogy")]
+    [InlineData("Teil 3 einer Reihe")]
+    [InlineData("Partridge 2")]
+    [InlineData("Teilung 3")]
+    public void IsPartHeading_RejectsChaptersAndRunningText(string text)
+    {
+        Assert.False(ChapterHeadingPattern.IsPartHeading(text));
+    }
+
+    [Theory]
     [InlineData("3")]
     [InlineData("12.")]
     [InlineData("XII")]

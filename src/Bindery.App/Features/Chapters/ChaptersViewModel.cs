@@ -112,7 +112,7 @@ public sealed partial class ChaptersViewModel(
             return;
         }
 
-        await ChangeAsync(token => chapterRepository.AddAsync(item.PageId, item.Paragraph, title.Trim(), token));
+        await ChangeAsync(token => chapterRepository.AddAsync(item.PageId, item.Paragraph, title.Trim(), cancellationToken: token));
         IsPicking = false;
     }
 
@@ -126,6 +126,16 @@ public sealed partial class ChaptersViewModel(
         }
 
         return ChangeAsync(token => chapterRepository.RenameAsync(item.Chapter.Id, title.Trim(), token));
+    }
+
+    /// <summary>Makes a chapter a part or a part a chapter; either way it becomes the user's.</summary>
+    public Task ToggleLevelAsync(ChapterListItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        var level = item.IsPart ? ChapterLevel.Chapter : ChapterLevel.Part;
+
+        return ChangeAsync(token => chapterRepository.SetLevelAsync(item.Chapter.Id, level, token));
     }
 
     public Task DeleteAsync(ChapterListItem item)
@@ -258,10 +268,13 @@ public sealed partial class ChaptersViewModel(
     {
         _chapters = chapters;
         Chapters.Clear();
+        var afterPart = false;
 
         foreach (var chapter in chapters)
         {
-            Chapters.Add(new ChapterListItem(chapter, _places.Of(chapter.StartPageId)));
+            var isPart = chapter.Level == ChapterLevel.Part;
+            Chapters.Add(new ChapterListItem(chapter, _places.Of(chapter.StartPageId), IsNested: afterPart && !isPart));
+            afterPart |= isPart;
         }
 
         CountText = string.Format(AppResources.Culture, AppResources.ChaptersCountFormat, chapters.Count);

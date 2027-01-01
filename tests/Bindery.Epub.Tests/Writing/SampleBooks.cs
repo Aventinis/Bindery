@@ -1,4 +1,5 @@
 using Bindery.Core.Export;
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 
 namespace Bindery.Epub.Tests.Writing;
@@ -43,6 +44,35 @@ internal static class SampleBooks
             sections);
     }
 
+    /// <summary>
+    /// A book in parts: the text before the first chapter, a prologue before the first part, two parts with chapters
+    /// and a last part without any.
+    /// </summary>
+    public static EpubDocument WithParts()
+    {
+        var page = Guid.CreateVersion7();
+        var sections = new List<ChapterText>
+        {
+            new(null, null, [Heading(page, "The Long Winter")]),
+            Section(page, "Prologue", ChapterLevel.Chapter),
+            Section(page, "Part One", ChapterLevel.Part),
+            Section(page, "Chapter 1", ChapterLevel.Chapter),
+            Section(page, "Chapter 2", ChapterLevel.Chapter),
+            Section(page, "Part Two", ChapterLevel.Part),
+            Section(page, "Chapter 3", ChapterLevel.Chapter),
+            Section(page, "Part Three", ChapterLevel.Part),
+        };
+
+        return new EpubDocument(
+            Guid.Parse("0184dd00-0000-7000-8000-000000000002"),
+            "The Long Winter",
+            "Anna Beispiel",
+            "en",
+            Modified,
+            null,
+            sections);
+    }
+
     /// <summary>A book without chapters, author, language or cover.</summary>
     public static EpubDocument Plain()
     {
@@ -65,6 +95,15 @@ internal static class SampleBooks
         File.WriteAllBytes(path, Convert.FromBase64String(CoverJpegBase64));
 
         return path;
+    }
+
+    public static ChapterText Section(Guid page, string title, ChapterLevel level)
+    {
+        return new ChapterText(
+            Guid.CreateVersion7(),
+            title,
+            [Heading(page, title), Body(page, "Snow fell on the lake the whole night.")],
+            level);
     }
 
     public static TextParagraph Body(Guid page, string text)

@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 using Bindery.Text.Contents;
 
@@ -41,6 +42,38 @@ public sealed class ContentsChapterMatcherTests
         var chapters = Match([new ContentsEntry("The Storm", 11)]);
 
         Assert.Equal([new ChapterSuggestion(opening, 0, "The Storm")], chapters);
+    }
+
+    [Fact]
+    public void Match_AddsAPartWhoseEntryNamesOne()
+    {
+        Page(10, "The boat drifted towards the shore.");
+        var opening = Page(11, "the end of the last chapter.", "Part Two", "The wind rose in the night.");
+
+        var chapters = Match([new ContentsEntry("Part Two", 11)]);
+
+        Assert.Equal([new ChapterSuggestion(opening, 1, "Part Two", ChapterLevel.Part)], chapters);
+    }
+
+    [Fact]
+    public void Match_AddsAPartAfterItsPartHeading()
+    {
+        var opening = Page(11, "Zweiter Teil", "Die Rückkehr", "Anna kam im Winter zurück.");
+
+        var chapters = Match([new ContentsEntry("Die Rückkehr", 11)]);
+
+        Assert.Equal([new ChapterSuggestion(opening, 0, "Die Rückkehr", ChapterLevel.Part)], chapters);
+    }
+
+    [Fact]
+    public void Match_KeepsTheLevelOfAConfirmedSuggestion()
+    {
+        var opening = Page(11, "Part Two", "The Storm", "The wind rose in the night.");
+        var suggestion = new ChapterSuggestion(opening, 0, "Part Two – The Storm", ChapterLevel.Part);
+
+        var chapters = Match([new ContentsEntry("The Storm", 11)], suggestion);
+
+        Assert.Equal([new ChapterSuggestion(opening, 0, "The Storm", ChapterLevel.Part)], chapters);
     }
 
     [Fact]

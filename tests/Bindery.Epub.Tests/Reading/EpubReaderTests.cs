@@ -72,7 +72,22 @@ public sealed class EpubReaderTests : IDisposable
             ["The Silver Lake & Other Stories", "Chapter One – The Boat", "Kapitel 2: Über den See"],
             outline.Contents.Select(entry => entry.Label));
         Assert.Equal([1, 2, 3], outline.Contents.Select(entry => entry.SectionIndex));
+        Assert.All(outline.Contents, entry => Assert.Equal(0, entry.Depth));
         Assert.Equal([null, "The Silver Lake & Other Stories", "Chapter One – The Boat", "Kapitel 2: Über den See"], outline.Sections.Select(section => section.Label));
+    }
+
+    [Fact]
+    public async Task ReadOutlineAsync_ReadsHowDeepEachEntryIsNested()
+    {
+        var path = await WriteAsync(SampleBooks.WithParts());
+
+        var outline = await _reader.ReadOutlineAsync(path, Ct);
+
+        Assert.Equal(
+            ["The Long Winter", "Prologue", "Part One", "Chapter 1", "Chapter 2", "Part Two", "Chapter 3", "Part Three"],
+            outline.Contents.Select(entry => entry.Label));
+        Assert.Equal([0, 0, 0, 1, 1, 0, 1, 0], outline.Contents.Select(entry => entry.Depth));
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], outline.Contents.Select(entry => entry.SectionIndex));
     }
 
     [Fact]

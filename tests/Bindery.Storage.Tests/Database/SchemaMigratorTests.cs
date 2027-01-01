@@ -169,7 +169,7 @@ public sealed class SchemaMigratorTests : IDisposable
             Assert.Single(chapters));
 
         // A second chapter may now start on the same page, at another paragraph.
-        await _storage.Chapters.AddAsync(pageId, 2, "Second", Ct);
+        await _storage.Chapters.AddAsync(pageId, 2, "Second", cancellationToken: Ct);
         Assert.Equal(2, (await _storage.Chapters.GetByBookAsync(bookId, Ct)).Count);
     }
 
