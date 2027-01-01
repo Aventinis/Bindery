@@ -16,5 +16,6 @@ internal static class MigrationCatalog
         Migration007ReaderSettings.Instance,
         Migration008PageDerivation.Instance,
         Migration009WordDismissals.Instance,
+        Migration010ContentVersion.Instance,
     ];
 }

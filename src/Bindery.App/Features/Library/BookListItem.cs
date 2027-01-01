@@ -12,6 +12,7 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
 {
     private int _captureCount;
     private double? _readingProgress;
+    private bool _isExportOutdated;
 
     public Guid Id { get; } = id;
 
@@ -53,12 +54,13 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
         _captureCount = book.CaptureCount;
         HasExport = book.HasExport;
         _readingProgress = book.ReadingProgress;
+        _isExportOutdated = book.IsExportOutdated;
         UpdateProgress(book.Progress);
     }
 
     /// <summary>Shows new processing progress, keeping the photo count and export state.</summary>
     public void UpdateProgress(BookProcessingProgress progress)
     {
-        StatusText = LibraryStatusText.Describe(_captureCount, progress, HasExport, _readingProgress);
+        StatusText = LibraryStatusText.Describe(_captureCount, progress, HasExport, _readingProgress, _isExportOutdated);
     }
 }

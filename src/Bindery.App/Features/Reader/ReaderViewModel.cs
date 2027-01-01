@@ -5,6 +5,7 @@ using Bindery.App.Features.Reader.Settings;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Reading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 
 namespace Bindery.App.Features.Reader;
@@ -12,7 +13,7 @@ namespace Bindery.App.Features.Reader;
 /// <summary>
 /// State of the reader screen: opens the book's e-book once, serves its outline and files to the reader page,
 /// stores the positions the page reports (one after the other, so the last one wins) and creates the e-book again
-/// on request. The page asks for the book on a background thread; storage work never runs on the UI thread. The
+/// on request – offered in a bar while the e-book no longer matches the book. The page asks for the book on a background thread; storage work never runs on the UI thread. The
 /// reading settings live in <see cref="Settings"/>.
 /// </summary>
 public sealed partial class ReaderViewModel(
@@ -46,6 +47,13 @@ public sealed partial class ReaderViewModel(
     public partial string? ErrorMessage { get; private set; }
 
     public bool HasError => ErrorMessage is not null;
+
+    /// <summary>
+    /// The e-book does not contain the latest changes to the book; the page offers to create it again until the
+    /// reader does so or puts it off.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsOutdated { get; private set; }
 
     /// <summary>Raised on the UI thread when the reader taps the middle of the page.</summary>
     public event EventHandler? MenuRequested;
@@ -123,6 +131,8 @@ public sealed partial class ReaderViewModel(
             {
                 _opening = Task.FromResult(book);
             }
+
+            IsOutdated = book.IsOutdated;
         }
         catch (Exception exception)
         {
@@ -133,6 +143,13 @@ public sealed partial class ReaderViewModel(
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>Hides the offer to create an outdated e-book again until the screen is opened next time.</summary>
+    [RelayCommand]
+    private void DismissOutdated()
+    {
+        IsOutdated = false;
     }
 
     /// <summary>Handles a message from the reader page; called on the UI thread.</summary>
@@ -165,7 +182,7 @@ public sealed partial class ReaderViewModel(
         try
         {
             var book = await Task.Run(() => reader.OpenAsync(BookId));
-            MainThread.BeginInvokeOnMainThread(() => BookTitle = book.Outline.Title);
+            MainThread.BeginInvokeOnMainThread(() => ShowOpened(book));
 
             return book;
         }
@@ -182,6 +199,12 @@ public sealed partial class ReaderViewModel(
 
             throw;
         }
+    }
+
+    private void ShowOpened(ReaderBook book)
+    {
+        BookTitle = book.Outline.Title;
+        IsOutdated = book.IsOutdated;
     }
 
     private void ShowOpenFailed()

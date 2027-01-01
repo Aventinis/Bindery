@@ -519,6 +519,12 @@
   <data name="ExportHint" xml:space="preserve">
     <value>Erstellt ein EPUB aus dem Buchtext: Kapitel als Inhaltsverzeichnis, die Cover-Seite als Titelbild. Seiten mit der Rolle Abbildung, Inhaltsverzeichnis oder Überspringen fehlen.</value>
   </data>
+  <data name="ExportStateCurrent" xml:space="preserve">
+    <value>Das gespeicherte E-Book passt zum Buch.</value>
+  </data>
+  <data name="ExportStateOutdated" xml:space="preserve">
+    <value>Das gespeicherte E-Book ist veraltet: Das Buch hat sich seitdem geändert.</value>
+  </data>
   <data name="ExportMissingFormat" xml:space="preserve">
     <value>{0} Seiten haben noch keinen Text (Erkennung läuft oder ist fehlgeschlagen) und fehlen im E-Book.</value>
   </data>
@@ -573,6 +579,9 @@
   <data name="LibraryExported" xml:space="preserve">
     <value>EPUB erstellt</value>
   </data>
+  <data name="LibraryExportOutdated" xml:space="preserve">
+    <value>E-Book veraltet</value>
+  </data>
   <data name="LibraryContinueScanning" xml:space="preserve">
     <value>Weiter scannen</value>
   </data>
@@ -608,6 +617,15 @@
   </data>
   <data name="ReaderRecreate" xml:space="preserve">
     <value>E-Book neu erstellen</value>
+  </data>
+  <data name="ReaderOutdatedHint" xml:space="preserve">
+    <value>Dieses E-Book enthält deine letzten Änderungen noch nicht.</value>
+  </data>
+  <data name="ReaderOutdatedRecreate" xml:space="preserve">
+    <value>Neu erstellen</value>
+  </data>
+  <data name="ReaderOutdatedLater" xml:space="preserve">
+    <value>Später</value>
   </data>
   <data name="ReaderPreparing" xml:space="preserve">
     <value>Das Buch wird geöffnet …</value>

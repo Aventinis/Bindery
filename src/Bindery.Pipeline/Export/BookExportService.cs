@@ -1,5 +1,6 @@
 using Bindery.Core.Export;
 using Bindery.Core.Imaging;
+using Bindery.Core.Models;
 using Bindery.Core.Preparation;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
@@ -20,6 +21,7 @@ internal sealed partial class BookExportService(
     IPageImageService images,
     IEpubWriter writer,
     IBookFileStore files,
+    IBookVersionRepository versions,
     PageProcessingOptions options,
     TimeProvider timeProvider,
     ILogger<BookExportService> logger) : IBookExportService
@@ -31,6 +33,9 @@ internal sealed partial class BookExportService(
 
     public async Task<BookExport> ExportAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
+        // Read before composing: a change made while the e-book is being made leaves it outdated.
+        var startedFrom = await versions.GetAsync(bookId, cancellationToken)
+            ?? throw new EntityNotFoundException(nameof(Book), bookId);
         var content = await contents.ComposeAsync(bookId, cancellationToken);
         var directory = Path.Combine(options.WorkDirectory, "export");
         Directory.CreateDirectory(directory);
@@ -62,6 +67,8 @@ internal sealed partial class BookExportService(
                 stored = await files.WriteFileAsync(bookId, BookFileKind.Export, bookId, ExportExtension, finished, cancellationToken);
             }
 
+            await versions.MarkExportedAsync(bookId, startedFrom.ContentVersion, CancellationToken.None);
+
             var export = new BookExport(
                 stored,
                 ExportFileName.From(content.Book.Title),
@@ -77,6 +84,18 @@ internal sealed partial class BookExportService(
             TryDelete(coverPath);
             TryDelete(epubPath);
         }
+    }
+
+    public async Task<EbookState> GetStateAsync(Guid bookId, CancellationToken cancellationToken = default)
+    {
+        if (files.FindFile(bookId, BookFileKind.Export, bookId) is null)
+        {
+            return EbookState.None;
+        }
+
+        var current = await versions.GetAsync(bookId, cancellationToken);
+
+        return current is { IsExportCurrent: true } ? EbookState.Current : EbookState.Outdated;
     }
 
     private async Task<bool> TryRenderCoverAsync(Guid? pageId, string path, CancellationToken cancellationToken)

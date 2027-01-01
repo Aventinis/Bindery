@@ -89,6 +89,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IWordSuggester, RecordingWordSuggester>();
         services.AddSingleton<IWordDismissalRepository, InMemoryWordDismissalRepository>();
         services.AddSingleton<IBookRepository, InMemoryBookRepository>();
+        services.AddSingleton<IBookVersionRepository, InMemoryBookVersionRepository>();
         services.AddSingleton<IChapterRepository, InMemoryChapterRepository>();
         services.AddSingleton<IChapterSuggester>(new FixedChapterSuggester());
         services.AddSingleton<IChapterDivider, RecordingChapterDivider>();

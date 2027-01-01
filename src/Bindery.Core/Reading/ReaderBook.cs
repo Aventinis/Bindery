@@ -7,4 +7,7 @@ namespace Bindery.Core.Reading;
 /// <param name="FilePath">The e-book file.</param>
 /// <param name="Outline">Structure of the e-book file.</param>
 /// <param name="Position">Where to continue; the start for a book read for the first time.</param>
-public sealed record ReaderBook(Guid BookId, string FilePath, EpubOutline Outline, ReadingPosition Position);
+/// <param name="IsOutdated">
+/// Whether the book changed since the e-book was made; the reader still shows it and offers to make it again.
+/// </param>
+public sealed record ReaderBook(Guid BookId, string FilePath, EpubOutline Outline, ReadingPosition Position, bool IsOutdated = false);

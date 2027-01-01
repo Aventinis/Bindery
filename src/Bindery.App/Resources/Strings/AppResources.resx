@@ -524,6 +524,12 @@
   <data name="ExportHint" xml:space="preserve">
     <value>Creates an EPUB from the book text: chapters as table of contents, the cover page as cover. Pages marked as illustration, contents or skipped are left out.</value>
   </data>
+  <data name="ExportStateCurrent" xml:space="preserve">
+    <value>The stored e-book matches the book.</value>
+  </data>
+  <data name="ExportStateOutdated" xml:space="preserve">
+    <value>The stored e-book is outdated: the book changed since it was created.</value>
+  </data>
   <data name="ExportMissingFormat" xml:space="preserve">
     <value>{0} pages have no text yet (still being recognized or failed) and will be missing.</value>
   </data>
@@ -578,6 +584,9 @@
   <data name="LibraryExported" xml:space="preserve">
     <value>EPUB created</value>
   </data>
+  <data name="LibraryExportOutdated" xml:space="preserve">
+    <value>E-book outdated</value>
+  </data>
   <data name="LibraryContinueScanning" xml:space="preserve">
     <value>Continue scanning</value>
   </data>
@@ -613,6 +622,15 @@
   </data>
   <data name="ReaderRecreate" xml:space="preserve">
     <value>Create e-book again</value>
+  </data>
+  <data name="ReaderOutdatedHint" xml:space="preserve">
+    <value>This e-book does not contain your latest changes yet.</value>
+  </data>
+  <data name="ReaderOutdatedRecreate" xml:space="preserve">
+    <value>Create again</value>
+  </data>
+  <data name="ReaderOutdatedLater" xml:space="preserve">
+    <value>Later</value>
   </data>
   <data name="ReaderPreparing" xml:space="preserve">
     <value>Opening the book …</value>
