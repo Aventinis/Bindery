@@ -164,7 +164,7 @@ src/
                          IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
     Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
                          rename, delete), IBookCoverThumbnails (cover previews for the list)
-    Export/              EpubDocument (what the e-book holds) → IEpubWriter; IBookExportService (stored book → e-book
+    Export/              EpubDocument (what the e-book holds, EpubIllustration pictures) → IEpubWriter; IBookExportService (stored book → e-book
                          file → BookExport; EbookState: none, current, outdated or improvable), IEbookRulesVersion (one
                          per library whose rules shape the e-book), IDocumentSharing (platform: share sheet, Downloads)
     Reading/             IEpubReader (e-book file → EpubOutline: sections with paragraph and character counts, table
@@ -241,7 +241,8 @@ src/
     Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
                          (OPF: metadata, manifest, spine), NavigationDocument (toc: chapters nested below their part),
                          Stylesheet, CoverDocument +
-                         cover.jpg, one SectionDocument per section (first heading h1, later h2, body p);
+                         cover.jpg, one SectionDocument per section (first heading h1, later h2, body p,
+                         illustration pages as figure with EpubPicture images/illustration-NNN.jpg, IllustrationAlt);
                          EpubLanguage (tag or "und"), XmlText (drops characters XML cannot hold); EpubWriterRules
                          (IEbookRulesVersion "epub"): CurrentVersion is raised whenever the writer changes what an
                          e-book holds or how it looks
@@ -265,13 +266,15 @@ src/
                          layout → BookText;
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
-                         cover defaults to the first page); WordSuggestionService (book text pages: edited text →
+                         cover defaults to the first page, IllustrationPlacement puts illustration pages into the
+                         text); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
     Library/             LibraryService; BookCoverThumbnails: cover page (chosen, else first page, else first photo)
                          cut from its photo's preview at the split line, cached by photo, side and split line
-    Export/              BookExportService: BookContent + cover in colour (IPageImageService) → IEpubWriter into a
+    Export/              BookExportService: BookContent + cover and illustration pictures in colour (IPageImageService,
+                         one at a time) → IEpubWriter into a
                          work file → export/{bookId}.epub (atomic), marks the content version read before composing
                          and the rules stamp (EbookRulesStamp: "content:1;epub:1;text:1"); GetStateAsync (the one rule
                          whether the e-book is outdated or improvable); BookContentRules (IEbookRulesVersion "content":
@@ -488,7 +491,13 @@ Further rules:
   `export/{bookId}.epub`, replaced by every export; the previous file stays if writing fails. The EPUB is EPUB 3
   without NCX: `dc:identifier` is `urn:uuid:{bookId}`, a missing or invalid language becomes `und`, each section
   is one XHTML file and one table-of-contents entry (an untitled section is listed under the book title). The
-  cover is the cover page prepared again in colour (≤ 1600 px); if that fails, the e-book has no cover. Sharing
+  cover is the cover page prepared again in colour (≤ 1600 px); if that fails, the e-book has no cover. Pages with
+  the role `Illustration` (#48) are shown as pictures in the reading flow: placed before the first paragraph that begins
+  on a later page (a paragraph running on across the illustration stays whole), after the chapters were suggested and
+  before the text is divided, so the picture lands in its chapter (`TextParagraphKind.Illustration`, never part of the
+  composed `BookText`). Each is prepared like the cover, one at a time into the work directory, and written as a
+  `figure` with `alt` "Abbildung" (German) or "Illustration"; a picture that fails is left out. Pictures are not
+  paragraphs: the reading position never anchors on one. Sharing
   copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
   Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
 - **Outdated e-book** (#61, `books.content_version`, `books.exported_version`): triggers (migration 010) raise a

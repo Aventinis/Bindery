@@ -9,8 +9,8 @@ namespace Bindery.Epub.Writing;
 /// <inheritdoc cref="IEpubWriter"/>
 /// <remarks>
 /// The archive starts with the <c>mimetype</c> entry, stored without compression, as EPUB requires. Documents
-/// are written one at a time straight into the archive, and the cover image is streamed from its file, so the
-/// writer never holds more than one section's document.
+/// are written one at a time straight into the archive, and the cover and the illustration pictures are streamed
+/// from their files, so the writer never holds more than one section's document or any picture.
 /// </remarks>
 internal sealed class EpubWriter : IEpubWriter
 {
@@ -30,13 +30,14 @@ internal sealed class EpubWriter : IEpubWriter
         var title = XmlText.Clean(document.Title);
         var sections = EpubSection.From(document);
         var hasCover = document.CoverImagePath is not null;
+        var pictures = EpubPicture.From(document, sections);
 
         await using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         var writer = new ArchiveWriter(archive, document.Modified, cancellationToken);
 
         await writer.AddTextAsync(EpubPaths.MimeTypeEntry, EpubPaths.MimeType, CompressionLevel.NoCompression);
         await writer.AddXmlAsync(EpubPaths.ContainerEntry, ContainerDocument.Create());
-        await writer.AddXmlAsync(Content(EpubPaths.Package), PackageDocument.Create(document, language, sections, hasCover));
+        await writer.AddXmlAsync(Content(EpubPaths.Package), PackageDocument.Create(document, language, sections, pictures.Values.ToList(), hasCover));
         await writer.AddXmlAsync(Content(EpubPaths.Navigation), NavigationDocument.Create(title, language, sections));
         await writer.AddTextAsync(Content(EpubPaths.Stylesheet), Stylesheet.Content, CompressionLevel.Optimal);
 
@@ -46,10 +47,16 @@ internal sealed class EpubWriter : IEpubWriter
             await writer.AddXmlAsync(Content(EpubPaths.CoverPage), CoverDocument.Create(title, language));
         }
 
+        foreach (var picture in pictures.Values)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await writer.AddFileAsync(Content(picture.FileName), picture.SourcePath);
+        }
+
         foreach (var section in sections)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await writer.AddXmlAsync(Content(section.FileName), SectionDocument.Create(section, language));
+            await writer.AddXmlAsync(Content(section.FileName), SectionDocument.Create(section, language, pictures));
         }
     }
 

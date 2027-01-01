@@ -121,6 +121,16 @@ body {
     break-before: column;
 }
 
+/* An illustration page's picture stands on its own, never split across two pages. */
+#content figure {
+    margin: 1em 0;
+    break-inside: avoid;
+}
+
+#content figure + p {
+    text-indent: 0;
+}
+
 /* The cover fills its page. */
 #content .cover,
 #content section[*|type~="cover"] {

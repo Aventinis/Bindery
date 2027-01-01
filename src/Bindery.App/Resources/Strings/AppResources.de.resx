@@ -549,6 +549,9 @@
   <data name="ExportSummaryFormat" xml:space="preserve">
     <value>{0} ist fertig: {1} Kapitel, {2}.</value>
   </data>
+  <data name="ExportSummaryWithIllustrationsFormat" xml:space="preserve">
+    <value>{0} ist fertig: {1} Kapitel, {2} Bilder, {3}.</value>
+  </data>
   <data name="ExportWithCover" xml:space="preserve">
     <value>mit Titelbild</value>
   </data>

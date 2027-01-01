@@ -8,4 +8,11 @@ namespace Bindery.Core.Export;
 /// <param name="ChapterCount">How many chapters the table of contents lists.</param>
 /// <param name="ParagraphCount">How many paragraphs and headings the text has; 0 for a book without text yet.</param>
 /// <param name="HasCover">Whether the e-book has a cover image.</param>
-public sealed record BookExport(string FilePath, string FileName, int ChapterCount, int ParagraphCount, bool HasCover);
+/// <param name="IllustrationCount">How many pictures of illustration pages the e-book shows.</param>
+public sealed record BookExport(
+    string FilePath,
+    string FileName,
+    int ChapterCount,
+    int ParagraphCount,
+    bool HasCover,
+    int IllustrationCount = 0);

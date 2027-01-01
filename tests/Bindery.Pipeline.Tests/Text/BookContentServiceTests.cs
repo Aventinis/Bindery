@@ -14,6 +14,7 @@ public sealed class BookContentServiceTests
 
     private readonly InMemoryBookRepository _books = new();
     private readonly RecordingChapterDivider _divider = new();
+    private readonly List<Page> _pages = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -64,6 +65,31 @@ public sealed class BookContentServiceTests
     }
 
     [Fact]
+    public async Task ComposeAsync_PlacesIllustrationPagesInTheTextBeforeDividingIt()
+    {
+        _books.Add(_bookId);
+        var map = Guid.CreateVersion7();
+        var contents = Guid.CreateVersion7();
+        _pages.Add(PageWith(_firstPage, PageRole.Text));
+        _pages.Add(PageWith(map, PageRole.Illustration));
+        _pages.Add(PageWith(contents, PageRole.Contents));
+        _pages.Add(PageWith(_secondPage, PageRole.Text));
+        var text = new BookText(
+            [
+                new TextParagraph(_firstPage, "The boat drifted.", TextParagraphKind.Paragraph),
+                new TextParagraph(_secondPage, "Anna waited.", TextParagraphKind.Paragraph),
+            ],
+            []);
+
+        await Service(new BookOutline(text, [_firstPage, map, contents, _secondPage], [])).ComposeAsync(_bookId, Token);
+
+        Assert.Equal(
+            [TextParagraphKind.Paragraph, TextParagraphKind.Illustration, TextParagraphKind.Paragraph],
+            _divider.Text!.Paragraphs.Select(paragraph => paragraph.Kind));
+        Assert.Equal(map, _divider.Text.Paragraphs[1].PageId);
+    }
+
+    [Fact]
     public async Task ComposeAsync_ThrowsForUnknownBook()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(
@@ -72,6 +98,11 @@ public sealed class BookContentServiceTests
 
     private BookContentService Service(BookOutline outline)
     {
-        return new BookContentService(_books, new FixedBookOutlineService(outline), _divider);
+        return new BookContentService(_books, new FixedBookPageRepository(_pages), new FixedBookOutlineService(outline), _divider);
+    }
+
+    private static Page PageWith(Guid id, PageRole role)
+    {
+        return new Page(id, _bookId, Guid.CreateVersion7(), PageSide.Single, PageProcessingState.Completed, null, role);
     }
 }

@@ -48,6 +48,17 @@ public sealed class EpubReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadOutlineAsync_DoesNotCountPicturesAsParagraphs()
+    {
+        var path = await WriteAsync(SampleBooks.WithIllustrations(SampleBooks.WriteCover(_directory)));
+
+        var outline = await _reader.ReadOutlineAsync(path, Ct);
+
+        Assert.Equal(4, outline.ParagraphCount);
+        Assert.Equal(4, Assert.Single(outline.Sections).ParagraphCount);
+    }
+
+    [Fact]
     public async Task ReadOutlineAsync_CountsTheCharactersOfTheText()
     {
         var document = SampleBooks.WithChapters(null);

@@ -20,7 +20,12 @@ internal static class PackageDocument
 
     private static readonly XNamespace _dc = "http://purl.org/dc/elements/1.1/";
 
-    public static XDocument Create(EpubDocument document, string language, IReadOnlyList<EpubSection> sections, bool hasCover)
+    public static XDocument Create(
+        EpubDocument document,
+        string language,
+        IReadOnlyList<EpubSection> sections,
+        IReadOnlyList<EpubPicture> pictures,
+        bool hasCover)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(sections);
@@ -31,7 +36,7 @@ internal static class PackageDocument
             new XAttribute("unique-identifier", BookIdentifier),
             new XAttribute(XNamespace.Xml + "lang", language),
             Metadata(document, language, hasCover),
-            Manifest(sections, hasCover),
+            Manifest(sections, pictures, hasCover),
             Spine(sections, hasCover));
 
         return new XDocument(package);
@@ -68,7 +73,7 @@ internal static class PackageDocument
         return metadata;
     }
 
-    private static XElement Manifest(IReadOnlyList<EpubSection> sections, bool hasCover)
+    private static XElement Manifest(IReadOnlyList<EpubSection> sections, IReadOnlyList<EpubPicture> pictures, bool hasCover)
     {
         var manifest = new XElement(
             _opf + "manifest",
@@ -82,6 +87,7 @@ internal static class PackageDocument
                 Item(CoverPageId, EpubPaths.CoverPage, EpubPaths.XhtmlMediaType));
         }
 
+        manifest.Add(pictures.Select(picture => Item(picture.Id, picture.FileName, EpubPaths.JpegMediaType)));
         manifest.Add(sections.Select(section => Item(section.Id, section.FileName, EpubPaths.XhtmlMediaType)));
 
         return manifest;

@@ -5,9 +5,14 @@ using Bindery.Core.Text;
 namespace Bindery.Pipeline.Text;
 
 /// <inheritdoc cref="IBookContentService"/>
-/// <remarks>Without a chosen cover the first page of the book – the first capture – is the cover.</remarks>
+/// <remarks>
+/// Without a chosen cover the first page of the book – the first capture – is the cover. Illustration pages are
+/// placed in the text after the chapters were suggested and before it is divided (<see cref="IllustrationPlacement"/>),
+/// so each picture lands in the chapter the reader meets it in.
+/// </remarks>
 internal sealed class BookContentService(
     IBookRepository books,
+    IPageRepository pages,
     IBookOutlineService outlines,
     IChapterDivider divider) : IBookContentService
 {
@@ -16,9 +21,21 @@ internal sealed class BookContentService(
         var book = await books.GetAsync(bookId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Book), bookId);
         var outline = await outlines.LoadAsync(bookId, cancellationToken);
-        var sections = divider.Divide(outline.Text, outline.PageOrder, outline.Chapters);
+        var illustrations = await IllustrationPagesAsync(bookId, cancellationToken);
+        var text = IllustrationPlacement.Insert(outline.Text, outline.PageOrder, illustrations);
+        var sections = divider.Divide(text, outline.PageOrder, outline.Chapters);
         Guid? firstPage = outline.PageOrder.Count > 0 ? outline.PageOrder[0] : null;
 
         return new BookContent(book, book.CoverPageId ?? firstPage, sections);
+    }
+
+    private async Task<HashSet<Guid>> IllustrationPagesAsync(Guid bookId, CancellationToken cancellationToken)
+    {
+        var bookPages = await pages.GetByBookAsync(bookId, cancellationToken);
+
+        return bookPages
+            .Where(page => page.Role == PageRole.Illustration)
+            .Select(page => page.Id)
+            .ToHashSet();
     }
 }

@@ -12,9 +12,10 @@ namespace Bindery.Pipeline.Export;
 /// <inheritdoc cref="IBookExportService"/>
 /// <remarks>
 /// The cover is the cover page prepared like for recognition – cut to the page and straightened – but in colour
-/// and smaller. Cover and e-book are written to temporary files in the work directory first; the finished
-/// e-book is then stored in the book's export folder in one move (<see cref="IBookFileStore.WriteFileAsync"/>),
-/// so an interrupted export never leaves a partial e-book. A cover that cannot be rendered is left out.
+/// and smaller; so is the picture of every illustration page in the text, one at a time. Cover, pictures and e-book
+/// are written to temporary files in the work directory first; the finished e-book is then stored in the book's
+/// export folder in one move (<see cref="IBookFileStore.WriteFileAsync"/>), so an interrupted export never leaves a
+/// partial e-book. A cover or picture that cannot be rendered is left out.
 /// </remarks>
 internal sealed partial class BookExportService(
     IBookContentService contents,
@@ -29,6 +30,9 @@ internal sealed partial class BookExportService(
 {
     /// <summary>The cover in colour, at most this long on its longer edge.</summary>
     public static readonly PagePreparationOptions CoverOptions = new() { Grayscale = false, MaxLongEdge = 1600 };
+
+    /// <summary>The pictures of illustration pages: in colour like the cover, a size that suits e-readers.</summary>
+    public static readonly PagePreparationOptions IllustrationOptions = CoverOptions;
 
     private const string ExportExtension = ".epub";
 
@@ -46,10 +50,12 @@ internal sealed partial class BookExportService(
 
         var coverPath = Path.Combine(directory, $"{Guid.NewGuid():N}.jpg");
         var epubPath = Path.Combine(directory, $"{Guid.NewGuid():N}{ExportExtension}");
+        var illustrations = new List<EpubIllustration>();
 
         try
         {
-            var hasCover = await TryRenderCoverAsync(content.CoverPageId, coverPath, cancellationToken);
+            var hasCover = await TryRenderPageAsync(content.CoverPageId, coverPath, CoverOptions, cancellationToken);
+            await RenderIllustrationsAsync(content, directory, illustrations, cancellationToken);
             var document = new EpubDocument(
                 content.Book.Id,
                 content.Book.Title,
@@ -57,7 +63,8 @@ internal sealed partial class BookExportService(
                 content.Book.Language,
                 timeProvider.GetUtcNow(),
                 hasCover ? coverPath : null,
-                content.Sections);
+                content.Sections,
+                illustrations);
 
             await using (var output = File.Create(epubPath))
             {
@@ -77,9 +84,10 @@ internal sealed partial class BookExportService(
                 stored,
                 ExportFileName.From(content.Book.Title),
                 content.Sections.Count(section => section.ChapterId is not null),
-                content.Sections.Sum(section => section.Paragraphs.Count),
-                hasCover);
-            LogExported(bookId, export.ChapterCount, export.ParagraphCount, hasCover);
+                content.Sections.Sum(section => section.Paragraphs.Count(IsText)),
+                hasCover,
+                illustrations.Count);
+            LogExported(bookId, export.ChapterCount, export.ParagraphCount, hasCover, export.IllustrationCount);
 
             return export;
         }
@@ -87,6 +95,11 @@ internal sealed partial class BookExportService(
         {
             TryDelete(coverPath);
             TryDelete(epubPath);
+
+            foreach (var illustration in illustrations)
+            {
+                TryDelete(illustration.ImagePath);
+            }
         }
     }
 
@@ -107,9 +120,54 @@ internal sealed partial class BookExportService(
         return string.Equals(current.ExportedRules, _rules, StringComparison.Ordinal) ? EbookState.Current : EbookState.Improvable;
     }
 
-    private async Task<bool> TryRenderCoverAsync(Guid? pageId, string path, CancellationToken cancellationToken)
+    private static bool IsText(TextParagraph paragraph)
     {
-        if (pageId is not { } coverPage)
+        return paragraph.Kind != TextParagraphKind.Illustration;
+    }
+
+    /// <summary>Renders the picture of each illustration page in the text, one after the other, into the work directory.</summary>
+    private async Task RenderIllustrationsAsync(
+        BookContent content,
+        string directory,
+        List<EpubIllustration> illustrations,
+        CancellationToken cancellationToken)
+    {
+        var pageIds = content.Sections
+            .SelectMany(section => section.Paragraphs)
+            .Where(paragraph => paragraph.Kind == TextParagraphKind.Illustration)
+            .Select(paragraph => paragraph.PageId)
+            .Distinct();
+
+        foreach (var pageId in pageIds)
+        {
+            var path = Path.Combine(directory, $"{Guid.NewGuid():N}.jpg");
+            var rendered = false;
+
+            try
+            {
+                rendered = await TryRenderPageAsync(pageId, path, IllustrationOptions, cancellationToken);
+            }
+            finally
+            {
+                if (rendered)
+                {
+                    illustrations.Add(new EpubIllustration(pageId, path));
+                }
+                else
+                {
+                    TryDelete(path);
+                }
+            }
+        }
+    }
+
+    private async Task<bool> TryRenderPageAsync(
+        Guid? pageId,
+        string path,
+        PagePreparationOptions preparation,
+        CancellationToken cancellationToken)
+    {
+        if (pageId is not { } page)
         {
             return false;
         }
@@ -117,13 +175,13 @@ internal sealed partial class BookExportService(
         try
         {
             await using var output = File.Create(path);
-            await images.PrepareAsync(coverPage, output, CoverOptions, cancellationToken);
+            await images.PrepareAsync(page, output, preparation, cancellationToken);
 
             return true;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            LogCoverFailed(exception, coverPage);
+            LogPageFailed(exception, page);
 
             return false;
         }
@@ -145,9 +203,9 @@ internal sealed partial class BookExportService(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Book {BookId} exported: {Chapters} chapters, {Paragraphs} paragraphs, cover {HasCover}.")]
-    private partial void LogExported(Guid bookId, int chapters, int paragraphs, bool hasCover);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Book {BookId} exported: {Chapters} chapters, {Paragraphs} paragraphs, cover {HasCover}, {Illustrations} illustrations.")]
+    private partial void LogExported(Guid bookId, int chapters, int paragraphs, bool hasCover, int illustrations);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The cover page {PageId} could not be rendered; the e-book has no cover.")]
-    private partial void LogCoverFailed(Exception exception, Guid pageId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The page {PageId} could not be rendered; the e-book goes without its picture.")]
+    private partial void LogPageFailed(Exception exception, Guid pageId);
 }

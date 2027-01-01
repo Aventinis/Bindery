@@ -160,10 +160,25 @@ public sealed partial class ExportViewModel(
         _export = await exports.ExportAsync(BookId, CancellationToken.None);
         EbookState = await exports.GetStateAsync(BookId, CancellationToken.None);
 
-        var cover = _export.HasCover ? AppResources.ExportWithCover : AppResources.ExportWithoutCover;
-        Summary = _export.ParagraphCount == 0
-            ? AppResources.ExportNoText
-            : string.Format(AppResources.Culture, AppResources.ExportSummaryFormat, _export.FileName, _export.ChapterCount, cover);
+        Summary = _export.ParagraphCount == 0 ? AppResources.ExportNoText : SummaryOf(_export);
+    }
+
+    private static string SummaryOf(BookExport export)
+    {
+        var cover = export.HasCover ? AppResources.ExportWithCover : AppResources.ExportWithoutCover;
+
+        if (export.IllustrationCount == 0)
+        {
+            return string.Format(AppResources.Culture, AppResources.ExportSummaryFormat, export.FileName, export.ChapterCount, cover);
+        }
+
+        return string.Format(
+            AppResources.Culture,
+            AppResources.ExportSummaryWithIllustrationsFormat,
+            export.FileName,
+            export.ChapterCount,
+            export.IllustrationCount,
+            cover);
     }
 
     private async Task ShareEbookAsync()

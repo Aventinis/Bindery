@@ -11,8 +11,11 @@ internal sealed class EpubWriterRules : IEbookRulesVersion
     /// Raise this whenever <see cref="EpubWriter"/> changes what an e-book holds or how it looks: existing e-books
     /// then count as improvable.
     /// </summary>
-    /// <remarks>2: the table of contents lists chapters below their part (#52).</remarks>
-    public const int CurrentVersion = 2;
+    /// <remarks>
+    /// 2: the table of contents lists chapters below their part (#52). 3: illustration pages are shown as pictures
+    /// (#48).
+    /// </remarks>
+    public const int CurrentVersion = 3;
 
     public string Name => "epub";
 

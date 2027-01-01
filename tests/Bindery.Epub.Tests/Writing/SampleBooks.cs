@@ -41,7 +41,8 @@ internal static class SampleBooks
             "en",
             Modified,
             coverImagePath,
-            sections);
+            sections,
+            []);
     }
 
     /// <summary>
@@ -70,7 +71,43 @@ internal static class SampleBooks
             "en",
             Modified,
             null,
-            sections);
+            sections,
+            []);
+    }
+
+    /// <summary>
+    /// A German book with two illustration pages in its chapter – a map after the first paragraph and a drawing at
+    /// the end – and one illustration whose picture is missing. <paramref name="picturePath"/> is a JPEG for both
+    /// pictures.
+    /// </summary>
+    public static EpubDocument WithIllustrations(string picturePath)
+    {
+        var page = Guid.CreateVersion7();
+        var map = Guid.CreateVersion7();
+        var drawing = Guid.CreateVersion7();
+        var missing = Guid.CreateVersion7();
+        var chapter = new ChapterText(
+            Guid.CreateVersion7(),
+            "Kapitel 1",
+            [
+                Heading(page, "Kapitel 1"),
+                Body(page, "Die Karte zeigte den See und das Dorf dahinter."),
+                Illustration(map),
+                Body(page, "Anna faltete sie zusammen."),
+                Illustration(missing),
+                Body(page, "Dann ging sie los."),
+                Illustration(drawing),
+            ]);
+
+        return new EpubDocument(
+            Guid.Parse("0184dd00-0000-7000-8000-000000000003"),
+            "Der Silbersee",
+            "Anna Beispiel",
+            "de",
+            Modified,
+            null,
+            [chapter],
+            [new EpubIllustration(map, picturePath), new EpubIllustration(drawing, picturePath)]);
     }
 
     /// <summary>A book without chapters, author, language or cover.</summary>
@@ -79,13 +116,13 @@ internal static class SampleBooks
         var page = Guid.CreateVersion7();
         var text = new ChapterText(null, null, [Body(page, "One long text without any chapter."), Body(page, "And a second paragraph.")]);
 
-        return new EpubDocument(Guid.CreateVersion7(), "Untitled notes", null, null, Modified, null, [text]);
+        return new EpubDocument(Guid.CreateVersion7(), "Untitled notes", null, null, Modified, null, [text], []);
     }
 
     /// <summary>A book whose pages have no text yet.</summary>
     public static EpubDocument Empty()
     {
-        return new EpubDocument(Guid.CreateVersion7(), "Empty book", "Anna Beispiel", "de", Modified, null, []);
+        return new EpubDocument(Guid.CreateVersion7(), "Empty book", "Anna Beispiel", "de", Modified, null, [], []);
     }
 
     /// <summary>Writes the sample cover to a file and returns its path.</summary>
@@ -104,6 +141,11 @@ internal static class SampleBooks
             title,
             [Heading(page, title), Body(page, "Snow fell on the lake the whole night.")],
             level);
+    }
+
+    public static TextParagraph Illustration(Guid page)
+    {
+        return new TextParagraph(page, string.Empty, TextParagraphKind.Illustration, StartsPage: true);
     }
 
     public static TextParagraph Body(Guid page, string text)
