@@ -28,6 +28,19 @@ internal static class QuotationMarks
         ['‘'] = '‚',
     };
 
+    /// <summary>The closing mark that pairs with each opening mark.</summary>
+    private static readonly Dictionary<char, char> _closingOf = new()
+    {
+        ['\''] = '\'',
+        ['"'] = '"',
+        ['‘'] = '’',
+        ['“'] = '”',
+        ['»'] = '«',
+        ['„'] = '“',
+        ['›'] = '‹',
+        ['‚'] = '‘',
+    };
+
     /// <summary>Whether the character at <paramref name="index"/> opens a quotation: a mark before a word.</summary>
     public static bool IsOpeningAt(string text, int index)
     {
@@ -79,6 +92,36 @@ internal static class QuotationMarks
     {
         return IsClosingAt(text, index)
             && (ClosingAfterPunctuation.Contains(text[index - 1], StringComparison.Ordinal) || text[index] is not ('\'' or '’'));
+    }
+
+    /// <summary>Whether a quotation is still open at the end of <paramref name="text"/>.</summary>
+    public static bool EndsOpen(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        var open = 0;
+
+        for (var index = 0; index < text.Length; index++)
+        {
+            if (IsOpeningAt(text, index))
+            {
+                open++;
+            }
+            else if (open > 0 && SurelyClosesAt(text, index))
+            {
+                open--;
+            }
+        }
+
+        return open > 0;
+    }
+
+    /// <summary>The closing mark that pairs with the opening mark <paramref name="opening"/>.</summary>
+    public static char ClosingFor(char opening)
+    {
+        return _closingOf.TryGetValue(opening, out var closing)
+            ? closing
+            : throw new ArgumentOutOfRangeException(nameof(opening), opening, "Not an opening quotation mark.");
     }
 
     /// <summary>The opening mark that pairs with the closing mark <paramref name="closing"/>.</summary>

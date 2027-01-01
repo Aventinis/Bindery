@@ -217,8 +217,10 @@ src/
                          old-style misreads, small roman numerals), RunningLineRule top/bottom (first/last line
                          recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
-                         Hyphenation (the book's own BookVocabulary decides real hyphens) → DialogueOpening (restores a
-                         dropped opening quotation mark, QuotationMarks: British, American and German pairs);
+                         Hyphenation (the book's own BookVocabulary decides real hyphens) → DialogueRepair: DialogueClosing
+                         (closing mark before a SpeechTag – verb and speaker from SpeechTagWords, German and English),
+                         DialogueOpening (a dropped opening mark; QuotationMarks: British, American and German pairs),
+                         DialogueWithoutMarks (both marks, in the book's QuotationStyle);
                          paragraphs at the top of a page are marked (StartsPage); EditableTextFormatter (a page's own paragraphs, blank lines,
                          "# " headings – EditableTextFormat), read back by PageLineExtractor.FromText (with the
                          page's layout its lines keep the metrics of the recognized lines they still match –
@@ -423,12 +425,21 @@ Further rules:
   layouts, or from the text where the user edited it, so improved rules apply to existing books without OCR.
   It loads one layout at a time and keeps only the compact `PageLines`. In doubt a line stays in the text:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
-  Dialogue (#50): ML Kit drops most single opening quotation marks of British typesetting (benchmark: 35 of 44),
-  while double marks and German guillemets survive. The composed text restores only the clear case – a paragraph that
-  starts with a capital letter and whose first quotation mark closes spoken words right after `,` `?` or `!`, with no
-  mark opening them and the previous paragraph not ending inside a quotation – by putting the matching opening mark
-  (`'` `"` `‘` `“` `»` `„` `›` `‚`) at its start. Closing marks are never added (too often wrong), pages the user
-  edited (`PageLines.IsChecked`) and headings are left alone.
+  Dialogue (#50): ML Kit drops most single opening quotation marks of British typesetting (benchmark: 35 of 44), while
+  double marks and German guillemets survive. The composed text restores only the clear case – a paragraph that starts
+  with a capital letter and whose first quotation mark closes spoken words right after `,` `?` or `!`, with no mark
+  opening them and the previous paragraph not ending inside a quotation – by putting the matching opening mark (`'`
+  `"` `‘` `“` `»` `„` `›` `‚`) at its start. Speech tags (#87) find the rest: a short curated list of German and
+  English verbs of speech with their speaker (`, sagte er`, `, sagte der Bäcker`, `? asked Anna`, `, she said`). A
+  quotation still open when a tag follows is closed right before it – German marks before the comma (`»…«, sagte`),
+  British and American after it (`'…,' said`) – unless it is closed later before another one opens (a speaker quoting
+  someone). A paragraph without any mark whose first sentence ends in a tag of strict form (the speaker ends the
+  clause, no `ob`/`dass`/`whether` after it) gets both marks in the book's own style (its prevailing mark – closing
+  marks count for their opening mark, since ML Kit drops single openings –, at least 5 and two thirds of all; else
+  nothing). Measured on photos before building: 41 of 41 and 16 of 16 right. Closing marks at the end of a paragraph
+  without a tag are never added (right in only 1 of 4 English cases, wrong in 1 of the first 4 German ones: the spoken
+  words often end before the paragraph does). Pages the user edited (`PageLines.IsChecked`) and headings are left
+  alone.
   Text the user edits uses a blank line to separate paragraphs and starts a heading line with "# "
   (`IEditableTextFormatter` writes a recognized page that way, so an edit keeps its paragraphs and headings).
   An edited page is read together with its stored layout (#77): its lines that still match a recognized line

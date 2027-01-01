@@ -33,7 +33,7 @@ internal static class DialogueOpening
             }
 
             result.Add(repaired);
-            previousEndsOpen = EndsOpen(repaired.Text);
+            previousEndsOpen = QuotationMarks.EndsOpen(repaired.Text);
         }
 
         return result;
@@ -67,25 +67,5 @@ internal static class DialogueOpening
         }
 
         return null;
-    }
-
-    /// <summary>Whether a quotation is still open at the end of the paragraph.</summary>
-    private static bool EndsOpen(string text)
-    {
-        var open = 0;
-
-        for (var index = 0; index < text.Length; index++)
-        {
-            if (QuotationMarks.IsOpeningAt(text, index))
-            {
-                open++;
-            }
-            else if (open > 0 && QuotationMarks.SurelyClosesAt(text, index))
-            {
-                open--;
-            }
-        }
-
-        return open > 0;
     }
 }

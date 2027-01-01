@@ -13,9 +13,10 @@ internal sealed class BookTextRules : IEbookRulesVersion
     /// </summary>
     /// <remarks>
     /// 2: dropped opening quotation marks of dialogue are restored (#50). 3: numbered parts of the book are suggested
-    /// as parts that hold the chapters after them (#52).
+    /// as parts that hold the chapters after them (#52). 4: dropped closing quotation marks before speech tags, and
+    /// both marks of dialogue that lost them all, are restored (#87).
     /// </remarks>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public string Name => "text";
 
