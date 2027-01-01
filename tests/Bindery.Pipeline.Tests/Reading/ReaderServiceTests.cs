@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Reading;
 using Bindery.Core.Storage;
 using Bindery.Pipeline.Reading;
@@ -41,15 +42,17 @@ public sealed class ReaderServiceTests : IDisposable
         _files.Dispose();
     }
 
-    [Fact]
-    public async Task OpenAsync_OpensAnOutdatedEbookAsItIsAndMarksIt()
+    [Theory]
+    [InlineData(EbookState.Outdated)]
+    [InlineData(EbookState.Improvable)]
+    public async Task OpenAsync_OpensAnEbookThatCouldBeMadeAgainAsItIsAndMarksIt(EbookState state)
     {
         await _exports.ExportAsync(_bookId, Ct);
-        _exports.IsOutdated = true;
+        _exports.StoredState = state;
 
         var book = await _service.OpenAsync(_bookId, Ct);
 
-        Assert.True(book.IsOutdated);
+        Assert.Equal(state, book.Ebook);
         Assert.Equal(1, _exports.Exports);
     }
 
@@ -60,7 +63,7 @@ public sealed class ReaderServiceTests : IDisposable
 
         var book = await _service.OpenAsync(_bookId, Ct);
 
-        Assert.False(book.IsOutdated);
+        Assert.Equal(EbookState.Current, book.Ebook);
     }
 
     [Fact]

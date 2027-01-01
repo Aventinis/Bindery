@@ -12,9 +12,10 @@ public interface IBookVersionRepository
     Task<BookVersions?> GetAsync(Guid bookId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Records that the book's e-book was made from <paramref name="contentVersion"/>: the content version read before
-    /// the export started, so changes made during the export leave the e-book outdated.
+    /// Records that the book's e-book was made from <paramref name="contentVersion"/> – the content version read before
+    /// the export started, so changes made during the export leave the e-book outdated – with the rules
+    /// <paramref name="rules"/>.
     /// </summary>
     /// <exception cref="EntityNotFoundException">The book does not exist.</exception>
-    Task MarkExportedAsync(Guid bookId, long contentVersion, CancellationToken cancellationToken = default);
+    Task MarkExportedAsync(Guid bookId, long contentVersion, string rules, CancellationToken cancellationToken = default);
 }

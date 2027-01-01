@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bindery.App.Features.Reader.Bridge;
 using Bindery.App.Features.Reader.Settings;
 using Bindery.App.Resources.Strings;
+using Bindery.Core.Export;
 using Bindery.Core.Reading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -49,11 +50,18 @@ public sealed partial class ReaderViewModel(
     public bool HasError => ErrorMessage is not null;
 
     /// <summary>
-    /// The e-book does not contain the latest changes to the book; the page offers to create it again until the
-    /// reader does so or puts it off.
+    /// The e-book does not contain the latest changes to the book, or this app version would make it better; the page
+    /// offers to create it again until the reader does so or puts it off.
     /// </summary>
     [ObservableProperty]
-    public partial bool IsOutdated { get; private set; }
+    [NotifyPropertyChangedFor(nameof(IsOutdated), nameof(OutdatedText))]
+    public partial EbookState Ebook { get; private set; } = EbookState.Current;
+
+    /// <summary>Whether the page offers to create the e-book again.</summary>
+    public bool IsOutdated => Ebook is EbookState.Outdated or EbookState.Improvable;
+
+    /// <summary>Why the e-book could be made again.</summary>
+    public string OutdatedText => Ebook == EbookState.Improvable ? AppResources.ReaderImprovableHint : AppResources.ReaderOutdatedHint;
 
     /// <summary>Raised on the UI thread when the reader taps the middle of the page.</summary>
     public event EventHandler? MenuRequested;
@@ -132,7 +140,7 @@ public sealed partial class ReaderViewModel(
                 _opening = Task.FromResult(book);
             }
 
-            IsOutdated = book.IsOutdated;
+            Ebook = book.Ebook;
         }
         catch (Exception exception)
         {
@@ -149,7 +157,7 @@ public sealed partial class ReaderViewModel(
     [RelayCommand]
     private void DismissOutdated()
     {
-        IsOutdated = false;
+        Ebook = EbookState.Current;
     }
 
     /// <summary>Handles a message from the reader page; called on the UI thread.</summary>
@@ -204,7 +212,7 @@ public sealed partial class ReaderViewModel(
     private void ShowOpened(ReaderBook book)
     {
         BookTitle = book.Outline.Title;
-        IsOutdated = book.IsOutdated;
+        Ebook = book.Ebook;
     }
 
     private void ShowOpenFailed()

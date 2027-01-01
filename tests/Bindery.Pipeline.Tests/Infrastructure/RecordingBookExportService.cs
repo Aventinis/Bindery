@@ -8,8 +8,8 @@ internal sealed class RecordingBookExportService(IBookFileStore files) : IBookEx
 {
     public int Exports { get; private set; }
 
-    /// <summary>Whether a stored e-book counts as outdated.</summary>
-    public bool IsOutdated { get; set; }
+    /// <summary>The state a stored e-book is reported in.</summary>
+    public EbookState StoredState { get; set; } = EbookState.Current;
 
     public async Task<BookExport> ExportAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
@@ -27,6 +27,6 @@ internal sealed class RecordingBookExportService(IBookFileStore files) : IBookEx
             return Task.FromResult(EbookState.None);
         }
 
-        return Task.FromResult(IsOutdated ? EbookState.Outdated : EbookState.Current);
+        return Task.FromResult(StoredState);
     }
 }

@@ -41,9 +41,11 @@ public sealed class BookVersionRepositoryTests : IDisposable
         var (book, _, left, _) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
         var version = await VersionOfAsync(book.Id);
 
-        await _storage.Versions.MarkExportedAsync(book.Id, version, Ct);
+        await _storage.Versions.MarkExportedAsync(book.Id, version, "epub:2;text:1", Ct);
 
-        Assert.True((await _storage.Versions.GetAsync(book.Id, Ct))!.IsExportCurrent);
+        var marked = await _storage.Versions.GetAsync(book.Id, Ct);
+        Assert.True(marked!.IsExportCurrent);
+        Assert.Equal("epub:2;text:1", marked.ExportedRules);
 
         await _storage.Texts.SaveAsync(left.Id, "Edited", PageTextSource.UserEdited, null, Ct);
 
@@ -55,7 +57,7 @@ public sealed class BookVersionRepositoryTests : IDisposable
     [Fact]
     public async Task MarkExportedAsync_ThrowsForUnknownBook()
     {
-        await Assert.ThrowsAsync<EntityNotFoundException>(() => _storage.Versions.MarkExportedAsync(Guid.NewGuid(), 1, Ct));
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => _storage.Versions.MarkExportedAsync(Guid.NewGuid(), 1, "text:1", Ct));
     }
 
     [Fact]

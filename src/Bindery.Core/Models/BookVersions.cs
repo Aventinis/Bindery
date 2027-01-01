@@ -11,7 +11,11 @@ namespace Bindery.Core.Models;
 /// The <paramref name="ContentVersion"/> the last export started from, or <see langword="null"/> if it is not known
 /// (never exported, or exported by an app version that did not record it).
 /// </param>
-public sealed record BookVersions(long ContentVersion, long? ExportedVersion)
+/// <param name="ExportedRules">
+/// The versions of the rules the last export was made with (e.g. <c>content:1;epub:1;text:1</c>), or
+/// <see langword="null"/> if it is not known.
+/// </param>
+public sealed record BookVersions(long ContentVersion, long? ExportedVersion, string? ExportedRules = null)
 {
     /// <summary>Whether the last export was made from the current content.</summary>
     public bool IsExportCurrent => ExportedVersion == ContentVersion;

@@ -17,6 +17,7 @@ public sealed class BookExportServiceTests : IDisposable
     private readonly FakePageImageService _images = new();
     private readonly RecordingEpubWriter _writer = new();
     private readonly InMemoryBookVersionRepository _versions = new();
+    private IEbookRulesVersion[] _rules = [new FixedRulesVersion("epub", 1), new FixedRulesVersion("text", 1)];
     private readonly Guid _coverPage = Guid.CreateVersion7();
     private readonly Book _book;
 
@@ -182,6 +183,67 @@ public sealed class BookExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportAsync_StoresTheRulesTheEbookWasMadeWith()
+    {
+        await Service(Content()).ExportAsync(_book.Id, Ct);
+
+        Assert.Equal("epub:1;text:1", (await _versions.GetAsync(_book.Id, Ct))!.ExportedRules);
+    }
+
+    [Fact]
+    public async Task GetStateAsync_IsImprovableAfterAnUpdateWithNewerRules()
+    {
+        await Service(Content()).ExportAsync(_book.Id, Ct);
+
+        _rules = [new FixedRulesVersion("epub", 1), new FixedRulesVersion("text", 2)];
+
+        Assert.Equal(EbookState.Improvable, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GetStateAsync_IsImprovableWhenANewRuleSetJoins()
+    {
+        await Service(Content()).ExportAsync(_book.Id, Ct);
+
+        _rules = [.. _rules, new FixedRulesVersion("layout", 1)];
+
+        Assert.Equal(EbookState.Improvable, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GetStateAsync_AChangeToTheBookOutweighsNewerRules()
+    {
+        await Service(Content()).ExportAsync(_book.Id, Ct);
+        _versions.Change(_book.Id);
+
+        _rules = [new FixedRulesVersion("epub", 2), new FixedRulesVersion("text", 1)];
+
+        Assert.Equal(EbookState.Outdated, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GetStateAsync_IsImprovableWhenTheRulesAreUnknown()
+    {
+        using var old = new MemoryStream([1]);
+        await _files.WriteFileAsync(_book.Id, BookFileKind.Export, _book.Id, ".epub", old, Ct);
+        _versions.Add(_book.Id, contentVersion: 4, exportedVersion: 4);
+
+        Assert.Equal(EbookState.Improvable, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ExportAsync_MakesAnImprovableEbookCurrent()
+    {
+        await Service(Content()).ExportAsync(_book.Id, Ct);
+        _rules = [new FixedRulesVersion("epub", 2), new FixedRulesVersion("text", 1)];
+        var updated = Service(Content());
+
+        await updated.ExportAsync(_book.Id, Ct);
+
+        Assert.Equal(EbookState.Current, await updated.GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
     public async Task ExportAsync_ThrowsForAnUnknownBook()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(() => Service(Content()).ExportAsync(Guid.CreateVersion7(), Ct));
@@ -200,6 +262,7 @@ public sealed class BookExportServiceTests : IDisposable
             _writer,
             _files,
             _versions,
+            _rules,
             new PageProcessingOptions(WorkDirectory),
             new FixedTimeProvider(_now),
             NullLogger<BookExportService>.Instance);

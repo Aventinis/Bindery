@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
 using Bindery.Core.Reading;
@@ -69,7 +70,7 @@ public sealed class LibraryServiceTests : IDisposable
         var entry = Assert.Single(await _service.GetBooksAsync(Ct));
 
         Assert.True(entry.HasExport);
-        Assert.False(entry.IsExportOutdated);
+        Assert.Equal(EbookState.Current, entry.Ebook);
     }
 
     [Fact]
@@ -77,12 +78,12 @@ public sealed class LibraryServiceTests : IDisposable
     {
         var book = _books.Add(Guid.CreateVersion7());
         await _exports.ExportAsync(book.Id, Ct);
-        _exports.IsOutdated = true;
+        _exports.StoredState = EbookState.Outdated;
 
         var entry = Assert.Single(await _service.GetBooksAsync(Ct));
 
         Assert.True(entry.HasExport);
-        Assert.True(entry.IsExportOutdated);
+        Assert.Equal(EbookState.Outdated, entry.Ebook);
     }
 
     [Fact]

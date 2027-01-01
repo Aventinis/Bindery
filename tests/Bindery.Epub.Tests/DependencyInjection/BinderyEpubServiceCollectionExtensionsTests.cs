@@ -29,6 +29,16 @@ public sealed class BinderyEpubServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyEpub_RegistersTheWriterRulesOnceEvenWhenCalledTwice()
+    {
+        using var provider = new ServiceCollection().AddBinderyEpub().AddBinderyEpub().BuildServiceProvider();
+
+        var rules = Assert.Single(provider.GetServices<IEbookRulesVersion>());
+        Assert.Equal("epub", rules.Name);
+        Assert.True(rules.Version >= 1);
+    }
+
+    [Fact]
     public void AddBinderyEpub_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

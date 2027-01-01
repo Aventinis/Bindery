@@ -63,6 +63,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IBookContentService, BookContentService>();
         services.AddSingleton<IPageReviewService, PageReviewService>();
         services.AddSingleton<IBookExportService, BookExportService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IEbookRulesVersion, BookContentRules>());
         services.AddSingleton<IBookCoverThumbnails, BookCoverThumbnails>();
         services.AddSingleton<ILibraryService, LibraryService>();
         services.AddSingleton<IReaderService, ReaderService>();

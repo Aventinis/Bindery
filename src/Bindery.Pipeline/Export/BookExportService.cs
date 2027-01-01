@@ -22,6 +22,7 @@ internal sealed partial class BookExportService(
     IEpubWriter writer,
     IBookFileStore files,
     IBookVersionRepository versions,
+    IEnumerable<IEbookRulesVersion> rules,
     PageProcessingOptions options,
     TimeProvider timeProvider,
     ILogger<BookExportService> logger) : IBookExportService
@@ -30,6 +31,9 @@ internal sealed partial class BookExportService(
     public static readonly PagePreparationOptions CoverOptions = new() { Grayscale = false, MaxLongEdge = 1600 };
 
     private const string ExportExtension = ".epub";
+
+    /// <summary>The versions of the rules this app makes e-books with.</summary>
+    private readonly string _rules = EbookRulesStamp.From(rules);
 
     public async Task<BookExport> ExportAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
@@ -67,7 +71,7 @@ internal sealed partial class BookExportService(
                 stored = await files.WriteFileAsync(bookId, BookFileKind.Export, bookId, ExportExtension, finished, cancellationToken);
             }
 
-            await versions.MarkExportedAsync(bookId, startedFrom.ContentVersion, CancellationToken.None);
+            await versions.MarkExportedAsync(bookId, startedFrom.ContentVersion, _rules, CancellationToken.None);
 
             var export = new BookExport(
                 stored,
@@ -95,7 +99,12 @@ internal sealed partial class BookExportService(
 
         var current = await versions.GetAsync(bookId, cancellationToken);
 
-        return current is { IsExportCurrent: true } ? EbookState.Current : EbookState.Outdated;
+        if (current is not { IsExportCurrent: true })
+        {
+            return EbookState.Outdated;
+        }
+
+        return string.Equals(current.ExportedRules, _rules, StringComparison.Ordinal) ? EbookState.Current : EbookState.Improvable;
     }
 
     private async Task<bool> TryRenderCoverAsync(Guid? pageId, string path, CancellationToken cancellationToken)

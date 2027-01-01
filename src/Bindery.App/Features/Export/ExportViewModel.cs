@@ -62,6 +62,7 @@ public sealed partial class ExportViewModel(
     {
         EbookState.Current => AppResources.ExportStateCurrent,
         EbookState.Outdated => AppResources.ExportStateOutdated,
+        EbookState.Improvable => AppResources.ExportStateImprovable,
         _ => null,
     };
 

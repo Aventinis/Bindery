@@ -525,6 +525,9 @@
   <data name="ExportStateOutdated" xml:space="preserve">
     <value>Das gespeicherte E-Book ist veraltet: Das Buch hat sich seitdem geändert.</value>
   </data>
+  <data name="ExportStateImprovable" xml:space="preserve">
+    <value>Das gespeicherte E-Book stammt von einer älteren Bindery-Version; neu erstellt wird es besser.</value>
+  </data>
   <data name="ExportMissingFormat" xml:space="preserve">
     <value>{0} Seiten haben noch keinen Text (Erkennung läuft oder ist fehlgeschlagen) und fehlen im E-Book.</value>
   </data>
@@ -582,6 +585,9 @@
   <data name="LibraryExportOutdated" xml:space="preserve">
     <value>E-Book veraltet</value>
   </data>
+  <data name="LibraryExportImprovable" xml:space="preserve">
+    <value>E-Book verbesserbar</value>
+  </data>
   <data name="LibraryContinueScanning" xml:space="preserve">
     <value>Weiter scannen</value>
   </data>
@@ -620,6 +626,9 @@
   </data>
   <data name="ReaderOutdatedHint" xml:space="preserve">
     <value>Dieses E-Book enthält deine letzten Änderungen noch nicht.</value>
+  </data>
+  <data name="ReaderImprovableHint" xml:space="preserve">
+    <value>Diese Bindery-Version erstellt ein besseres E-Book aus deinem Buch.</value>
   </data>
   <data name="ReaderOutdatedRecreate" xml:space="preserve">
     <value>Neu erstellen</value>

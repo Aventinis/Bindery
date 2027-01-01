@@ -57,6 +57,16 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyPipeline_RegistersTheContentRulesOnceEvenWhenCalledTwice()
+    {
+        using var provider = AddDependencies(new ServiceCollection()).AddBinderyPipeline().AddBinderyPipeline().BuildServiceProvider();
+
+        var rules = Assert.Single(provider.GetServices<IEbookRulesVersion>());
+        Assert.Equal("content", rules.Name);
+        Assert.True(rules.Version >= 1);
+    }
+
+    [Fact]
     public void AddBinderyPipeline_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

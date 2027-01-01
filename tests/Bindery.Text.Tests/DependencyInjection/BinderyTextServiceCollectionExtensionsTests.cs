@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Text;
 using Bindery.Text.PostProcessing;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,16 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider(options);
 
         Assert.NotNull(provider);
+    }
+
+    [Fact]
+    public void AddBinderyText_RegistersTheTextRulesOnceEvenWhenCalledTwice()
+    {
+        using var provider = new ServiceCollection().AddBinderyText().AddBinderyText().BuildServiceProvider();
+
+        var rules = Assert.Single(provider.GetServices<IEbookRulesVersion>());
+        Assert.Equal("text", rules.Name);
+        Assert.True(rules.Version >= 1);
     }
 
     [Fact]

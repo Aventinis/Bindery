@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Text;
 using Bindery.Text.Chapters;
 using Bindery.Text.Contents;
@@ -5,7 +6,9 @@ using Bindery.Text.Derivation;
 using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
+using Bindery.Text.Rules;
 using Bindery.Text.WordCheck;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -40,6 +43,7 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IContentsChapterMatcher, ContentsChapterMatcher>();
         services.AddSingleton<IPageWordExtractor, PageWordExtractor>();
         services.AddSingleton<IWordSuggester, WordSuggester>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IEbookRulesVersion, BookTextRules>());
 
         return services;
     }
