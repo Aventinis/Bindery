@@ -135,9 +135,10 @@ src/
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
-    Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail
+    Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail,
+                         ICaptureSharpnessCheck → CaptureSharpness of PageSharpness (the one rule which pages are blurry)
     Imaging/             IThumbnailRenderer (whole image or a HorizontalRange strip), IGutterDetector, GutterDetection, PixelSize,
-                         IPagePreparer + PagePreparationRequest/Options, PreparedPage
+                         IPagePreparer + PagePreparationRequest/Options, PreparedPage, ISharpnessMeter → PartSharpness
     Preparation/         IPageImageService (page id → prepared image, transient)
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
                          IPageDerivation (layout → DerivedPage: text, confidence, suggested role; Version),
@@ -184,6 +185,8 @@ src/
     Splitting/           SkiaGutterDetector (≥ 1600 px reduced decode): GutterProfiles (8 stripes) → GapCue (blank strip
                          between the pages' text, relative thresholds) + CreaseCue (narrow dark line through most
                          stripes, tilt ±2°) → GutterAnalysis (position + confidence)
+    Sharpness/           SkiaSharpnessMeter (same reduced decode, one strip per page) → EdgeWidths (width of the text's
+                         edges against their own contrast, across rows and columns apart, the worse direction counts)
     Preparation/         SkiaPagePreparer, two passes. Analysis on a ≤ 1000 px copy (PageAnalyzer): PaperMask
                          (cells, white balance on the paper, flood fill from the centre) → TextCells (inked paper
                          cells) → SkewEstimator (projection profiles of a band across the text, ±20°, both halves
@@ -235,7 +238,8 @@ src/
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
-                         retake and on a mode change
+                         retake and on a mode change; CaptureSharpnessCheck (capture → pages along the split line →
+                         ISharpnessMeter)
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer, one page at a time
                          (worker and review never hold two decoded pages)
@@ -267,7 +271,9 @@ src/
                          the pages (the camera without photos); ⋮ per book: read, continue scanning, pages, rename,
                          book details, export, delete (confirmed); storage and image work off the UI thread
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
-                         one page, two layouts (visual states Portrait/Landscape: controls in a side column)
+                         one page, two layouts (visual states Portrait/Landscape: controls in a side column);
+                         after each photo (append, insert) the sharpness check runs in the background and a blurry
+                         photo shows a banner (BlurryCaptureHint) with retake (replaces that capture) and keep
                          Pages: page overview grid – reorder by drag & drop, retake, insert, single/double, delete,
                          page role per side (badge per capture, count of pages left out of the book text), cover,
                          chapter start (opens Chapters at that photo), book details, uncertain text (badge per
@@ -465,6 +471,12 @@ Further rules:
   not lay the text out again) and are stored in the background. `outline.json` carries them, so the first layout
   already uses them. Values a newer app stored that this version does not know fall back to the defaults. Only
   system fonts are used; nothing is bundled or downloaded.
+- **Sharpness** (#55): right after a photo is stored, `ICaptureSharpnessCheck` measures each of its pages (halves along
+  the split line, the middle without one) on the reduced decode the gutter detection uses. A page is blurry if its
+  text edges are wider than `CaptureSharpness.MaxEdgeWidth` (4.5 px), calibrated on benchmark and live captures
+  blurred step by step: no sharp page above it, while blur that clearly raises the recognition error rate is. A page
+  with too few edges is never blurry. The result is a hint on the scan screen only: not stored, never blocking, gone
+  with the next photo; captures are never refused.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
@@ -540,6 +552,8 @@ with `BINDERY_LIVE_SAMPLES=$PWD/tools/ocr_benchmark/samples/live dotnet test --p
 (`file`, `side`, `slope_deg` at the text block's mid height, paper corners, points on the outer edge of the
 text, note; fractions of the upright half page). `LivePageSampleTests` checks the same way that the corrected
 angle is within 2.5° of the slope, no text is cut and at most 25 % of the area shows background.
+`LiveSharpnessSampleTests` (same variable, uses `gutters.tsv`) checks that no live page counts as blurry and that at
+least 90 % of the pages blurred with σ 3 px do.
 
 EPUB validation: `BINDERY_EPUB_SAMPLES=/tmp/epub dotnet test --project tests/Bindery.Epub.Tests` writes sample
 books (`EpubSampleTests`); check them with W3C EPUBCheck 5.4.0 (needs Java):

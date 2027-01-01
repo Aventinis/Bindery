@@ -38,6 +38,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         using var provider = services.BuildServiceProvider(options);
 
         Assert.NotNull(provider.GetService<ICaptureService>());
+        Assert.NotNull(provider.GetService<ICaptureSharpnessCheck>());
         Assert.NotNull(provider.GetService<IPageSplitService>());
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
@@ -74,6 +75,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IPageRepository, InMemoryPageRepository>();
         services.AddSingleton<IThumbnailRenderer, FakeThumbnailRenderer>();
         services.AddSingleton<IGutterDetector, FakeGutterDetector>();
+        services.AddSingleton<ISharpnessMeter, FakeSharpnessMeter>();
         services.AddSingleton<IPagePreparer, FakePagePreparer>();
         services.AddSingleton<IOcrEngine, FakeOcrEngine>();
         services.AddSingleton<IPageDerivation, FakePageDerivation>();

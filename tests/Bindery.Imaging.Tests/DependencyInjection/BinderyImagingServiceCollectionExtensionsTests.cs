@@ -51,6 +51,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyImaging_RegistersSharpnessMeter()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<ISharpnessMeter>());
+    }
+
+    [Fact]
     public void AddBinderyImaging_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

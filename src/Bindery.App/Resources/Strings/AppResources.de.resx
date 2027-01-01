@@ -90,6 +90,27 @@
   <data name="ScanReplaceHint" xml:space="preserve">
     <value>Das nächste Foto ersetzt das ausgewählte</value>
   </data>
+  <data name="ScanBlurryHint" xml:space="preserve">
+    <value>Foto {0} wirkt unscharf ({1}). Nochmal aufnehmen?</value>
+  </data>
+  <data name="ScanBlurrySingleHint" xml:space="preserve">
+    <value>Foto {0} wirkt unscharf. Nochmal aufnehmen?</value>
+  </data>
+  <data name="ScanBlurryLeft" xml:space="preserve">
+    <value>linke Seite</value>
+  </data>
+  <data name="ScanBlurryRight" xml:space="preserve">
+    <value>rechte Seite</value>
+  </data>
+  <data name="ScanBlurryBoth" xml:space="preserve">
+    <value>beide Seiten</value>
+  </data>
+  <data name="ScanBlurryRetake" xml:space="preserve">
+    <value>Nochmal</value>
+  </data>
+  <data name="ScanBlurryKeep" xml:space="preserve">
+    <value>Behalten</value>
+  </data>
   <data name="PagesTitle" xml:space="preserve">
     <value>Seiten</value>
   </data>
