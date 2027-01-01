@@ -88,7 +88,7 @@ public sealed class BinderyTextServiceCollectionExtensionsTests
 
         Assert.NotNull(provider.GetService<IChapterSuggester>());
         Assert.NotNull(provider.GetService<IChapterDivider>());
-        Assert.NotNull(provider.GetService<IQuotationTypesetter>());
+        Assert.NotNull(provider.GetService<ITypesetter>());
     }
 
     [Fact]

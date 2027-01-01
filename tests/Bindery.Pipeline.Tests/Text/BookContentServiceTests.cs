@@ -14,7 +14,7 @@ public sealed class BookContentServiceTests
 
     private readonly InMemoryBookRepository _books = new();
     private readonly RecordingChapterDivider _divider = new();
-    private readonly RecordingQuotationTypesetter _typesetter = new();
+    private readonly RecordingTypesetter _typesetter = new();
     private readonly List<Page> _pages = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

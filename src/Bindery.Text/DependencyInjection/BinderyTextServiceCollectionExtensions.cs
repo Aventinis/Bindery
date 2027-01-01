@@ -40,7 +40,7 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IBookTextComposer, BookTextComposer>();
         services.AddSingleton<IChapterSuggester, ChapterSuggester>();
         services.AddSingleton<IChapterDivider, ChapterDivider>();
-        services.AddSingleton<IQuotationTypesetter, QuotationTypesetter>();
+        services.AddSingleton<ITypesetter, Typesetter>();
         services.AddSingleton<IContentsReader, ContentsReader>();
         services.AddSingleton<IContentsChapterMatcher, ContentsChapterMatcher>();
         services.AddSingleton<IPageWordExtractor, PageWordExtractor>();

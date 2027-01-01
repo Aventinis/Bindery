@@ -4,11 +4,11 @@ using Bindery.Text.Typography;
 
 namespace Bindery.Text.Tests.Typography;
 
-public sealed class QuotationTypesetterTests
+public sealed class TypesetterTests
 {
     private static readonly Guid _page = Guid.CreateVersion7();
 
-    private readonly QuotationTypesetter _typesetter = new();
+    private readonly Typesetter _typesetter = new();
 
     [Fact]
     public void Typeset_FollowsTheBookStyleOverItsLanguage()
@@ -40,6 +40,26 @@ public sealed class QuotationTypesetterTests
         Assert.Equal("The “Silver” Lake", typeset.Title);
         Assert.Equal("The “Silver” Lake", Assert.Single(typeset.Paragraphs).Text);
         Assert.Equal(section.ChapterId, typeset.ChapterId);
+    }
+
+    [Fact]
+    public void Typeset_SetsDashesAndEllipsesAfterTheMarks()
+    {
+        var sections = Sections(["'Wait - Ben, I -' Anna stopped. 'Well...'"]);
+
+        Assert.Equal("‘Wait – Ben, I –’ Anna stopped. ‘Well…’", Text(_typesetter.Typeset(sections, "en")));
+    }
+
+    [Fact]
+    public void Typeset_SetsDashesInTitles()
+    {
+        var heading = new TextParagraph(_page, "Part One - The Harbour", TextParagraphKind.Heading);
+        var section = new ChapterText(Guid.CreateVersion7(), "Part One - The Harbour", [heading]);
+
+        var typeset = Assert.Single(_typesetter.Typeset([section], "de"));
+
+        Assert.Equal("Part One – The Harbour", typeset.Title);
+        Assert.Equal("Part One – The Harbour", Assert.Single(typeset.Paragraphs).Text);
     }
 
     [Fact]

@@ -14,6 +14,9 @@ public sealed class TypographyRulesTests
     [InlineData("hi' there", 2, nameof(MarkPlace.AfterWord))]
     [InlineData("hi,' she", 3, nameof(MarkPlace.AfterWord))]
     [InlineData("hi?'\"", 4, nameof(MarkPlace.AfterWord))]
+    [InlineData("I –' she", 3, nameof(MarkPlace.AfterWord))]
+    [InlineData("I -' she", 3, nameof(MarkPlace.Unclear))]
+    [InlineData("– 'Tis", 2, nameof(MarkPlace.BeforeWord))]
     [InlineData("a ' b", 2, nameof(MarkPlace.Unclear))]
     [InlineData("'", 0, nameof(MarkPlace.Unclear))]
     public void MarkPlaces_Of(string text, int index, string expected)

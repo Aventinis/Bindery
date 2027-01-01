@@ -30,7 +30,13 @@ that alters what is described here updates this file in the same branch.
   prevailing marks, else its language (`en` → `‘’ “”`; `de` → guillemets: only apostrophes; `„` style → `„“`). Each
   mark is replaced by one character (reading positions keep their offsets): between letters and before a number `’`;
   before a word `’` for a listed elision (`'em`, `'n'`, `'s`, `'rein`), in English `‘` if a capital letter follows or a
-  closing mark follows in the paragraph; after a word `’` (English, guillemets) – anything unclear stays straight.
+  closing mark follows in the paragraph; after a word or a dash `’` (English, guillemets) – anything unclear stays
+  straight. Dashes and ellipses (#97), in the same place and before the marks: ML Kit returns a hyphen between spaces
+  for a printed dash and three dots for an ellipsis. A hyphen after a space and before a space, the end, punctuation or
+  a closing mark becomes `–` with the spaces kept (German and British setting; American `—` is not detected), except
+  between numbers; hyphens at or inside a word and `--` stay. Three dots become `…`, four `….`; two and longer runs
+  stay. An ellipsis shortens the paragraph by two characters, so a stored offset may point up to two characters
+  further per ellipsis after the e-book is recreated – still on the same page.
   Sharing copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
   Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
 - **Outdated e-book** (#61, `books.content_version`, `books.exported_version`): triggers (migration 010) raise a
