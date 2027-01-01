@@ -33,7 +33,7 @@ instructions conflict with them, these rules win.
    no `gh pr merge`, no enabling auto-merge, no approving your own PRs. Only the user merges. You may
    merge **only** when the user explicitly asks you to in that moment – an earlier approval does not carry
    over. This also overrides skills that would merge on their own (e.g. release workflows). Pushing your
-   own feature branch and opening a PR (when asked) is fine.
+   own feature branch and opening a PR for it is fine.
 3. **Max. 800 lines per code file.** Applies to every source file (`.cs`, `.xaml`, `.ts`, `.js`, `.py`,
    `.rs`, …), excluding generated code (`obj/`, `bin/`, `*.g.cs`, migrations, vendored libraries). If a
    file approaches the limit, split it along responsibilities (extract classes, partial classes only
@@ -213,7 +213,7 @@ feature as done.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) with the
   issue referenced in the body (`Refs #12`).
 - **Features are implemented with the project skill `feature`** (`.claude/skills/feature/SKILL.md`):
-  branch → plan → approval → implementation → tests → commit → push → test instructions.
+  branch → plan → approval → implementation → tests → commit → push → pull request → test instructions.
   This project skill takes precedence over generic feature-workflow skills.
 
 ## Planning
