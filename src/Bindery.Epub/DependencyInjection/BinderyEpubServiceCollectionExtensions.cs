@@ -2,6 +2,7 @@ using Bindery.Core.Export;
 using Bindery.Core.Reading;
 using Bindery.Epub.Reading;
 using Bindery.Epub.Writing;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -20,6 +21,7 @@ public static class BinderyEpubServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IEpubWriter, EpubWriter>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IEbookRulesVersion, EpubWriterRules>());
         services.AddSingleton<IEpubReader, EpubReader>();
 
         return services;

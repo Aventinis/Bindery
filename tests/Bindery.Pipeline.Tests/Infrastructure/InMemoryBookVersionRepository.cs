@@ -10,9 +10,9 @@ internal sealed class InMemoryBookVersionRepository : IBookVersionRepository
 {
     private readonly Dictionary<Guid, BookVersions> _versions = [];
 
-    public void Add(Guid bookId, long contentVersion = 0, long? exportedVersion = null)
+    public void Add(Guid bookId, long contentVersion = 0, long? exportedVersion = null, string? exportedRules = null)
     {
-        _versions[bookId] = new BookVersions(contentVersion, exportedVersion);
+        _versions[bookId] = new BookVersions(contentVersion, exportedVersion, exportedRules);
     }
 
     /// <summary>Raises the content version, as a change to the book's content does.</summary>
@@ -27,14 +27,14 @@ internal sealed class InMemoryBookVersionRepository : IBookVersionRepository
         return Task.FromResult(_versions.GetValueOrDefault(bookId));
     }
 
-    public Task MarkExportedAsync(Guid bookId, long contentVersion, CancellationToken cancellationToken = default)
+    public Task MarkExportedAsync(Guid bookId, long contentVersion, string rules, CancellationToken cancellationToken = default)
     {
         if (!_versions.TryGetValue(bookId, out var current))
         {
             throw new EntityNotFoundException(nameof(Book), bookId);
         }
 
-        _versions[bookId] = current with { ExportedVersion = contentVersion };
+        _versions[bookId] = current with { ExportedVersion = contentVersion, ExportedRules = rules };
 
         return Task.CompletedTask;
     }

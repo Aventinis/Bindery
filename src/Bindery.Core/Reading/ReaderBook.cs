@@ -1,3 +1,5 @@
+using Bindery.Core.Export;
+
 namespace Bindery.Core.Reading;
 
 /// <summary>
@@ -7,7 +9,13 @@ namespace Bindery.Core.Reading;
 /// <param name="FilePath">The e-book file.</param>
 /// <param name="Outline">Structure of the e-book file.</param>
 /// <param name="Position">Where to continue; the start for a book read for the first time.</param>
-/// <param name="IsOutdated">
-/// Whether the book changed since the e-book was made; the reader still shows it and offers to make it again.
+/// <param name="Ebook">
+/// Whether the e-book still matches the book and the app's rules; an outdated or improvable e-book is still shown, and
+/// the reader offers to make it again.
 /// </param>
-public sealed record ReaderBook(Guid BookId, string FilePath, EpubOutline Outline, ReadingPosition Position, bool IsOutdated = false);
+public sealed record ReaderBook(
+    Guid BookId,
+    string FilePath,
+    EpubOutline Outline,
+    ReadingPosition Position,
+    EbookState Ebook = EbookState.Current);

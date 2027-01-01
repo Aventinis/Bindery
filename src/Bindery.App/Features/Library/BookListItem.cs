@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Library;
 using Bindery.Core.Processing;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -12,7 +13,7 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
 {
     private int _captureCount;
     private double? _readingProgress;
-    private bool _isExportOutdated;
+    private EbookState _ebook;
 
     public Guid Id { get; } = id;
 
@@ -42,7 +43,7 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
     public bool HasCaptures => _captureCount > 0;
 
     /// <summary>Whether an e-book was exported; then opening the book starts reading.</summary>
-    public bool HasExport { get; private set; }
+    public bool HasExport => _ebook != EbookState.None;
 
     /// <summary>Takes over the stored state of the book.</summary>
     public void Update(LibraryBook book)
@@ -52,15 +53,14 @@ public sealed partial class BookListItem(Guid id) : ObservableObject
         Title = book.Book.Title;
         Author = book.Book.Author;
         _captureCount = book.CaptureCount;
-        HasExport = book.HasExport;
+        _ebook = book.Ebook;
         _readingProgress = book.ReadingProgress;
-        _isExportOutdated = book.IsExportOutdated;
         UpdateProgress(book.Progress);
     }
 
     /// <summary>Shows new processing progress, keeping the photo count and export state.</summary>
     public void UpdateProgress(BookProcessingProgress progress)
     {
-        StatusText = LibraryStatusText.Describe(_captureCount, progress, HasExport, _readingProgress, _isExportOutdated);
+        StatusText = LibraryStatusText.Describe(_captureCount, progress, _ebook, _readingProgress);
     }
 }

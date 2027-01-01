@@ -1,0 +1,19 @@
+using Bindery.Core.Export;
+
+namespace Bindery.Epub.Writing;
+
+/// <summary>
+/// The version of the rules that write an e-book: its documents, table of contents and stylesheet.
+/// </summary>
+internal sealed class EpubWriterRules : IEbookRulesVersion
+{
+    /// <summary>
+    /// Raise this whenever <see cref="EpubWriter"/> changes what an e-book holds or how it looks: existing e-books
+    /// then count as improvable.
+    /// </summary>
+    public const int CurrentVersion = 1;
+
+    public string Name => "epub";
+
+    public int Version => CurrentVersion;
+}

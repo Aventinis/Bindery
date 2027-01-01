@@ -9,7 +9,8 @@ internal sealed class PageDerivation(IReadingOrder readingOrder, IPageRoleClassi
     /// <summary>
     /// Raise this whenever the reading order (<c>ReadingOrder/</c>) or the role suggestion (<c>PageRoles/</c>)
     /// changes what they produce: existing pages are then derived again from their stored layouts. The book text
-    /// (post-processing, chapters) needs no version; it is composed from the layouts on demand.
+    /// (post-processing, chapters) is composed from the layouts on demand and needs no derivation; its changes raise
+    /// <see cref="Rules.BookTextRules.CurrentVersion"/>, so existing e-books count as improvable.
     /// </summary>
     public const int CurrentVersion = 1;
 

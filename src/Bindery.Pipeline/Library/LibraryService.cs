@@ -55,12 +55,6 @@ internal sealed class LibraryService(
         var ebook = await exports.GetStateAsync(book.Id, cancellationToken);
         var position = await positions.GetAsync(book.Id, cancellationToken);
 
-        return new LibraryBook(
-            book,
-            bookCaptures.Count,
-            progress,
-            ebook != EbookState.None,
-            position?.Progress,
-            ebook == EbookState.Outdated);
+        return new LibraryBook(book, bookCaptures.Count, progress, ebook, position?.Progress);
     }
 }

@@ -174,6 +174,29 @@ public sealed class SchemaMigratorTests : IDisposable
     }
 
     [Fact]
+    public async Task MigrateAsync_GivesEbooksExportedSinceTheContentVersionTheFirstRules()
+    {
+        Directory.CreateDirectory(_storage.RootDirectory);
+        await using (var connection = await OpenRawConnectionAsync())
+        {
+            await new SchemaMigrator(MigrationCatalog.All.Take(10).ToList()).MigrateAsync(connection, Ct);
+            await QueryStringAsync(
+                connection,
+                """
+                INSERT INTO books (id, title, status, created_at, updated_at, content_version, exported_version) VALUES
+                    ('0190a000-0000-7000-8000-00000000000b', 'Exported', 0, 0, 0, 3, 3),
+                    ('0190a000-0000-7000-8000-00000000000e', 'Unknown', 0, 0, 0, 2, NULL);
+                """);
+        }
+
+        var exported = await _storage.Versions.GetAsync(Guid.Parse("0190a000-0000-7000-8000-00000000000b"), Ct);
+        var unknown = await _storage.Versions.GetAsync(Guid.Parse("0190a000-0000-7000-8000-00000000000e"), Ct);
+
+        Assert.Equal(new BookVersions(3, 3, "content:1;epub:1;text:1"), exported);
+        Assert.Equal(new BookVersions(2, null, null), unknown);
+    }
+
+    [Fact]
     public async Task MigrateAsync_RejectsDatabaseFromNewerAppVersion()
     {
         await _storage.Books.GetAllAsync(Ct);

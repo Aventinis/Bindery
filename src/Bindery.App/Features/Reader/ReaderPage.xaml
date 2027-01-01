@@ -26,7 +26,7 @@
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*">
-        <!--  The e-book no longer matches the book: offer to create it again, without blocking reading.  -->
+        <!--  The e-book no longer matches the book or could be made better: offer to create it again, without blocking reading.  -->
         <Grid
             Grid.Row="0"
             Padding="16,8"
@@ -38,7 +38,7 @@
             <Label
                 Grid.Column="0"
                 FontSize="14"
-                Text="{x:Static strings:AppResources.ReaderOutdatedHint}"
+                Text="{Binding OutdatedText}"
                 TextColor="{Binding Settings.Palette.Ink}"
                 VerticalOptions="Center" />
             <Button
