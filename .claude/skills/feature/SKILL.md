@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Bindery project workflow for implementing a feature or GitHub issue – create a branch (default base dev), write a plan and get it approved, implement, test, commit, push and give the user test instructions. Always use it when the user wants a feature, an issue (e.g. "#12", "do issue 5", "mach Issue 5") or new functionality implemented in this repo, even without saying "skill". Takes precedence over generic feature-workflow skills in this project. Not for plain questions, reviews or one-line fixes unless the user asks for it.
+description: Bindery project workflow for implementing a feature or GitHub issue – create a branch (default base dev), write a plan and get it approved, implement, test, commit, push, open a pull request and give the user test instructions. Always use it when the user wants a feature, an issue (e.g. "#12", "do issue 5", "mach Issue 5") or new functionality implemented in this repo, even without saying "skill". Takes precedence over generic feature-workflow skills in this project. Not for plain questions, reviews or one-line fixes unless the user asks for it.
 argument-hint: "<issue no. or feature description> [from <base branch>]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "<issue no. or feature description> [from <base branch>]"
 
 Input: `$ARGUMENTS`
 
-Work through the eight steps **in order**. Never skip a step silently: if one is impossible (e.g. no
+Work through the nine steps **in order**. Never skip a step silently: if one is impossible (e.g. no
 Android SDK for the build), say so clearly and continue with the rest where it makes sense.
 
 Language: talk to the user in the language they write in. Everything that goes into the repo or onto
@@ -43,8 +43,8 @@ git switch -c feature/<issue-no>-<short-slug>
 
 ## 2. Write the plan
 
-Read the relevant code first (CLAUDE.md, affected projects/files), then present the plan in the chat
-(in the user's language):
+Read the relevant code first (CLAUDE.md, the docs file its Documentation table names for the area, affected
+projects/files), then present the plan in the chat (in the user's language):
 
 ```
 ## Plan: <feature>
@@ -74,7 +74,8 @@ explicitly agree. Incorporate requested changes and present the revised plan aga
 - Implement the plan step by step following the conventions in CLAUDE.md.
 - If the implementation deviates substantially from the plan (different architecture, new dependency,
   larger scope), check back briefly first.
-- If structure, commands or architecture change, update CLAUDE.md in the same branch.
+- If structure, commands, architecture or a documented rule change, update CLAUDE.md or the matching file
+  under `docs/` (see the Documentation table in CLAUDE.md) in the same branch.
 - For larger features, commit in sensible intermediate steps (see step 6) – every commit must build.
 
 ## 5. Test
@@ -133,21 +134,35 @@ git push -u origin <branch>
   If CI fails, read the log (`gh run view <run-id> --log-failed`), fix the cause, commit and push again.
   Do not hand over test instructions while CI is red – unless the failure is unrelated to the change, in
   which case say so explicitly.
-- **Never merge** – not into the base branch, not via `gh pr merge`, no auto-merge. Merging is done by
-  the user only (CLAUDE.md, rule 2). Open a pull request only when asked (target: the base branch,
-  usually `dev`; title and description in English).
-
 Follow-up work found along the way that is larger than the current change becomes a GitHub issue
-right away (CLAUDE.md, rule 6); list the created issues in step 8.
+right away (CLAUDE.md, rule 6); list the created issues in the pull request and in step 9.
 
-## 8. Test instructions for the user
+## 8. Open the pull request
+
+Once CI is green, open a pull request without waiting to be asked:
+
+```bash
+gh pr create --base <base> --head <branch> --title "<type>(<scope>): <summary>" --body-file <file>
+```
+
+- Target: the base branch from step 0 (usually `dev`). Title in Conventional Commits style, in English.
+- Body in English: what changes and why (short), how it was tested (unit tests, device, measurements as
+  numbers only), rule version bumps, a `line-limit-justification` if any, follow-up issues, and
+  `Closes #<issue-no>` so the issue closes on merge.
+- No book text, photos or titles of test books in the body (copyright rule in CLAUDE.md).
+- If a pull request for the branch already exists, do not open a second one: later pushes update it;
+  edit its description (`gh pr edit <no> --body-file <file>`) when the scope changes.
+- **Never merge** – not into the base branch, not via `gh pr merge`, no auto-merge, no approving the
+  pull request. Merging is done by the user only (CLAUDE.md, rule 2).
+
+## 9. Test instructions for the user
 
 Finish with instructions (in the user's language) that let the user verify the feature themselves:
 
 ```
 ## How to test <feature>
 
-**Branch:** feature/…   **Commits:** <short-hash> …
+**Branch:** feature/…   **Commits:** <short-hash> …   **PR:** #…
 **Checked automatically:** build ✅ · unit tests ✅ (x new) · Android build ✅ · CI ✅ · device: not tested
 
 ### Setup

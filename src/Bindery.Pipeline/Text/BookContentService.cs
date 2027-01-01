@@ -8,13 +8,16 @@ namespace Bindery.Pipeline.Text;
 /// <remarks>
 /// Without a chosen cover the first page of the book – the first capture – is the cover. Illustration pages are
 /// placed in the text after the chapters were suggested and before it is divided (<see cref="IllustrationPlacement"/>),
-/// so each picture lands in the chapter the reader meets it in.
+/// so each picture lands in the chapter the reader meets it in. Straight quotation marks become typographic ones in the
+/// book's convention (<see cref="IQuotationTypesetter"/>, #88) – only here, for the e-book: the page texts and the book
+/// text the chapters are suggested from keep what the recognition returned.
 /// </remarks>
 internal sealed class BookContentService(
     IBookRepository books,
     IPageRepository pages,
     IBookOutlineService outlines,
-    IChapterDivider divider) : IBookContentService
+    IChapterDivider divider,
+    IQuotationTypesetter typesetter) : IBookContentService
 {
     public async Task<BookContent> ComposeAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
@@ -23,7 +26,7 @@ internal sealed class BookContentService(
         var outline = await outlines.LoadAsync(bookId, cancellationToken);
         var illustrations = await IllustrationPagesAsync(bookId, cancellationToken);
         var text = IllustrationPlacement.Insert(outline.Text, outline.PageOrder, illustrations);
-        var sections = divider.Divide(text, outline.PageOrder, outline.Chapters);
+        var sections = typesetter.Typeset(divider.Divide(text, outline.PageOrder, outline.Chapters), book.Language);
         Guid? firstPage = outline.PageOrder.Count > 0 ? outline.PageOrder[0] : null;
 
         return new BookContent(book, book.CoverPageId ?? firstPage, sections);

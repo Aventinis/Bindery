@@ -9,9 +9,9 @@ internal sealed class InMemoryBookRepository : IBookRepository
     private readonly Dictionary<Guid, Book> _books = [];
 
     /// <summary>Stores a book with the given id and title directly.</summary>
-    public Book Add(Guid bookId, string title = "Book", Guid? coverPageId = null)
+    public Book Add(Guid bookId, string title = "Book", Guid? coverPageId = null, string? language = null)
     {
-        var book = new Book(bookId, title, null, null, BookStatus.Scanning, coverPageId, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
+        var book = new Book(bookId, title, null, language, BookStatus.Scanning, coverPageId, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch);
         _books[bookId] = book;
 
         return book;

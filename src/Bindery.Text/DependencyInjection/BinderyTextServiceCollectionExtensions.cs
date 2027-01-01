@@ -7,6 +7,7 @@ using Bindery.Text.PageRoles;
 using Bindery.Text.PostProcessing;
 using Bindery.Text.ReadingOrder;
 using Bindery.Text.Rules;
+using Bindery.Text.Typography;
 using Bindery.Text.WordCheck;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -39,6 +40,7 @@ public static class BinderyTextServiceCollectionExtensions
         services.AddSingleton<IBookTextComposer, BookTextComposer>();
         services.AddSingleton<IChapterSuggester, ChapterSuggester>();
         services.AddSingleton<IChapterDivider, ChapterDivider>();
+        services.AddSingleton<IQuotationTypesetter, QuotationTypesetter>();
         services.AddSingleton<IContentsReader, ContentsReader>();
         services.AddSingleton<IContentsChapterMatcher, ContentsChapterMatcher>();
         services.AddSingleton<IPageWordExtractor, PageWordExtractor>();
