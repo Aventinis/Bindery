@@ -14,6 +14,7 @@ public sealed class BookContentServiceTests
 
     private readonly InMemoryBookRepository _books = new();
     private readonly RecordingChapterDivider _divider = new();
+    private readonly RecordingQuotationTypesetter _typesetter = new();
     private readonly List<Page> _pages = [];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -31,6 +32,20 @@ public sealed class BookContentServiceTests
         Assert.Equal([_firstPage, _secondPage], _divider.PageOrder);
         Assert.Equal([chapter], _divider.Chapters);
         Assert.Equal([chapter.Id], content.Sections.Select(section => section.ChapterId));
+    }
+
+    [Fact]
+    public async Task ComposeAsync_TypesetsTheSectionsInTheBookLanguage()
+    {
+        _books.Add(_bookId, language: "en-GB");
+        var chapter = new Chapter(Guid.CreateVersion7(), _bookId, "One", _firstPage, 0, ChapterSource.User);
+        var outline = new BookOutline(BookText.Empty, [_firstPage], [chapter]);
+
+        var content = await Service(outline).ComposeAsync(_bookId, Token);
+
+        Assert.Equal("en-GB", _typesetter.Language);
+        Assert.Equal(["One"], _typesetter.Sections!.Select(section => section.Title));
+        Assert.Equal(["typeset One"], content.Sections.Select(section => section.Title));
     }
 
     [Fact]
@@ -98,7 +113,7 @@ public sealed class BookContentServiceTests
 
     private BookContentService Service(BookOutline outline)
     {
-        return new BookContentService(_books, new FixedBookPageRepository(_pages), new FixedBookOutlineService(outline), _divider);
+        return new BookContentService(_books, new FixedBookPageRepository(_pages), new FixedBookOutlineService(outline), _divider, _typesetter);
     }
 
     private static Page PageWith(Guid id, PageRole role)

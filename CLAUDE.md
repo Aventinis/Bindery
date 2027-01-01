@@ -153,7 +153,7 @@ src/
                          IContentsChapterMatcher (suggestions checked against the entries),
                          IBookOutlineService (stored book → BookOutline: text, page order, chapters with fresh
                          suggestions), IBookContentService (export entry point → BookContent: book, cover page,
-                         sections); review: IEditableTextFormatter (PageLines → the text the user edits),
+                         sections), IQuotationTypesetter (sections + language → typographic marks, #88); review: IEditableTextFormatter (PageLines → the text the user edits),
                          IPageReviewService (load / save / revert one page → PageReview); misread words:
                          IPageWordExtractor (layout or text → PageWords of RecognizedWords), IWordSuggester (→
                          PageWordSuggestions of WordSuggestion: IsIn / FindIn / ApplyTo a text), IWordSuggestionService
@@ -204,7 +204,8 @@ src/
     Derivation/          PageDerivation (IPageDerivation): reading order + role classifier + average confidence;
                          CurrentVersion is raised whenever ReadingOrder/ or PageRoles/ change
     Rules/               BookTextRules (IEbookRulesVersion "text"): CurrentVersion is raised whenever ReadingOrder/,
-                         PostProcessing/, Chapters/ or Contents/ change the book text or the chapters
+                         PostProcessing/, Chapters/, Contents/ or Typography/ change the book text, the chapters or
+                         the e-book's marks
     WordCheck/           PageWordExtractor (whole words with their confidence; parts of a word broken at a line end,
                          also with the hyphen on its own, are left out) → WordSuggester: book vocabulary (case
                          ignored) + OcrConfusions (a/ä, B/ß, rn/m, l/I/1, …, one place at a time) + WordSuggestionRules
@@ -239,6 +240,9 @@ src/
     PageRoles/           PageRoleClassifier (IPageRoleClassifier): ContentsCue (entries via ContentsEntryFinder) →
                          Contents, IllustrationCue (short labels scattered over the area, no running
                          text) → Illustration, everything else stays Text
+    Typography/          QuotationTypesetter (IQuotationTypesetter): TypographicConventions (book's QuotationStyle, else
+                         its language → English, German guillemets, German low marks or neutral) → StraightMarks: each
+                         ' and " by its MarkPlace (between letters, before a digit or word, after a word) and Elisions
   Bindery.Epub/          EPUB 3 generator
     Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
                          (OPF: metadata, manifest, spine), NavigationDocument (toc: chapters nested below their part),
@@ -269,7 +273,7 @@ src/
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
                          cover defaults to the first page, IllustrationPlacement puts illustration pages into the
-                         text); WordSuggestionService (book text pages: edited text →
+                         text, IQuotationTypesetter with the book's language); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout
@@ -508,8 +512,14 @@ Further rules:
   before the text is divided, so the picture lands in its chapter (`TextParagraphKind.Illustration`, never part of the
   composed `BookText`). Each is prepared like the cover, one at a time into the work directory, and written as a
   `figure` with `alt` "Abbildung" (German) or "Illustration"; a picture that fails is left out. Pictures are not
-  paragraphs: the reading position never anchors on one. Sharing
-  copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
+  paragraphs: the reading position never anchors on one. Typographic marks (#88): ML Kit returns straight `'` and
+  `"`; the e-book's sections (titles, headings, paragraphs) get typographic ones, only for the e-book – page texts,
+  review and the book text chapters are suggested from keep the straight marks. The convention follows the book's
+  prevailing marks, else its language (`en` → `‘’ “”`; `de` → guillemets: only apostrophes; `„` style → `„“`). Each
+  mark is replaced by one character (reading positions keep their offsets): between letters and before a number `’`;
+  before a word `’` for a listed elision (`'em`, `'n'`, `'s`, `'rein`), in English `‘` if a capital letter follows or a
+  closing mark follows in the paragraph; after a word `’` (English, guillemets) – anything unclear stays straight.
+  Sharing copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
   Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
 - **Outdated e-book** (#61, `books.content_version`, `books.exported_version`): triggers (migration 010) raise a
   book's content version whenever something the e-book is made from changes – title, author, language, cover;

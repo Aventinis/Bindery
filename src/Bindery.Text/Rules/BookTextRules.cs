@@ -8,15 +8,17 @@ namespace Bindery.Text.Rules;
 internal sealed class BookTextRules : IEbookRulesVersion
 {
     /// <summary>
-    /// Raise this whenever a change to <c>ReadingOrder/</c>, <c>PostProcessing/</c>, <c>Chapters/</c> or
-    /// <c>Contents/</c> changes the composed book text or the chapters: existing e-books then count as improvable.
+    /// Raise this whenever a change to <c>ReadingOrder/</c>, <c>PostProcessing/</c>, <c>Chapters/</c>,
+    /// <c>Contents/</c> or <c>Typography/</c> changes the composed book text, the chapters or the e-book's marks:
+    /// existing e-books then count as improvable.
     /// </summary>
     /// <remarks>
     /// 2: dropped opening quotation marks of dialogue are restored (#50). 3: numbered parts of the book are suggested
     /// as parts that hold the chapters after them (#52). 4: dropped closing quotation marks before speech tags, and
-    /// both marks of dialogue that lost them all, are restored (#87).
+    /// both marks of dialogue that lost them all, are restored (#87). 5: straight quotation marks and apostrophes
+    /// become typographic ones in the e-book (#88).
     /// </remarks>
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public string Name => "text";
 

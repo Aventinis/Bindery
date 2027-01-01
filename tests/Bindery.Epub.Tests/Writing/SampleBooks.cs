@@ -25,13 +25,13 @@ internal static class SampleBooks
                 [
                     Heading(page, "Chapter One"),
                     Heading(page, "The Boat"),
-                    Body(page, "The boat drifted slowly towards the shore, where nobody saw it come in."),
+                    Body(page, "‘Don’t wait,’ she said. “It’s late.” The boat drifted slowly towards the shore, where nobody saw it come in."),
                     Body(page, "»Look!« said Anna. \"Tom & Jerry <both> were there\" – and the gulls rose."),
                 ]),
             new(
                 Guid.CreateVersion7(),
                 "Kapitel 2: Über den See",
-                [Heading(page, "Kapitel 2"), Body(page, "Größere Wellen schlugen ans Ufer; die Möwen schrien.")]),
+                [Heading(page, "Kapitel 2"), Body(page, "„Größere Wellen“, rief sie, ‚schlugen’s ans Ufer‘; die Möwen schrien.")]),
         };
 
         return new EpubDocument(
