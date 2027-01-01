@@ -60,8 +60,12 @@ python3 tools/ocr_benchmark/evaluate.py --details
 | `2048-sideways` | like `2048`, turned back to the photo's orientation (rotated samples only)           |
 | `2048-skew5`    | like `2048`, turned around the page centre first so the lines rise 5° to the right    |
 | `2048-skew-5`   | the same, falling 5° to the right                                                    |
+| `2048-keystone5`, `…10`, `…15` | like `2048`, seen at an angle from the left: the lines fan out, top and bottom edge 5/10/15° apart (#32) |
+| `2048-curl2`, `2048-curl4` | like `2048`, the lines bend near the right edge as if curling into the gutter, by up to 2/4 % of the page height (#32) |
 
-The skew variants add to whatever slant the photo already has.
+The skew variants add to whatever slant the photo already has; so do the keystone and curl variants, which are
+applied after cropping. Compare CER with the word recall: a curl that breaks the reading order raises CER while
+the recall stays.
 
 ### Page preparation (#8)
 

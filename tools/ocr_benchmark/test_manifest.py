@@ -62,6 +62,39 @@ class BuildCommandTests(unittest.TestCase):
 
         self.assertIn("%[fx:0.5*w],%[fx:0.5*h] 1 5", command)
 
+    def test_distorts_the_perspective_after_cropping_and_resizing(self):
+        sample = Sample("C", 0, (0.1, 0.1, 0.9, 0.9), "C")
+
+        command = build_command(Path("in.jpg"), Path("out.jpg"), sample, Variant(max_side=2048, keystone_degrees=10))
+
+        distort = command.index("-distort")
+        self.assertLess(command.index("-crop"), distort)
+        self.assertLess(command.index("-resize"), distort)
+        self.assertEqual(command[distort + 1], "Perspective")
+        corners = command[distort + 2].split("  ")
+        self.assertEqual(corners[0], "0,0 0,%[fx:w*0.087489]")
+        self.assertEqual(corners[1], "%[fx:w],0 %[fx:w],0")
+        self.assertEqual(corners[3], "0,%[fx:h] 0,%[fx:h-w*0.087489]")
+
+    def test_curls_the_lines_near_the_right_edge_after_resizing(self):
+        sample = Sample("D", 0, None, None)
+
+        command = build_command(Path("in.jpg"), Path("out.jpg"), sample, Variant(max_side=2048, curl=0.04))
+
+        fx = command.index("-fx")
+        self.assertLess(command.index("-resize"), fx)
+        self.assertEqual(command[fx - 2:fx], ["-virtual-pixel", "edge"])
+        self.assertIn("(xx>0.6)", command[fx + 1])
+        self.assertIn("p{i,j+0.04*h*bend*(2*j/h-1)}", command[fx + 1])
+
+    def test_plain_variants_are_not_distorted(self):
+        sample = Sample("E", 0, None, None)
+
+        command = build_command(Path("in.jpg"), Path("out.jpg"), sample, Variant(max_side=2048))
+
+        self.assertNotIn("-distort", command)
+        self.assertNotIn("-fx", command)
+
 
 if __name__ == "__main__":
     unittest.main()
