@@ -43,8 +43,8 @@ git switch -c feature/<issue-no>-<short-slug>
 
 ## 2. Write the plan
 
-Read the relevant code first (CLAUDE.md, affected projects/files), then present the plan in the chat
-(in the user's language):
+Read the relevant code first (CLAUDE.md, the docs file its Documentation table names for the area, affected
+projects/files), then present the plan in the chat (in the user's language):
 
 ```
 ## Plan: <feature>
@@ -74,7 +74,8 @@ explicitly agree. Incorporate requested changes and present the revised plan aga
 - Implement the plan step by step following the conventions in CLAUDE.md.
 - If the implementation deviates substantially from the plan (different architecture, new dependency,
   larger scope), check back briefly first.
-- If structure, commands or architecture change, update CLAUDE.md in the same branch.
+- If structure, commands, architecture or a documented rule change, update CLAUDE.md or the matching file
+  under `docs/` (see the Documentation table in CLAUDE.md) in the same branch.
 - For larger features, commit in sensible intermediate steps (see step 6) – every commit must build.
 
 ## 5. Test
