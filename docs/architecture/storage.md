@@ -35,3 +35,10 @@ that alters what is described here updates this file in the same branch.
   the layout is replaced even when the text was edited by the user. Completing a page also stores the suggested
   role unless the user chose one. The worker processes one page at a time; its work file lives in the cache directory and is
   deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`.
+- **Pictures within text pages** (#92, migration 13): `page_pictures` holds one row per picture (region in fractions of
+  the prepared page, `source` Suggested/User, `dismissed`), deleted with its page. `pages.picture_version` records the
+  finder rules a page was searched with; completing a page stores the pictures the step found, and
+  `IPagePictureRepository.ReplaceAsync` updates pages searched with older rules (guarded like the derivation: only
+  completed pages with an older version). Replacing keeps pictures the user marked and dismissed ones, and adds no
+  suggestion whose middle lies in one of them; suggestions found again unchanged keep their rows. Changes to
+  `page_pictures` raise the book's content version.

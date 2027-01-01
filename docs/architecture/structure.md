@@ -24,9 +24,11 @@ src/
                          chapter or part) + enums;
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
                          ChapterSource; TextConfidence (the one rule which page texts and which words are uncertain);
-                         BookVersions (content version + version and rules the e-book was made from)
+                         BookVersions (content version + version and rules the e-book was made from); PagePicture +
+                         PictureSource (a picture within a text page, #92)
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue,
-                         IPageDerivationRepository → OutdatedPage, IWordDismissalRepository, IBookVersionRepository),
+                         IPageDerivationRepository → OutdatedPage, IPagePictureRepository, IWordDismissalRepository,
+                         IBookVersionRepository),
                          IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
@@ -34,12 +36,14 @@ src/
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail,
                          ICaptureSharpnessCheck → CaptureSharpness of PageSharpness (the one rule which pages are blurry)
     Imaging/             IThumbnailRenderer (whole image or a HorizontalRange strip), IGutterDetector, GutterDetection, PixelSize,
-                         IPagePreparer + PagePreparationRequest/Options, PreparedPage, ISharpnessMeter → PartSharpness
+                         IPagePreparer + PagePreparationRequest/Options (optional Region), PreparedPage, ISharpnessMeter →
+                         PartSharpness, IPictureRegionFinder → PictureRegion (pictures within a text page, #92)
     Preparation/         IPageImageService (page id → prepared image, transient)
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
                          IPageDerivation (layout → DerivedPage: text, confidence, suggested role; Version),
                          text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
-                         with TextLineMetrics), IBookTextComposer (pages → BookText: TextParagraphs + RemovedLines),
+                         with TextLineMetrics, PageLinePicture), IBookTextComposer (pages → BookText: TextParagraphs +
+                         RemovedLines + BookPictures),
                          IBookTextService (stored book → BookText); chapters: IChapterSuggester (BookText →
                          ChapterSuggestions), IChapterDivider (BookText + chapters → ChapterTexts), printed
                          contents: IContentsReader (layout → ContentsEntry: title, printed page number),
@@ -71,6 +75,7 @@ src/
     Repositories/        one repository per Core interface; PageProcessingRepository claims, completes and
                          fails pages atomically (state transitions on the pages table); PageDerivationRepository
                          (pages derived by older rules, replaces their text and suggested role); PageLayoutRepository;
+                         PagePictureRepository (pictures per page, pages searched by older finder rules);
                          ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books);
                          WordDismissalRepository (words the user kept, per book); BookVersionRepository (content
                          version raised by triggers, version and rules of the exported e-book)
@@ -92,7 +97,11 @@ src/
                          must agree) → PageAreaFinder (turned rectangle: PageEdges + text, never cuts text;
                          FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
-                         size allows) → PageStraightener (turn, cut, scale and gray in one draw)
+                         size allows) → PageStraightener (turn, cut, scale and gray in one draw; a Region is cut
+                         from the page drawn at the size the region's limit allows)
+    Pictures/            SkiaPictureRegionFinder (#92, ≤ 1000 px copy): InkMask → PicturePage (PictureGrid of half-line
+                         cells minus TextColumn lines, SearchArea) → CellGroups (closing, flood fill) → CellBox →
+                         PictureRules
   Bindery.Text/          text from recognized layouts: reading order, page roles, post-processing, chapters
     Derivation/          PageDerivation (IPageDerivation): reading order + role classifier + average confidence;
                          CurrentVersion is raised whenever ReadingOrder/ or PageRoles/ change
@@ -107,7 +116,8 @@ src/
                          front of the first line beside them) → ArrangedRows with geometry, LineHeight;
                          ReadingOrderArranger (IReadingOrder) joins them into text
     PostProcessing/      PageLineExtractor (rows → lines; metrics against ColumnEdges, slanted in photos taken at an
-                         angle); BookTextComposer: IPageFurnitureRules in order – PageNumberRule (PageNumberPattern,
+                         angle; PictureLines leaves out the labels within pictures, #92); PagePictureAnchors (pictures
+                         placed after the paragraphs that begin above them); BookTextComposer: IPageFurnitureRules in order – PageNumberRule (PageNumberPattern,
                          old-style misreads, small roman numerals), RunningLineRule top/bottom (first/last line
                          recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
@@ -160,15 +170,17 @@ src/
                          (worker and review never hold two decoded pages)
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail; with nothing to recognize, OutdatedPageDeriver
-                         derives a batch of pages again whose derivation_version is older than the rules), steps
-                         PrepareImageStep → RecognizeTextStep → DeriveTextStep,
+                         derives a batch of pages again whose derivation_version is older than the rules, then
+                         OutdatedPictureFinder searches pages again whose picture_version is older), steps
+                         PrepareImageStep → RecognizeTextStep → DeriveTextStep → FindPicturesStep,
                          ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
     Text/                BookTextService: pages of a book (book text only) → edited text (with its layout) or
                          layout → BookText;
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
-                         cover defaults to the first page, IllustrationPlacement puts illustration pages into the
-                         text, ITypesetter with the book's language); WordSuggestionService (book text pages: edited text →
+                         cover defaults to the first page, PicturePlacement puts the pictures within text pages and
+                         IllustrationPlacement the illustration pages into the text, ITypesetter with the book's
+                         language); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
                          as UserEdited (keeps confidence, unchanged text is not saved), revert from the stored layout

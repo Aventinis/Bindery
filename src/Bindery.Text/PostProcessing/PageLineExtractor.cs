@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Text;
 using Bindery.Text.ReadingOrder;
@@ -11,20 +12,24 @@ namespace Bindery.Text.PostProcessing;
 /// page for a block of fewer than <see cref="MinColumnRows"/> rows, such as a running header or a page number
 /// on their own. Text is read as the user edits it (<see cref="EditableTextFormatter"/>): a blank line ends a
 /// block, a line starting with "# " is a heading. With the page's layout its lines take the metrics of the
-/// recognized lines they still match (<see cref="RecognizedLineMatch"/>).
+/// recognized lines they still match (<see cref="RecognizedLineMatch"/>). The labels within the page's pictures are
+/// left out of a layout (<see cref="PictureLines"/>); a picture is placed before the first line below its top.
 /// </remarks>
 internal sealed class PageLineExtractor : IPageLineExtractor
 {
     /// <summary>A block needs this many rows to measure its own column edges.</summary>
     private const int MinColumnRows = 3;
 
-    public PageLines FromLayout(Guid pageId, OcrResult recognition)
+    public PageLines FromLayout(Guid pageId, OcrResult recognition, IReadOnlyList<PagePicture>? pictures = null)
     {
         ArgumentNullException.ThrowIfNull(recognition);
 
-        var page = ArrangedPage.From(recognition);
+        var shown = PictureLines.Shown(pictures);
+        var (layout, labels) = PictureLines.Remove(recognition, shown);
+        var page = ArrangedPage.From(layout);
         var pageColumn = ColumnEdges.Of(page.Regions.SelectMany(rows => rows).ToList());
         var lines = new List<TextLine>();
+        var middles = new List<double>();
         ArrangedRow? previous = null;
 
         for (var block = 0; block < page.Regions.Count; block++)
@@ -35,28 +40,55 @@ internal sealed class PageLineExtractor : IPageLineExtractor
             foreach (var row in rows)
             {
                 lines.Add(new TextLine(row.Text, block, Measure(row, previous, column, page.LineHeight)));
+                middles.Add(row.Bounds.MidY);
                 previous = row;
             }
         }
 
-        return new PageLines(pageId, lines);
+        return new PageLines(pageId, lines)
+        {
+            Pictures = [.. shown.Select(picture => Place(picture, middles, recognition.ImageHeight))],
+            RemovedLines = [.. labels.Select(label => new RemovedLine(pageId, label.Text, RemovedLineReason.Picture))],
+        };
     }
 
-    public PageLines FromText(Guid pageId, string text, OcrResult? recognition = null)
+    public PageLines FromText(
+        Guid pageId,
+        string text,
+        OcrResult? recognition = null,
+        IReadOnlyList<PagePicture>? pictures = null)
     {
         ArgumentNullException.ThrowIfNull(text);
 
         var lines = ReadText(text);
 
-        if (recognition is null)
+        if (recognition is not null)
         {
-            return new PageLines(pageId, lines);
+            var metrics = RecognizedLineMatch.Match(lines, FromLayout(pageId, recognition).Lines);
+            lines = [.. lines.Select((line, index) => line with { Metrics = metrics[index] })];
         }
 
-        var metrics = RecognizedLineMatch.Match(lines, FromLayout(pageId, recognition).Lines);
-        var measured = lines.Select((line, index) => line with { Metrics = metrics[index] }).ToList();
+        return new PageLines(pageId, lines)
+        {
+            Pictures = [.. PictureLines.Shown(pictures).Select(picture => PlaceByHalf(picture, lines.Count))],
+        };
+    }
 
-        return new PageLines(pageId, measured);
+    /// <summary>A picture in a layout: before the first line whose middle lies below the picture's top.</summary>
+    private static PageLinePicture Place(PagePicture picture, List<double> middles, int imageHeight)
+    {
+        var top = picture.Region.Top * imageHeight;
+        var index = middles.FindIndex(middle => middle > top);
+
+        return new PageLinePicture(picture.Id, index < 0 ? middles.Count : index);
+    }
+
+    /// <summary>A picture in text without positions: before the text if it sits in the upper half, else after it.</summary>
+    private static PageLinePicture PlaceByHalf(PagePicture picture, int lineCount)
+    {
+        var middle = picture.Region.Top + (picture.Region.Height / 2);
+
+        return new PageLinePicture(picture.Id, middle < 0.5 ? 0 : lineCount);
     }
 
     /// <summary>The lines of edited text without metrics.</summary>

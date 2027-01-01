@@ -29,3 +29,21 @@ that alters what is described here updates this file in the same branch.
   decodes only the page's area at the reduced JPEG scale that page needs and holds at most one such bitmap.
   It never rotates by 90° (orientation, #30), does not correct perspective (#32) and does not dewarp curved
   lines.
+- **Pictures within text pages** (#92): after recognition, `FindPicturesStep` searches the prepared page (no second
+  preparation) with its layout; pages recognized earlier are searched again in the background, one page at a time
+  prepared anew, whenever nothing waits for recognition (`OutdatedPictureFinder`, after the outdated derivations). A
+  failed search never fails the page. `SkiaPictureRegionFinder` works on a ≤ 1000 px copy: `InkMask` marks the print,
+  `PicturePage` divides the page into cells of half a line, leaves out the cells under recognized lines (widened by a
+  quarter line) and everything outside the text column widened by 10 % or in a band along the paper's edge, and joins
+  the remaining ink cells across gaps of up to four cells (`CellGroups`). `PictureRules` keeps a group as a picture if
+  it covers at least 10 % of the page, half the column's width and 5 line heights, a density of 0.28 and half of it
+  lies in the column, with at most one running line per five line heights inside. A page without bright paper (its
+  90th brightness percentile below 64 of 255: a photo taken with the lens covered, whose noise would fill the page)
+  has no pictures; every live page measured at least 136. A region ends below and above the recognized lines that reach
+  into it across its top or bottom edge (the cells hold half a line), so the end of a paragraph beside the top of a
+  picture stays out of its image and in the text. Measured on live captures before
+  building: 35 of 35 pictures found, 0 of 138 text pages, chapter ends and blank pages, 0 of 11 vignettes and 0 of 2
+  framed pages taken for a picture; a full-page map is found too. Pictures that bleed past the column are cut at its
+  widened edge. Raise `SkiaPictureRegionFinder.CurrentVersion` whenever a change finds other pictures: pages searched
+  with older rules are searched again. For the e-book a picture is cut from its page prepared in colour
+  (`PagePreparationOptions.Region`).

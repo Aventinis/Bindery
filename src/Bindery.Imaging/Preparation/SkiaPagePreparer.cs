@@ -8,7 +8,8 @@ namespace Bindery.Imaging.Preparation;
 /// <remarks>
 /// Works in two passes: a small copy of the page shows where the paper is and how the lines slant; then only
 /// the part of the photo that becomes the page is decoded, as sharp as the page's size allows, and drawn
-/// turned and cut in one step. The size limit therefore applies to the page, not to the half photo.
+/// turned and cut in one step. The size limit therefore applies to the page, not to the half photo – or, with a
+/// region of the page, to that region, which is cut from the page drawn at the matching size.
 /// </remarks>
 internal sealed class SkiaPagePreparer : IPagePreparer
 {
@@ -16,6 +17,8 @@ internal sealed class SkiaPagePreparer : IPagePreparer
     internal const int AnalysisMaxEdge = 1000;
 
     private const int JpegQuality = 90;
+
+    private static readonly PictureRegion _wholePage = new(0, 0, 1, 1);
 
     public Task<PreparedPage> PrepareAsync(
         PagePreparationRequest request,
@@ -75,13 +78,19 @@ internal sealed class SkiaPagePreparer : IPagePreparer
         CancellationToken cancellationToken)
     {
         var area = analysis.Area;
+        var region = Within(request.Options.Region ?? _wholePage);
         var fullPage = PageRegionDecoder.MeasurePage(request.ImagePath, request.Side, request.SplitX);
         var fullPerAnalysed = fullPage.Width / analysedSize.Width;
-        var longEdge = Math.Max(area.Size.Width, area.Size.Height) * fullPerAnalysed;
+        var pageWidth = area.Size.Width * fullPerAnalysed;
+        var pageHeight = area.Size.Height * fullPerAnalysed;
+        var longEdge = Math.Max(pageWidth * region.Width, pageHeight * region.Height);
         var scale = Math.Min(1.0, request.Options.MaxLongEdge / longEdge);
+        var page = new SKSizeI(
+            Math.Max(1, (int)Math.Round(pageWidth * scale)),
+            Math.Max(1, (int)Math.Round(pageHeight * scale)));
         var output = new SKSizeI(
-            Math.Max(1, (int)Math.Round(area.Size.Width * fullPerAnalysed * scale)),
-            Math.Max(1, (int)Math.Round(area.Size.Height * fullPerAnalysed * scale)));
+            Math.Max(1, (int)Math.Round(page.Width * region.Width)),
+            Math.Max(1, (int)Math.Round(page.Height * region.Height)));
 
         var bounds = area.Bounds();
         var part = new SKRect(
@@ -99,9 +108,21 @@ internal sealed class SkiaPagePreparer : IPagePreparer
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var matrix = PartToAnalysed(decoded, analysedSize).PostConcat(area.ToOutput(output));
+        var cut = SKMatrix.CreateTranslation((float)(-region.Left * page.Width), (float)(-region.Top * page.Height));
+        var matrix = PartToAnalysed(decoded, analysedSize).PostConcat(area.ToOutput(page)).PostConcat(cut);
 
         return PageStraightener.Render(decoded.Bitmap, matrix, output, analysis.Paper, request.Options.Grayscale);
+    }
+
+    /// <summary>The region limited to the page, at least a tiny part of it.</summary>
+    private static PictureRegion Within(PictureRegion region)
+    {
+        var left = Math.Clamp(region.Left, 0, 1);
+        var top = Math.Clamp(region.Top, 0, 1);
+        var right = Math.Clamp(region.Right, left, 1);
+        var bottom = Math.Clamp(region.Bottom, top, 1);
+
+        return new PictureRegion(left, top, Math.Max(right - left, 0.001), Math.Max(bottom - top, 0.001));
     }
 
     /// <summary>The transformation from the decoded part's pixels to the pixels of the analysed copy.</summary>

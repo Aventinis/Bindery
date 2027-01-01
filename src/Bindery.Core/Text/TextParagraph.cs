@@ -9,4 +9,13 @@ namespace Bindery.Core.Text;
 /// <param name="StartsPage">
 /// Whether the paragraph is the first on its page, at its top: no paragraph runs on into the page before it.
 /// </param>
-public sealed record TextParagraph(Guid PageId, string Text, TextParagraphKind Kind, bool StartsPage = false);
+/// <param name="PictureId">
+/// For an <see cref="TextParagraphKind.Illustration"/>, the picture within a text page it shows (#92);
+/// <see langword="null"/> for a whole illustration page and for text.
+/// </param>
+public sealed record TextParagraph(
+    Guid PageId,
+    string Text,
+    TextParagraphKind Kind,
+    bool StartsPage = false,
+    Guid? PictureId = null);

@@ -19,9 +19,10 @@ public interface IPageProcessingRepository
     Task<Page?> ClaimNextAsync(Guid? preferredBookId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores the recognized text, layout and suggested role and marks the page completed, in one transaction –
-    /// only if the page is still processing (it may have been reset or deleted meanwhile). Text the user edited
-    /// and a role the user chose are kept; the layout is always replaced.
+    /// Stores the recognized text, layout, suggested role and found pictures and marks the page completed, in one
+    /// transaction – only if the page is still processing (it may have been reset or deleted meanwhile). Text the
+    /// user edited, a role the user chose and pictures the user marked or dismissed are kept; the layout is always
+    /// replaced.
     /// </summary>
     /// <returns>Whether the page was completed.</returns>
     Task<bool> CompleteAsync(

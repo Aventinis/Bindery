@@ -185,12 +185,14 @@ public sealed class EpubWriterTests : IDisposable
         using var epub = await WriteArchiveAsync(SampleBooks.WithIllustrations(SampleBooks.WriteCover(_directory)));
 
         var section = epub.Xml("OEBPS/section-001.xhtml").Descendants(_xhtml + "section").Single();
-        Assert.Equal(["h1", "p", "figure", "p", "p", "figure"], section.Elements().Select(element => element.Name.LocalName));
+        Assert.Equal(["h1", "p", "figure", "p", "figure", "p", "figure"], section.Elements().Select(element => element.Name.LocalName));
         var images = section.Descendants(_xhtml + "img").ToList();
-        Assert.Equal(["images/illustration-001.jpg", "images/illustration-002.jpg"], images.Select(image => image.Attribute("src")?.Value));
+        Assert.Equal(
+            ["images/illustration-001.jpg", "images/illustration-002.jpg", "images/illustration-003.jpg"],
+            images.Select(image => image.Attribute("src")?.Value));
         Assert.All(images, image => Assert.Equal("Abbildung", image.Attribute("alt")?.Value));
         Assert.All(section.Elements(_xhtml + "figure"), figure => Assert.Equal("illustration", figure.Attribute("class")?.Value));
-        Assert.Equal(Convert.FromBase64String(SampleBooks.CoverJpegBase64), epub.Data("OEBPS/images/illustration-002.jpg"));
+        Assert.Equal(Convert.FromBase64String(SampleBooks.CoverJpegBase64), epub.Data("OEBPS/images/illustration-003.jpg"));
     }
 
     [Fact]
@@ -202,7 +204,7 @@ public sealed class EpubWriterTests : IDisposable
         var items = package.Element(_opf + "manifest")!.Elements(_opf + "item").ToList();
         Assert.Equal("image/jpeg", Item(items, "images/illustration-001.jpg").Attribute("media-type")?.Value);
         Assert.Equal("illustration-002", Item(items, "images/illustration-002.jpg").Attribute("id")?.Value);
-        Assert.Equal(2, items.Count(item => item.Attribute("href")!.Value.StartsWith("images/", StringComparison.Ordinal)));
+        Assert.Equal(3, items.Count(item => item.Attribute("href")!.Value.StartsWith("images/", StringComparison.Ordinal)));
         Assert.Equal(["section-001"], package.Element(_opf + "spine")!.Elements(_opf + "itemref").Select(item => item.Attribute("idref")?.Value));
     }
 
@@ -224,6 +226,31 @@ public sealed class EpubWriterTests : IDisposable
 
         Assert.Equal(["OEBPS/images/illustration-001.jpg"], epub.Names.Where(name => name.Contains("images/", StringComparison.Ordinal)));
         Assert.Equal("Illustration", epub.Xml("OEBPS/section-001.xhtml").Descendants(_xhtml + "img").Single().Attribute("alt")?.Value);
+    }
+
+    [Fact]
+    public async Task Write_TellsAPictureWithinATextPageFromThePageItself()
+    {
+        var cover = SampleBooks.WriteCover(_directory);
+        var page = Guid.CreateVersion7();
+        var picture = Guid.CreateVersion7();
+        var document = SampleBooks.Plain() with
+        {
+            Sections =
+            [
+                new ChapterText(
+                    null,
+                    null,
+                    [SampleBooks.Body(page, "Text."), SampleBooks.Illustration(page), SampleBooks.Picture(page, picture), SampleBooks.Picture(page, Guid.CreateVersion7())]),
+            ],
+            Illustrations = [new EpubIllustration(page, cover, picture)],
+        };
+
+        using var epub = await WriteArchiveAsync(document);
+
+        var section = epub.Xml("OEBPS/section-001.xhtml").Descendants(_xhtml + "section").Single();
+        Assert.Equal(["p", "figure"], section.Elements().Select(element => element.Name.LocalName));
+        Assert.Equal(["OEBPS/images/illustration-001.jpg"], epub.Names.Where(name => name.Contains("images/", StringComparison.Ordinal)));
     }
 
     [Fact]

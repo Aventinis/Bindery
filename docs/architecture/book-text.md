@@ -41,6 +41,21 @@ that alters what is described here updates this file in the same branch.
   (letters at least 80 % alike, nearby in order) keep that line's position, so the page's edges keep their cues
   – an indented first line starts a paragraph, a full last line runs on, a header set apart is removed. Within the
   page the text decides: metrics never split a paragraph the user joined or make a heading of an unmarked line.
+- **Pictures within text pages** (#92): processing searches every text page for pictures next to its text
+  (`IPictureRegionFinder`, see [capture-and-images.md](capture-and-images.md)) and stores them per page
+  (`page_pictures`). In the book text a line whose middle lies within a shown (not dismissed) picture is left out
+  unless it reads like running text (at least 4 words, confidence ≥ 0.6) or ends a paragraph of it (right below a
+  running line, starting where it starts) – map labels, lettering and letters misread in a drawing go, text that runs
+  beside or into a picture stays (`PictureLines`, reported as `RemovedLineReason.Picture`). Measured on the live
+  captures: 7 lines left out for 35 pictures – single misread letters and a page number –, one paragraph end kept. Each picture is placed
+  before the first line below its top (`PageLinePicture`) and, after furniture and paragraphs, after the last paragraph
+  that begins above it (`BookPicture.Position`, `PagePictureAnchors`): a paragraph that runs on past the picture stays
+  whole, also across a page. A page whose text the user edited keeps its text as written; its pictures go before the
+  text if they sit in the upper half, else after it. The pictures are not part of `BookText.Paragraphs`, so chapters,
+  dialogue repair and the word check never see them; `BookContentService` puts them into the flow
+  (`PicturePlacement`) before the illustration pages. Chapter starts count only text paragraphs; pictures right before
+  a chapter's first paragraph on the same page open the chapter. The review shows the formatted layout without the
+  labels, so an edit does not bring them back. Confirming, removing or adding pictures in the review is #100.
 - **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
   order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
   `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from

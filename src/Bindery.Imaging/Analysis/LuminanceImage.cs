@@ -31,7 +31,7 @@ internal sealed class LuminanceImage
 
     public float this[int x, int y] => _values[(y * Width) + x];
 
-    /// <summary>The brightness that <paramref name="share"/> of all pixels do not exceed (0 to 1).</summary>
+    /// <summary>The brightness that <paramref name="share"/> of all pixels do not exceed (0 to 255).</summary>
     public float Percentile(double share)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(share);

@@ -12,7 +12,8 @@ namespace Bindery.Pipeline.Export;
 /// <inheritdoc cref="IBookExportService"/>
 /// <remarks>
 /// The cover is the cover page prepared like for recognition – cut to the page and straightened – but in colour
-/// and smaller; so is the picture of every illustration page in the text, one at a time. Cover, pictures and e-book
+/// and smaller; so is the picture of every illustration page in the text, one at a time, and every picture within a
+/// text page (#92) is cut from its page prepared the same way. Cover, pictures and e-book
 /// are written to temporary files in the work directory first; the finished e-book is then stored in the book's
 /// export folder in one move (<see cref="IBookFileStore.WriteFileAsync"/>), so an interrupted export never leaves a
 /// partial e-book. A cover or picture that cannot be rendered is left out.
@@ -20,6 +21,7 @@ namespace Bindery.Pipeline.Export;
 internal sealed partial class BookExportService(
     IBookContentService contents,
     IPageImageService images,
+    IPagePictureRepository pictures,
     IEpubWriter writer,
     IBookFileStore files,
     IBookVersionRepository versions,
@@ -56,6 +58,7 @@ internal sealed partial class BookExportService(
         {
             var hasCover = await TryRenderPageAsync(content.CoverPageId, coverPath, CoverOptions, cancellationToken);
             await RenderIllustrationsAsync(content, directory, illustrations, cancellationToken);
+            await RenderPicturesAsync(content, directory, illustrations, cancellationToken);
             var document = new EpubDocument(
                 content.Book.Id,
                 content.Book.Title,
@@ -132,33 +135,85 @@ internal sealed partial class BookExportService(
         List<EpubIllustration> illustrations,
         CancellationToken cancellationToken)
     {
-        var pageIds = content.Sections
-            .SelectMany(section => section.Paragraphs)
-            .Where(paragraph => paragraph.Kind == TextParagraphKind.Illustration)
+        var pageIds = Illustrations(content)
+            .Where(paragraph => paragraph.PictureId is null)
             .Select(paragraph => paragraph.PageId)
             .Distinct();
 
         foreach (var pageId in pageIds)
         {
-            var path = Path.Combine(directory, $"{Guid.NewGuid():N}.jpg");
-            var rendered = false;
+            var illustration = new EpubIllustration(pageId, NewImagePath(directory));
+            await RenderIllustrationAsync(illustration, IllustrationOptions, illustrations, cancellationToken);
+        }
+    }
 
-            try
+    /// <summary>Cuts each picture within a text page that the text places from its page, one after the other.</summary>
+    private async Task RenderPicturesAsync(
+        BookContent content,
+        string directory,
+        List<EpubIllustration> illustrations,
+        CancellationToken cancellationToken)
+    {
+        var placed = Illustrations(content)
+            .Where(paragraph => paragraph.PictureId is not null)
+            .DistinctBy(paragraph => paragraph.PictureId)
+            .ToList();
+
+        if (placed.Count == 0)
+        {
+            return;
+        }
+
+        var bookPictures = await pictures.GetForBookAsync(content.Book.Id, cancellationToken);
+        var regions = bookPictures.ToDictionary(picture => picture.Id, picture => picture.Region);
+
+        foreach (var paragraph in placed)
+        {
+            if (paragraph.PictureId is { } pictureId && regions.TryGetValue(pictureId, out var region))
             {
-                rendered = await TryRenderPageAsync(pageId, path, IllustrationOptions, cancellationToken);
-            }
-            finally
-            {
-                if (rendered)
-                {
-                    illustrations.Add(new EpubIllustration(pageId, path));
-                }
-                else
-                {
-                    TryDelete(path);
-                }
+                var illustration = new EpubIllustration(paragraph.PageId, NewImagePath(directory), pictureId);
+                var options = IllustrationOptions with { Region = region };
+                await RenderIllustrationAsync(illustration, options, illustrations, cancellationToken);
             }
         }
+    }
+
+    /// <summary>Renders one picture to its file and lists it, or deletes what was written if that fails.</summary>
+    private async Task RenderIllustrationAsync(
+        EpubIllustration illustration,
+        PagePreparationOptions preparation,
+        List<EpubIllustration> illustrations,
+        CancellationToken cancellationToken)
+    {
+        var rendered = false;
+
+        try
+        {
+            rendered = await TryRenderPageAsync(illustration.PageId, illustration.ImagePath, preparation, cancellationToken);
+        }
+        finally
+        {
+            if (rendered)
+            {
+                illustrations.Add(illustration);
+            }
+            else
+            {
+                TryDelete(illustration.ImagePath);
+            }
+        }
+    }
+
+    private static IEnumerable<TextParagraph> Illustrations(BookContent content)
+    {
+        return content.Sections
+            .SelectMany(section => section.Paragraphs)
+            .Where(paragraph => paragraph.Kind == TextParagraphKind.Illustration);
+    }
+
+    private static string NewImagePath(string directory)
+    {
+        return Path.Combine(directory, $"{Guid.NewGuid():N}.jpg");
     }
 
     private async Task<bool> TryRenderPageAsync(

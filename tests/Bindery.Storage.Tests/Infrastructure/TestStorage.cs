@@ -46,6 +46,8 @@ internal sealed class TestStorage : IDisposable
 
     public IPageDerivationRepository Derivations => Get<IPageDerivationRepository>();
 
+    public IPagePictureRepository Pictures => Get<IPagePictureRepository>();
+
     public IChapterRepository Chapters => Get<IChapterRepository>();
 
     public IWordDismissalRepository WordDismissals => Get<IWordDismissalRepository>();

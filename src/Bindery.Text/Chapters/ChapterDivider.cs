@@ -6,7 +6,9 @@ namespace Bindery.Text.Chapters;
 /// <inheritdoc cref="IChapterDivider"/>
 /// <remarks>
 /// Each chapter start is resolved to the position of a paragraph in the book text; chapters that resolve to the
-/// same paragraph as an earlier one, or to none, have no text of their own and are left out.
+/// same paragraph as an earlier one, or to none, have no text of their own and are left out. Pictures within a text
+/// page (#92) do not count as paragraphs of their page; those right before a chapter's first paragraph on the same
+/// page open the chapter, as a picture above a chapter heading does.
 /// </remarks>
 internal sealed class ChapterDivider : IChapterDivider
 {
@@ -76,14 +78,14 @@ internal sealed class ChapterDivider : IChapterDivider
                 return lastOnPage ?? position;
             }
 
-            if (paragraphPage != pageIndex)
+            if (paragraphPage != pageIndex || paragraphs[position].PictureId is not null)
             {
                 continue;
             }
 
             if (counted == chapter.StartParagraph)
             {
-                return position;
+                return WithPicturesBefore(paragraphs, position);
             }
 
             lastOnPage = position;
@@ -91,6 +93,20 @@ internal sealed class ChapterDivider : IChapterDivider
         }
 
         return lastOnPage;
+    }
+
+    /// <summary>The position of the first of the page's pictures right before <paramref name="position"/>, else it.</summary>
+    private static int WithPicturesBefore(IReadOnlyList<TextParagraph> paragraphs, int position)
+    {
+        var page = paragraphs[position].PageId;
+        var start = position;
+
+        while (start > 0 && paragraphs[start - 1].PictureId is not null && paragraphs[start - 1].PageId == page)
+        {
+            start--;
+        }
+
+        return start;
     }
 
     private static Dictionary<Guid, int> PageIndices(IReadOnlyList<Guid> pageOrder)

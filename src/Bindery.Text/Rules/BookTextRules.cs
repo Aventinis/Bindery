@@ -17,9 +17,10 @@ internal sealed class BookTextRules : IEbookRulesVersion
     /// as parts that hold the chapters after them (#52). 4: dropped closing quotation marks before speech tags, and
     /// both marks of dialogue that lost them all, are restored (#87). 5: straight quotation marks and apostrophes
     /// become typographic ones in the e-book (#88). 6: hyphens between spaces become dashes and three dots an ellipsis
-    /// in the e-book (#97).
+    /// in the e-book (#97). 7: the labels within pictures on text pages are left out, the pictures are placed after the
+    /// paragraphs that begin above them, and a picture right before a chapter's first paragraph opens the chapter (#92).
     /// </remarks>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     public string Name => "text";
 

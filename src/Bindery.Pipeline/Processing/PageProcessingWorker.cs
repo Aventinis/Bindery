@@ -12,6 +12,7 @@ internal sealed partial class PageProcessingWorker(
     IPageSplitService splitter,
     IEnumerable<IPageProcessingStep> steps,
     IOutdatedPageDeriver outdatedPages,
+    IOutdatedPictureFinder outdatedPictures,
     ProcessingSignal signal,
     PageProcessingOptions options,
     TimeProvider timeProvider,
@@ -77,6 +78,11 @@ internal sealed partial class PageProcessingWorker(
         if (page is null)
         {
             if (await outdatedPages.DeriveBatchAsync(cancellationToken))
+            {
+                return;
+            }
+
+            if (await outdatedPictures.FindBatchAsync(cancellationToken))
             {
                 return;
             }
@@ -164,12 +170,21 @@ internal sealed partial class PageProcessingWorker(
                 derived.Confidence,
                 recognition,
                 derived.SuggestedRole,
-                context.DerivationVersion);
+                context.DerivationVersion,
+                context.Pictures,
+                context.PictureVersion);
         }
 
         var confidence = recognition.AverageWordConfidence is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
 
-        return new PageRecognition(recognition.Text, confidence, recognition, PageRole.Text, DerivationVersion: 0);
+        return new PageRecognition(
+            recognition.Text,
+            confidence,
+            recognition,
+            PageRole.Text,
+            DerivationVersion: 0,
+            context.Pictures,
+            context.PictureVersion);
     }
 
     private static string Describe(Exception exception)

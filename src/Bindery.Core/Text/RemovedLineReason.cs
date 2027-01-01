@@ -13,4 +13,7 @@ public enum RemovedLineReason
 
     /// <summary>A line at the bottom that recurs on other pages.</summary>
     RunningFooter = 2,
+
+    /// <summary>A label within a picture on a text page (#92), such as a place on a map.</summary>
+    Picture = 3,
 }

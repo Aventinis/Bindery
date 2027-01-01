@@ -11,12 +11,14 @@ namespace Bindery.Pipeline.Review;
 /// A recognized page is shown with the paragraphs and headings of its layout (<see cref="IEditableTextFormatter"/>),
 /// so saving it unchanged apart from a typo keeps them. Restoring the recognized text derives it from the stored
 /// layout again (<see cref="IPageDerivation"/>), the same way processing does – instantly, without the photo. The
-/// layout's words come along with their places, so the review can mark the doubtful ones in the image.
+/// layout's words come along with their places, so the review can mark the doubtful ones in the image. The labels
+/// within the page's pictures (#92) are left out of the text, as in the book.
 /// </remarks>
 internal sealed class PageReviewService(
     IPageRepository pages,
     IPageTextRepository texts,
     IPageLayoutRepository layouts,
+    IPagePictureRepository pictures,
     IPageLineExtractor extractor,
     IEditableTextFormatter formatter,
     IPageDerivation derivation) : IPageReviewService
@@ -30,7 +32,9 @@ internal sealed class PageReviewService(
 
         var words = text?.Source == PageTextSource.UserEdited ? null : WordsOf(layout);
 
-        return new PageReview(page, EditableText(pageId, text, layout), text?.Source, text?.Confidence, layout is not null, words);
+        var editable = await EditableTextAsync(pageId, text, layout, cancellationToken);
+
+        return new PageReview(page, editable, text?.Source, text?.Confidence, layout is not null, words);
     }
 
     public async Task<bool> SaveAsync(Guid pageId, string text, CancellationToken cancellationToken = default)
@@ -65,7 +69,11 @@ internal sealed class PageReviewService(
     }
 
     /// <summary>The user's text, else the layout's lines with paragraphs and headings, else the recognized text.</summary>
-    private string EditableText(Guid pageId, PageText? text, OcrResult? layout)
+    private async Task<string> EditableTextAsync(
+        Guid pageId,
+        PageText? text,
+        OcrResult? layout,
+        CancellationToken cancellationToken)
     {
         if (text?.Source == PageTextSource.UserEdited)
         {
@@ -74,7 +82,9 @@ internal sealed class PageReviewService(
 
         if (layout is not null)
         {
-            return formatter.Format(extractor.FromLayout(pageId, layout));
+            var pagePictures = await pictures.GetForPageAsync(pageId, cancellationToken);
+
+            return formatter.Format(extractor.FromLayout(pageId, layout, pagePictures));
         }
 
         return text?.Text ?? string.Empty;

@@ -43,6 +43,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
         Assert.NotNull(provider.GetService<IOutdatedPageDeriver>());
+        Assert.NotNull(provider.GetService<IOutdatedPictureFinder>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());
         Assert.NotNull(provider.GetService<IBookTextService>());
         Assert.NotNull(provider.GetService<IWordSuggestionService>());
@@ -53,7 +54,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IBookCoverThumbnails>());
         Assert.NotNull(provider.GetService<ILibraryService>());
         Assert.NotNull(provider.GetService<IReaderService>());
-        Assert.Equal(["prepare", "recognize", "derive"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
+        Assert.Equal(["prepare", "recognize", "derive", "pictures"], provider.GetServices<IPageProcessingStep>().Select(step => step.Name));
     }
 
     [Fact]
@@ -92,6 +93,8 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IPageDerivationRepository, InMemoryPageDerivationRepository>();
         services.AddSingleton<IPageTextRepository, InMemoryPageTextRepository>();
         services.AddSingleton<IPageLayoutRepository, InMemoryPageLayoutRepository>();
+        services.AddSingleton<IPagePictureRepository, InMemoryPagePictureRepository>();
+        services.AddSingleton<IPictureRegionFinder, FakePictureRegionFinder>();
         services.AddSingleton<IPageLineExtractor, RecordingPageLineExtractor>();
         services.AddSingleton<IEditableTextFormatter, RecordingEditableTextFormatter>();
         services.AddSingleton<IBookTextComposer, RecordingBookTextComposer>();

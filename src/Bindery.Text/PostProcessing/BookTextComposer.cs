@@ -8,7 +8,8 @@ namespace Bindery.Text.PostProcessing;
 /// page's lines into paragraphs (<see cref="ParagraphBuilder"/>), carries paragraphs across page boundaries
 /// (<see cref="PageBoundary"/>), joins their lines (<see cref="LineJoiner"/>) with the book's vocabulary and restores
 /// dropped quotation marks of dialogue (<see cref="DialogueRepair"/>). Blank pages are skipped, so a
-/// paragraph may run on across them.
+/// paragraph may run on across them. The pictures within text pages are placed after the paragraphs that begin above
+/// them (<see cref="PagePictureAnchors"/>, #92).
 /// </remarks>
 internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : IBookTextComposer
 {
@@ -18,16 +19,26 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
     {
         ArgumentNullException.ThrowIfNull(pages);
 
+        var anchors = pages.Select(PagePictureAnchors.Of).ToList();
         var drafts = pages
             .Select(page => new PageDraft(page.PageId, page.Lines.Where(line => !string.IsNullOrWhiteSpace(line.Text))))
             .ToList();
-        var removed = RemoveFurniture(drafts);
+        var removed = RemoveFurniture(drafts, pages);
         var vocabulary = BookVocabulary.From(drafts.SelectMany(draft => draft.Lines).Select(line => line.Text));
         var paragraphs = new List<DraftParagraph>();
+        var pictures = new List<BookPicture>();
         PageParagraphs? previous = null;
 
-        foreach (var draft in drafts.Where(draft => draft.Lines.Count > 0))
+        for (var index = 0; index < drafts.Count; index++)
         {
+            var draft = drafts[index];
+
+            if (draft.Lines.Count == 0)
+            {
+                pictures.AddRange(anchors[index].Place(draft.PageId, draft.Lines, paragraphs.Count, [], continued: 0));
+                continue;
+            }
+
             var page = ParagraphBuilder.Build(draft);
             var skip = 0;
 
@@ -44,6 +55,9 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
                 started[0] = started[0] with { StartsPage = true };
             }
 
+            var continued = skip == 1 ? page.Paragraphs[0].Lines.Count : 0;
+            var lineCounts = started.Select(paragraph => paragraph.Lines.Count).ToList();
+            pictures.AddRange(anchors[index].Place(draft.PageId, draft.Lines, paragraphs.Count, lineCounts, continued));
             paragraphs.AddRange(started);
             previous = page;
         }
@@ -56,7 +70,7 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
             .Select(page => page.PageId)
             .ToHashSet();
 
-        return new BookText(DialogueRepair.Apply(text, checkedPages), removed);
+        return new BookText(DialogueRepair.Apply(text, checkedPages), removed) { Pictures = pictures };
     }
 
     private static TextParagraph ToText(DraftParagraph paragraph, BookVocabulary vocabulary)
@@ -66,10 +80,14 @@ internal sealed class BookTextComposer(IEnumerable<IPageFurnitureRule> rules) : 
         return new TextParagraph(paragraph.PageId, text, paragraph.Kind, paragraph.StartsPage);
     }
 
-    /// <summary>Applies the rules and returns what they removed, in page order.</summary>
-    private List<RemovedLine> RemoveFurniture(List<PageDraft> drafts)
+    /// <summary>
+    /// Applies the rules and returns what they removed, in page order, with the lines the pages already left out (the
+    /// labels within pictures).
+    /// </summary>
+    private List<RemovedLine> RemoveFurniture(List<PageDraft> drafts, IReadOnlyList<PageLines> pages)
     {
-        var removed = _rules.SelectMany(rule => rule.Apply(drafts)).ToList();
+        var removed = pages.SelectMany(page => page.RemovedLines).ToList();
+        removed.AddRange(_rules.SelectMany(rule => rule.Apply(drafts)));
         var order = drafts
             .Select((draft, index) => (draft.PageId, index))
             .GroupBy(entry => entry.PageId)
