@@ -77,8 +77,8 @@ internal static class SampleBooks
 
     /// <summary>
     /// A German book with two illustration pages in its chapter – a map after the first paragraph and a drawing at
-    /// the end – and one illustration whose picture is missing. <paramref name="picturePath"/> is a JPEG for both
-    /// pictures.
+    /// the end –, a picture within a text page after the second paragraph (#92) and one illustration whose picture is
+    /// missing. <paramref name="picturePath"/> is a JPEG for all pictures.
     /// </summary>
     public static EpubDocument WithIllustrations(string picturePath)
     {
@@ -86,6 +86,7 @@ internal static class SampleBooks
         var map = Guid.CreateVersion7();
         var drawing = Guid.CreateVersion7();
         var missing = Guid.CreateVersion7();
+        var inText = Guid.CreateVersion7();
         var chapter = new ChapterText(
             Guid.CreateVersion7(),
             "Kapitel 1",
@@ -94,6 +95,7 @@ internal static class SampleBooks
                 Body(page, "Die Karte zeigte den See und das Dorf dahinter."),
                 Illustration(map),
                 Body(page, "Anna faltete sie zusammen."),
+                Picture(page, inText),
                 Illustration(missing),
                 Body(page, "Dann ging sie los."),
                 Illustration(drawing),
@@ -107,7 +109,11 @@ internal static class SampleBooks
             Modified,
             null,
             [chapter],
-            [new EpubIllustration(map, picturePath), new EpubIllustration(drawing, picturePath)]);
+            [
+                new EpubIllustration(map, picturePath),
+                new EpubIllustration(page, picturePath, inText),
+                new EpubIllustration(drawing, picturePath),
+            ]);
     }
 
     /// <summary>A book without chapters, author, language or cover.</summary>
@@ -146,6 +152,12 @@ internal static class SampleBooks
     public static TextParagraph Illustration(Guid page)
     {
         return new TextParagraph(page, string.Empty, TextParagraphKind.Illustration, StartsPage: true);
+    }
+
+    /// <summary>A picture within a text page (#92).</summary>
+    public static TextParagraph Picture(Guid page, Guid picture)
+    {
+        return new TextParagraph(page, string.Empty, TextParagraphKind.Illustration, PictureId: picture);
     }
 
     public static TextParagraph Body(Guid page, string text)

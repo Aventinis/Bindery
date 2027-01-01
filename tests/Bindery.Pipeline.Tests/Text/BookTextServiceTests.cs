@@ -10,6 +10,8 @@ public sealed class BookTextServiceTests
     private readonly Guid _bookId = Guid.CreateVersion7();
     private readonly InMemoryPageTextRepository _texts = new();
     private readonly InMemoryPageLayoutRepository _layouts = new();
+    private readonly InMemoryPagePictureRepository _pictures = new();
+    private readonly RecordingPageLineExtractor _extractor = new();
     private readonly RecordingBookTextComposer _composer = new();
 
     [Fact]
@@ -24,6 +26,26 @@ public sealed class BookTextServiceTests
 
         Assert.Equal([first.Id, second.Id], _composer.Pages.Select(page => page.PageId));
         Assert.Equal(["layout", "layout"], text.Paragraphs.Select(paragraph => paragraph.Text));
+    }
+
+    [Fact]
+    public async Task ComposeAsync_HandsEachPageItsPictures()
+    {
+        var recognized = NewPage();
+        var edited = NewPage();
+        var plain = NewPage();
+        Recognized(recognized, "recognized");
+        Recognized(edited, "recognized");
+        Recognized(plain, "recognized");
+        await _texts.SaveAsync(edited.Id, "edited by hand", PageTextSource.UserEdited, null, TestContext.Current.CancellationToken);
+        var onRecognized = AddPicture(recognized);
+        var onEdited = AddPicture(edited);
+
+        await Service(recognized, edited, plain).ComposeAsync(_bookId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(onRecognized, Assert.Single(_extractor.Pictures[recognized.Id]));
+        Assert.Equal(onEdited, Assert.Single(_extractor.Pictures[edited.Id]));
+        Assert.False(_extractor.Pictures.ContainsKey(plain.Id));
     }
 
     [Fact]
@@ -117,7 +139,15 @@ public sealed class BookTextServiceTests
 
     private BookTextService Service(params Page[] pages)
     {
-        return new BookTextService(new FixedBookPageRepository(pages), _texts, _layouts, new RecordingPageLineExtractor(), _composer);
+        return new BookTextService(new FixedBookPageRepository(pages), _texts, _layouts, _pictures, _extractor, _composer);
+    }
+
+    private PagePicture AddPicture(Page page)
+    {
+        var picture = new PagePicture(Guid.CreateVersion7(), page.Id, new(0.1, 0.5, 0.8, 0.3), PictureSource.Suggested);
+        _pictures.Pictures.Add(picture);
+
+        return picture;
     }
 
     private Page NewPage()

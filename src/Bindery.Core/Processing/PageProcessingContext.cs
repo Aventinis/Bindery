@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Text;
@@ -30,4 +31,10 @@ public sealed class PageProcessingContext(Page page, string workFilePath)
 
     /// <summary>The version of the rules that produced <see cref="Derived"/>; 0 while nothing was derived.</summary>
     public int DerivationVersion { get; set; }
+
+    /// <summary>The pictures found on the page (#92), once a step searched it; <see langword="null"/> before.</summary>
+    public IReadOnlyList<PictureRegion>? Pictures { get; set; }
+
+    /// <summary>The version of the rules that found <see cref="Pictures"/>; 0 while the page was not searched.</summary>
+    public int PictureVersion { get; set; }
 }

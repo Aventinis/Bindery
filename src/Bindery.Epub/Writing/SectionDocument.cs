@@ -40,7 +40,7 @@ internal static class SectionDocument
         {
             if (paragraph.Kind == TextParagraphKind.Illustration)
             {
-                if (pictures.TryGetValue(paragraph.PageId, out var picture))
+                if (pictures.TryGetValue(EpubPicture.KeyOf(paragraph), out var picture))
                 {
                     blocks.Add(Figure(picture, illustrationAlt));
                 }

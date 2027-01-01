@@ -15,9 +15,10 @@ public enum TextParagraphKind
     Heading = 1,
 
     /// <summary>
-    /// A page with the role <see cref="Models.PageRole.Illustration"/>, shown as a picture at this place; the
-    /// paragraph's page is the illustration page and its text is empty. Only the export places these in the reading
-    /// flow – the composed book text (<see cref="BookText"/>) never holds one.
+    /// A picture shown at this place: a page with the role <see cref="Models.PageRole.Illustration"/> – the
+    /// paragraph's page is the illustration page – or a picture within a text page (<see cref="TextParagraph.PictureId"/>,
+    /// #92). Its text is empty. Only the export places these in the reading flow – the composed book text
+    /// (<see cref="BookText"/>) never holds one.
     /// </summary>
     Illustration = 2,
 }

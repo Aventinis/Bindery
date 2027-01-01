@@ -105,6 +105,30 @@ public sealed class BookContentServiceTests
     }
 
     [Fact]
+    public async Task ComposeAsync_PlacesThePicturesWithinTextPagesBeforeDividingTheText()
+    {
+        _books.Add(_bookId);
+        var picture = Guid.CreateVersion7();
+        var text = new BookText(
+            [
+                new TextParagraph(_firstPage, "The boat drifted.", TextParagraphKind.Paragraph),
+                new TextParagraph(_firstPage, "Anna waited.", TextParagraphKind.Paragraph),
+            ],
+            [])
+        {
+            Pictures = [new BookPicture(picture, _firstPage, 1)],
+        };
+
+        await Service(new BookOutline(text, [_firstPage], [])).ComposeAsync(_bookId, Token);
+
+        var placed = _divider.Text!.Paragraphs;
+        Assert.Equal([TextParagraphKind.Paragraph, TextParagraphKind.Illustration, TextParagraphKind.Paragraph], placed.Select(paragraph => paragraph.Kind));
+        Assert.Equal(picture, placed[1].PictureId);
+        Assert.Equal(_firstPage, placed[1].PageId);
+        Assert.Empty(_divider.Text.Pictures);
+    }
+
+    [Fact]
     public async Task ComposeAsync_ThrowsForUnknownBook()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(

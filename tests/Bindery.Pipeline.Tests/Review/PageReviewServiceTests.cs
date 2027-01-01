@@ -21,6 +21,8 @@ public sealed class PageReviewServiceTests
     private readonly InMemoryPageTextRepository _texts = new();
     private readonly InMemoryPageLayoutRepository _layouts = new();
     private readonly FakePageDerivation _derivation = new();
+    private readonly InMemoryPagePictureRepository _pictures = new();
+    private readonly RecordingPageLineExtractor _extractor = new();
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -38,6 +40,18 @@ public sealed class PageReviewServiceTests
         Assert.True(review.CanRevert);
         Assert.True(review.IsUncertain);
         Assert.False(review.IsEdited);
+    }
+
+    [Fact]
+    public async Task LoadAsync_LeavesOutTheLabelsWithinThePagesPictures()
+    {
+        Recognized("recognized", 0.65);
+        var picture = new PagePicture(Guid.CreateVersion7(), _page.Id, new(0.1, 0.5, 0.8, 0.3), PictureSource.Suggested);
+        _pictures.Pictures.Add(picture);
+
+        await Service().LoadAsync(_page.Id, Ct);
+
+        Assert.Equal(picture, Assert.Single(_extractor.Pictures[_page.Id]));
     }
 
     [Fact]
@@ -179,7 +193,8 @@ public sealed class PageReviewServiceTests
             new FixedBookPageRepository([_page]),
             _texts,
             _layouts,
-            new RecordingPageLineExtractor(),
+            _pictures,
+            _extractor,
             new RecordingEditableTextFormatter(),
             _derivation);
     }

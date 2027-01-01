@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
@@ -23,6 +24,9 @@ internal sealed class InMemoryPageProcessingRepository(
 
     /// <summary>Stored derivation versions by page id.</summary>
     public ConcurrentDictionary<Guid, int> DerivationVersions { get; } = new();
+
+    /// <summary>Stored pictures and the version that found them, by page id, for pages that were searched.</summary>
+    public ConcurrentDictionary<Guid, (IReadOnlyList<PictureRegion> Regions, int Version)> Pictures { get; } = new();
 
     /// <summary>Order in which pages were claimed.</summary>
     public ConcurrentQueue<Guid> Claimed { get; } = new();
@@ -86,6 +90,11 @@ internal sealed class InMemoryPageProcessingRepository(
             Texts[pageId] = (recognition.Text, recognition.Confidence);
             Layouts[pageId] = recognition.Layout;
             DerivationVersions[pageId] = recognition.DerivationVersion;
+
+            if (recognition.Pictures is { } pictures)
+            {
+                Pictures[pageId] = (pictures, recognition.PictureVersion);
+            }
         }
 
         return Task.FromResult(completed);

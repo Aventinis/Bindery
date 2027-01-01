@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
 using Bindery.Core.Storage;
@@ -19,6 +20,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
     private readonly FakeGutterDetector _detector = new();
     private readonly FakeProcessingStep _step = new();
     private readonly RecordingOutdatedPageDeriver _deriver = new();
+    private readonly RecordingOutdatedPictureFinder _pictures = new();
     private readonly ProcessingSignal _signal = new();
     private readonly ImmediateTimeProvider _clock = new();
     private readonly InMemoryCaptureRepository _captures;
@@ -113,6 +115,38 @@ public sealed class PageProcessingWorkerTests : IDisposable
         await RunUntilAsync(() => _deriver.Calls >= 3);
 
         Assert.Equal(3, _deriver.Calls);
+    }
+
+    [Fact]
+    public async Task RunAsync_SearchesOutdatedPicturesOnceNothingIsLeftToDerive()
+    {
+        _deriver.Batches = 1;
+        _pictures.Batches = 2;
+
+        await RunUntilAsync(() => _pictures.Calls >= 3);
+
+        Assert.Equal(3, _pictures.Calls);
+        Assert.True(_deriver.Calls >= 4);
+    }
+
+    [Fact]
+    public async Task RunAsync_StoresThePicturesTheStepsFound()
+    {
+        PictureRegion[] found = [new(0.1, 0.2, 0.8, 0.3)];
+        _step.Behavior = (context, _) =>
+        {
+            context.Pictures = found;
+            context.PictureVersion = 3;
+
+            return Task.CompletedTask;
+        };
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+
+        await RunUntilAsync(AllCompleted);
+
+        var stored = _queue.Pictures[Assert.Single(_pages.Snapshot()).Id];
+        Assert.Equal(found, stored.Regions);
+        Assert.Equal(3, stored.Version);
     }
 
     [Fact]
@@ -350,6 +384,7 @@ public sealed class PageProcessingWorkerTests : IDisposable
             _splitter,
             [_step],
             _deriver,
+            _pictures,
             _signal,
             _options,
             _clock,

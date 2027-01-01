@@ -1,4 +1,5 @@
 using Bindery.Core.Export;
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
@@ -15,6 +16,7 @@ public sealed class BookExportServiceTests : IDisposable
 
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakePageImageService _images = new();
+    private readonly InMemoryPagePictureRepository _pictures = new();
     private readonly RecordingEpubWriter _writer = new();
     private readonly InMemoryBookVersionRepository _versions = new();
     private IEbookRulesVersion[] _rules = [new FixedRulesVersion("epub", 1), new FixedRulesVersion("text", 1)];
@@ -116,6 +118,39 @@ public sealed class BookExportServiceTests : IDisposable
         Assert.Equal(1, export.IllustrationCount);
         Assert.True(export.HasCover);
         Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExportAsync_CutsEachPictureWithinATextPageFromItsPage()
+    {
+        var page = Guid.CreateVersion7();
+        var region = new PictureRegion(0.1, 0.4, 0.8, 0.3);
+        var picture = new PagePicture(Guid.CreateVersion7(), page, region, PictureSource.Suggested);
+        _pictures.Pictures.Add(picture);
+
+        var export = await Service(ContentWithPicture(page, picture.Id)).ExportAsync(_book.Id, Ct);
+
+        Assert.Equal([_coverPage, page], _images.Pages);
+        Assert.Equal(BookExportService.IllustrationOptions with { Region = region }, _images.Options[1]);
+        var illustration = Assert.Single(_writer.Document!.Illustrations);
+        Assert.Equal(picture.Id, illustration.PictureId);
+        Assert.Equal(page, illustration.PageId);
+        Assert.Equal(FakePageImageService.Image, _writer.Illustrations[picture.Id]);
+        Assert.Equal(1, export.IllustrationCount);
+        Assert.Equal(2, export.ParagraphCount);
+        Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExportAsync_LeavesOutAPictureThatIsNoLongerStored()
+    {
+        var page = Guid.CreateVersion7();
+
+        var export = await Service(ContentWithPicture(page, Guid.CreateVersion7())).ExportAsync(_book.Id, Ct);
+
+        Assert.Equal([_coverPage], _images.Pages);
+        Assert.Empty(_writer.Document!.Illustrations);
+        Assert.Equal(0, export.IllustrationCount);
     }
 
     [Fact]
@@ -289,6 +324,7 @@ public sealed class BookExportServiceTests : IDisposable
         return new BookExportService(
             contents,
             _images,
+            _pictures,
             _writer,
             _files,
             _versions,
@@ -319,6 +355,24 @@ public sealed class BookExportServiceTests : IDisposable
         ];
 
         return (new BookContent(_book, _coverPage, sections), map, drawing);
+    }
+
+    /// <summary>A chapter with a picture between two paragraphs of the same page.</summary>
+    private BookContent ContentWithPicture(Guid page, Guid pictureId)
+    {
+        ChapterText[] sections =
+        [
+            new(
+                Guid.CreateVersion7(),
+                "Chapter 1",
+                [
+                    new TextParagraph(page, "The boat drifted.", TextParagraphKind.Paragraph),
+                    new TextParagraph(page, string.Empty, TextParagraphKind.Illustration, PictureId: pictureId),
+                    new TextParagraph(page, "Anna waited.", TextParagraphKind.Paragraph),
+                ]),
+        ];
+
+        return new BookContent(_book, _coverPage, sections);
     }
 
     private BookContent Content()

@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 
@@ -13,9 +14,17 @@ namespace Bindery.Core.Processing;
 /// <param name="DerivationVersion">
 /// The version of the rules that derived text, confidence and role from the layout (<c>IPageDerivation.Version</c>).
 /// </param>
+/// <param name="Pictures">
+/// The pictures found on the page (#92), <see langword="null"/> if the page was not searched.
+/// </param>
+/// <param name="PictureVersion">
+/// The version of the rules that found <paramref name="Pictures"/> (<c>IPictureRegionFinder.Version</c>).
+/// </param>
 public sealed record PageRecognition(
     string Text,
     double? Confidence,
     OcrResult Layout,
     PageRole SuggestedRole,
-    int DerivationVersion);
+    int DerivationVersion,
+    IReadOnlyList<PictureRegion>? Pictures = null,
+    int PictureVersion = 0);

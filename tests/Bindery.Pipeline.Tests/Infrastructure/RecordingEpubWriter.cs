@@ -26,7 +26,7 @@ internal sealed class RecordingEpubWriter : IEpubWriter
 
         foreach (var illustration in document.Illustrations)
         {
-            Illustrations[illustration.PageId] = await File.ReadAllBytesAsync(illustration.ImagePath, cancellationToken);
+            Illustrations[illustration.Key] = await File.ReadAllBytesAsync(illustration.ImagePath, cancellationToken);
         }
         await destination.WriteAsync(Encoding.ASCII.GetBytes(Marker), cancellationToken);
 

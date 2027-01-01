@@ -1,4 +1,5 @@
 using Bindery.Core.Imaging;
+using Bindery.Imaging.Pictures;
 using Bindery.Imaging.Preparation;
 using Bindery.Imaging.Sharpness;
 using Bindery.Imaging.Splitting;
@@ -24,6 +25,7 @@ public static class BinderyImagingServiceCollectionExtensions
         services.AddSingleton<IGutterDetector, SkiaGutterDetector>();
         services.AddSingleton<ISharpnessMeter, SkiaSharpnessMeter>();
         services.AddSingleton<IPagePreparer, SkiaPagePreparer>();
+        services.AddSingleton<IPictureRegionFinder, SkiaPictureRegionFinder>();
 
         return services;
     }

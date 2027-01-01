@@ -59,6 +59,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyImaging_RegistersPictureRegionFinder()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.True(provider.GetService<IPictureRegionFinder>()?.Version >= 1);
+    }
+
+    [Fact]
     public void AddBinderyImaging_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

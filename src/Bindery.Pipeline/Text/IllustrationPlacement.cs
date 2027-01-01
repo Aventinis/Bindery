@@ -12,7 +12,7 @@ internal static class IllustrationPlacement
     /// <summary>
     /// Returns <paramref name="text"/> with one <see cref="TextParagraphKind.Illustration"/> paragraph per page of
     /// <paramref name="illustrationPages"/> that <paramref name="pageOrder"/> holds, in reading order. Illustrations
-    /// on consecutive pages keep their order; the removed lines stay as they are.
+    /// on consecutive pages keep their order; everything else stays as it is.
     /// </summary>
     public static BookText Insert(BookText text, IReadOnlyList<Guid> pageOrder, IReadOnlySet<Guid> illustrationPages)
     {
@@ -48,7 +48,7 @@ internal static class IllustrationPlacement
             paragraphs.Add(Picture(illustrations[next]));
         }
 
-        return new BookText(paragraphs, text.RemovedLines);
+        return text with { Paragraphs = paragraphs };
     }
 
     private static TextParagraph Picture(Guid pageId)

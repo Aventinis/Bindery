@@ -1,3 +1,4 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Ocr;
 using Bindery.Core.Processing;
@@ -74,8 +75,10 @@ internal static class TestData
         double? confidence,
         OcrResult layout,
         PageRole role = PageRole.Text,
-        int derivationVersion = 1)
+        int derivationVersion = 1,
+        IReadOnlyList<PictureRegion>? pictures = null,
+        int pictureVersion = 0)
     {
-        return new PageRecognition(text, confidence, layout, role, derivationVersion);
+        return new PageRecognition(text, confidence, layout, role, derivationVersion, pictures, pictureVersion);
     }
 }

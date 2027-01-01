@@ -54,7 +54,9 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageProcessingStep, PrepareImageStep>();
         services.AddSingleton<IPageProcessingStep, RecognizeTextStep>();
         services.AddSingleton<IPageProcessingStep, DeriveTextStep>();
+        services.AddSingleton<IPageProcessingStep, FindPicturesStep>();
         services.AddSingleton<IOutdatedPageDeriver, OutdatedPageDeriver>();
+        services.AddSingleton<IOutdatedPictureFinder, OutdatedPictureFinder>();
         services.AddSingleton<IPageProcessingWorker, PageProcessingWorker>();
         services.AddSingleton<IBookProcessingService, BookProcessingService>();
         services.AddSingleton<IBookTextService, BookTextService>();

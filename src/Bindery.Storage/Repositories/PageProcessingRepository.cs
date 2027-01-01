@@ -77,6 +77,14 @@ internal sealed class PageProcessingRepository(
             throw new ArgumentOutOfRangeException(nameof(recognition), recognition.SuggestedRole, "Unknown page role.");
         }
 
+        if (recognition.PictureVersion < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(recognition),
+                recognition.PictureVersion,
+                "The picture version cannot be negative.");
+        }
+
         if (recognition.DerivationVersion < 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -98,6 +106,12 @@ internal sealed class PageProcessingRepository(
         await SaveTextAsync(connection, transaction, pageId, recognition, updatedAt, cancellationToken);
         await PageLayoutRepository.SaveAsync(connection, transaction, pageId, recognition.Layout, updatedAt, cancellationToken);
         await StoreDerivationAsync(connection, transaction, pageId, recognition, cancellationToken);
+
+        if (recognition.Pictures is { } pictures)
+        {
+            await PagePictureRepository.SaveAsync(connection, transaction, pageId, pictures, recognition.PictureVersion, cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
 
         return true;

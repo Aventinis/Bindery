@@ -23,7 +23,10 @@ that alters what is described here updates this file in the same branch.
   on a later page (a paragraph running on across the illustration stays whole), after the chapters were suggested and
   before the text is divided, so the picture lands in its chapter (`TextParagraphKind.Illustration`, never part of the
   composed `BookText`). Each is prepared like the cover, one at a time into the work directory, and written as a
-  `figure` with `alt` "Abbildung" (German) or "Illustration"; a picture that fails is left out. Pictures are not
+  `figure` with `alt` "Abbildung" (German) or "Illustration"; a picture that fails is left out. Pictures within text
+  pages (#92) are placed by the book text ([book-text.md](book-text.md)) and cut from their page prepared the same way
+  (`PagePreparationOptions.Region`, the size limit applies to the picture); their paragraph and `EpubIllustration`
+  carry the picture id, which tells them apart from an illustration page. Pictures are not
   paragraphs: the reading position never anchors on one. Typographic marks (#88): ML Kit returns straight `'` and
   `"`; the e-book's sections (titles, headings, paragraphs) get typographic ones, only for the e-book – page texts,
   review and the book text chapters are suggested from keep the straight marks. The convention follows the book's

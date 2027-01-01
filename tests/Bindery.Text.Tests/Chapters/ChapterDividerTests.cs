@@ -114,6 +114,36 @@ public sealed class ChapterDividerTests
     }
 
     [Fact]
+    public void Divide_DoesNotCountPicturesWithinAPageAsItsParagraphs()
+    {
+        var text = WithParagraphs((_pageOne, "1"), (_pageOne, "a"), Picture(_pageOne), (_pageOne, "2"), (_pageOne, "b"));
+
+        var sections = _divider.Divide(text, _pageOrder, [Chapter(_pageOne, 0, "One"), Chapter(_pageOne, 2, "Two")]);
+
+        Assert.Equal([["1", "a"], ["", "2", "b"]], sections.Select(Texts));
+    }
+
+    [Fact]
+    public void Divide_OpensAChapterWithThePictureAboveItsHeading()
+    {
+        var text = WithParagraphs((_pageOne, "a"), Picture(_pageTwo), (_pageTwo, "2"), (_pageTwo, "b"));
+
+        var sections = _divider.Divide(text, _pageOrder, [Chapter(_pageOne, 0, "One"), Chapter(_pageTwo, 0, "Two")]);
+
+        Assert.Equal([["a"], ["", "2", "b"]], sections.Select(Texts));
+    }
+
+    [Fact]
+    public void Divide_LeavesAPictureOfThePreviousPageInThePreviousChapter()
+    {
+        var text = WithParagraphs((_pageOne, "a"), Picture(_pageOne), (_pageTwo, "2"), (_pageTwo, "b"));
+
+        var sections = _divider.Divide(text, _pageOrder, [Chapter(_pageOne, 0, "One"), Chapter(_pageTwo, 0, "Two")]);
+
+        Assert.Equal([["a", ""], ["2", "b"]], sections.Select(Texts));
+    }
+
+    [Fact]
     public void Divide_HandlesAThousandPages()
     {
         var pages = Enumerable.Range(0, 1000).Select(_ => Guid.CreateVersion7()).ToList();
@@ -134,6 +164,26 @@ public sealed class ChapterDividerTests
     private static BookText Book(params (Guid PageId, string Text)[] paragraphs)
     {
         return new BookText([.. paragraphs.Select(paragraph => new TextParagraph(paragraph.PageId, paragraph.Text, TextParagraphKind.Paragraph))], []);
+    }
+
+    private static TextParagraph Picture(Guid pageId)
+    {
+        return new TextParagraph(pageId, string.Empty, TextParagraphKind.Illustration, PictureId: Guid.CreateVersion7());
+    }
+
+    private static BookText WithParagraphs(params object[] paragraphs)
+    {
+        return new BookText([.. paragraphs.Select(ToParagraph)], []);
+    }
+
+    private static TextParagraph ToParagraph(object paragraph)
+    {
+        return paragraph switch
+        {
+            TextParagraph picture => picture,
+            (Guid pageId, string text) => new TextParagraph(pageId, text, TextParagraphKind.Paragraph),
+            _ => throw new ArgumentException("Neither a paragraph nor a page and text.", nameof(paragraph)),
+        };
     }
 
     private static string[] Texts(ChapterText section)
