@@ -44,7 +44,7 @@ internal sealed class BookTextService(
 
         if (text?.Source == PageTextSource.UserEdited)
         {
-            return extractor.FromText(pageId, text.Text, layout);
+            return extractor.FromText(pageId, text.Text, layout) with { IsChecked = true };
         }
 
         if (layout is not null)
