@@ -26,6 +26,7 @@ public static class BinderyImagingServiceCollectionExtensions
         services.AddSingleton<ISharpnessMeter, SkiaSharpnessMeter>();
         services.AddSingleton<IPagePreparer, SkiaPagePreparer>();
         services.AddSingleton<IPictureRegionFinder, SkiaPictureRegionFinder>();
+        services.AddSingleton<ISpreadPictureRenderer, SkiaSpreadPictureRenderer>();
 
         return services;
     }

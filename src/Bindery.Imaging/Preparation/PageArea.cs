@@ -57,14 +57,18 @@ internal readonly record struct PageArea(SKPoint Centre, SKSize Size, double Deg
     /// </summary>
     public SKMatrix ToOutput(SKSizeI output)
     {
-        var scale = output.Width / Size.Width;
+        return ToAreaMatrix().PostConcat(SKMatrix.CreateScale(output.Width / Size.Width, output.Height / Size.Height));
+    }
+
+    /// <summary>The transformation of <see cref="ToArea"/>: from page image pixels into the area, unscaled.</summary>
+    public SKMatrix ToAreaMatrix()
+    {
         var matrix = SKMatrix.CreateTranslation(-Centre.X, -Centre.Y);
 
         // Skia turns clockwise for positive angles in y-down coordinates, which levels rising lines.
         matrix = matrix.PostConcat(SKMatrix.CreateRotationDegrees((float)Degrees));
-        matrix = matrix.PostConcat(SKMatrix.CreateTranslation(Size.Width / 2, Size.Height / 2));
 
-        return matrix.PostConcat(SKMatrix.CreateScale(scale, output.Height / Size.Height));
+        return matrix.PostConcat(SKMatrix.CreateTranslation(Size.Width / 2, Size.Height / 2));
     }
 
     private (double Sin, double Cos) SinCos()

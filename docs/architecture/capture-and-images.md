@@ -47,3 +47,17 @@ that alters what is described here updates this file in the same branch.
   widened edge. Raise `SkiaPictureRegionFinder.CurrentVersion` whenever a change finds other pictures: pages searched
   with older rules are searched again. For the e-book a picture is cut from its page prepared in colour
   (`PagePreparationOptions.Region`).
+- **Pictures across a double page** (#102): each half is found on its own page (see above). For the e-book
+  `SkiaSpreadPictureRenderer` cuts the picture once from the capture's photo. Each page is analysed like for its
+  prepared page, so both halves keep their own straightening. `SpreadLayout` then joins them:
+  - each half is widened to the split line, which brings in the strip at the fold that the prepared pages and the
+    finder's edge band leave out;
+  - both halves are placed at the same scale so that the fold's middle point meets;
+  - the size limit applies to the whole picture;
+  - each half is drawn only within its own height, the rest in the paper's colour, so text beside the shorter half
+    stays out.
+
+  The pages are decoded one after the other, each only under its half. Shadow and curvature at the fold stay. Which
+  pictures pair up is decided in the pipeline ([book-text.md](book-text.md)). Measured on the live captures: all 8
+  spreads joined (7 in the picture sample and the full-page map), 1600 px wide, 0.5–0.7 s each on the desktop. The
+  map keeps the background that its text-less pages' crop leaves in.

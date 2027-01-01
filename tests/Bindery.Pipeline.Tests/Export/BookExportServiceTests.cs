@@ -4,6 +4,7 @@ using Bindery.Core.Models;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
 using Bindery.Pipeline.Export;
+using Bindery.Pipeline.Pictures;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,6 +18,7 @@ public sealed class BookExportServiceTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakePageImageService _images = new();
     private readonly InMemoryPagePictureRepository _pictures = new();
+    private readonly FixedPictureSpreadFinder _spreads = new();
     private readonly RecordingEpubWriter _writer = new();
     private readonly InMemoryBookVersionRepository _versions = new();
     private IEbookRulesVersion[] _rules = [new FixedRulesVersion("epub", 1), new FixedRulesVersion("text", 1)];
@@ -139,6 +141,38 @@ public sealed class BookExportServiceTests : IDisposable
         Assert.Equal(1, export.IllustrationCount);
         Assert.Equal(2, export.ParagraphCount);
         Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExportAsync_JoinsAPictureAcrossADoublePageOnce()
+    {
+        var (left, right) = AddSpread();
+
+        var export = await Service(ContentWithPicture(left.PageId, left.Id)).ExportAsync(_book.Id, Ct);
+
+        var (joinedLeft, joinedRight, options) = Assert.Single(_images.Spreads);
+        Assert.Equal((left, right), (joinedLeft, joinedRight));
+        Assert.Equal(BookExportService.IllustrationOptions, options);
+        Assert.Equal([_coverPage], _images.Pages);
+        var illustration = Assert.Single(_writer.Document!.Illustrations);
+        Assert.Equal(left.Id, illustration.PictureId);
+        Assert.Equal(1, export.IllustrationCount);
+        Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExportAsync_ShowsTheLeftHalfAloneWhenJoiningFails()
+    {
+        var (left, _) = AddSpread();
+        _images.SpreadsFail = true;
+
+        var export = await Service(ContentWithPicture(left.PageId, left.Id)).ExportAsync(_book.Id, Ct);
+
+        Assert.Single(_images.Spreads);
+        Assert.Equal([_coverPage, left.PageId], _images.Pages);
+        Assert.Equal(BookExportService.IllustrationOptions with { Region = left.Region }, _images.Options[1]);
+        Assert.Equal(left.Id, Assert.Single(_writer.Document!.Illustrations).PictureId);
+        Assert.Equal(1, export.IllustrationCount);
     }
 
     [Fact]
@@ -325,6 +359,7 @@ public sealed class BookExportServiceTests : IDisposable
             contents,
             _images,
             _pictures,
+            _spreads,
             _writer,
             _files,
             _versions,
@@ -358,6 +393,18 @@ public sealed class BookExportServiceTests : IDisposable
     }
 
     /// <summary>A chapter with a picture between two paragraphs of the same page.</summary>
+    /// <summary>Stores a picture across a double page and lets the finder report it.</summary>
+    private (PagePicture Left, PagePicture Right) AddSpread()
+    {
+        var left = new PagePicture(Guid.CreateVersion7(), Guid.CreateVersion7(), new PictureRegion(0.2, 0.5, 0.75, 0.4), PictureSource.Suggested);
+        var right = new PagePicture(Guid.CreateVersion7(), Guid.CreateVersion7(), new PictureRegion(0.05, 0.5, 0.8, 0.4), PictureSource.Suggested);
+        _pictures.Pictures.Add(left);
+        _pictures.Pictures.Add(right);
+        _spreads.Spreads.Add(new PictureSpread(left, right));
+
+        return (left, right);
+    }
+
     private BookContent ContentWithPicture(Guid page, Guid pictureId)
     {
         ChapterText[] sections =

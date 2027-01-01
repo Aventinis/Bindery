@@ -18,6 +18,7 @@ public sealed class PageImageServiceTests : IDisposable
     private readonly InMemoryPageRepository _pages = new();
     private readonly FakeGutterDetector _detector = new();
     private readonly FakePagePreparer _preparer = new();
+    private readonly FakeSpreadPictureRenderer _renderer = new();
     private readonly InMemoryCaptureRepository _captures;
     private readonly PageImageService _service;
 
@@ -25,7 +26,7 @@ public sealed class PageImageServiceTests : IDisposable
     {
         _captures = new InMemoryCaptureRepository(_files);
         var splitter = new PageSplitService(_captures, _splits, _pages, _files, _detector, new ProcessingSignal(), TimeProvider.System, NullLogger<PageSplitService>.Instance);
-        _service = new PageImageService(_pages, _captures, splitter, _files, _preparer);
+        _service = new PageImageService(_pages, _captures, splitter, _files, _preparer, _renderer);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -145,6 +146,77 @@ public sealed class PageImageServiceTests : IDisposable
 
         await Assert.ThrowsAsync<FileNotFoundException>(() => _service.PrepareAsync(page.Id, Stream.Null, cancellationToken: Token));
         Assert.Empty(_preparer.Requests);
+    }
+
+    [Fact]
+    public async Task PrepareSpreadAsync_JoinsTheHalvesOnTheCapturesPhoto()
+    {
+        var capture = await AddCaptureAsync(CaptureMode.DoublePage);
+        await _splits.SetAsync(new CaptureSplit(capture.Id, 0.52, SplitSource.Manual, null), Token);
+        var pages = await _pages.SetPagesForCaptureAsync(capture.Id, [PageSide.Left, PageSide.Right], Token);
+        var left = Picture(pages[0], new PictureRegion(0.2, 0.5, 0.75, 0.4));
+        var right = Picture(pages[1], new PictureRegion(0.05, 0.5, 0.8, 0.4));
+        var options = PagePreparationOptions.ForRecognition with { Grayscale = false };
+        using var output = new MemoryStream();
+
+        var size = await _service.PrepareSpreadAsync(left, right, output, options, Token);
+
+        var request = Assert.Single(_renderer.Requests);
+        Assert.Equal(_files.FindFile(_bookId, BookFileKind.Capture, capture.Id), request.ImagePath);
+        Assert.Equal(0.52, request.SplitX);
+        Assert.Equal(left.Region, request.LeftRegion);
+        Assert.Equal(right.Region, request.RightRegion);
+        Assert.Same(options, request.Options);
+        Assert.Equal(new PixelSize(8, 3), size);
+        Assert.Equal(4, output.Length);
+        Assert.Empty(_preparer.Requests);
+    }
+
+    [Fact]
+    public async Task PrepareSpreadAsync_WaitsForAPreparedPage()
+    {
+        var capture = await AddCaptureAsync(CaptureMode.DoublePage);
+        var pages = await _pages.SetPagesForCaptureAsync(capture.Id, [PageSide.Left, PageSide.Right], Token);
+        var left = Picture(pages[0], new PictureRegion(0.2, 0.5, 0.75, 0.4));
+        var right = Picture(pages[1], new PictureRegion(0.05, 0.5, 0.8, 0.4));
+        _preparer.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var page = _service.PrepareAsync(pages[0].Id, Stream.Null, cancellationToken: Token);
+        var spread = _service.PrepareSpreadAsync(left, right, Stream.Null, cancellationToken: Token);
+        await Task.Delay(50, Token);
+
+        Assert.Empty(_renderer.Requests);
+        _preparer.Gate.SetResult();
+        await Task.WhenAll(page, spread);
+        Assert.Single(_renderer.Requests);
+    }
+
+    [Fact]
+    public async Task PrepareSpreadAsync_ThrowsForHalvesOfDifferentCaptures()
+    {
+        var first = await _pages.SetPagesForCaptureAsync((await AddCaptureAsync(CaptureMode.DoublePage)).Id, [PageSide.Left, PageSide.Right], Token);
+        var second = await _pages.SetPagesForCaptureAsync((await AddCaptureAsync(CaptureMode.DoublePage)).Id, [PageSide.Left, PageSide.Right], Token);
+        var left = Picture(first[0], new PictureRegion(0.2, 0.5, 0.75, 0.4));
+        var right = Picture(second[1], new PictureRegion(0.05, 0.5, 0.8, 0.4));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.PrepareSpreadAsync(left, right, Stream.Null, cancellationToken: Token));
+        Assert.Empty(_renderer.Requests);
+    }
+
+    [Fact]
+    public async Task PrepareSpreadAsync_ThrowsForHalvesOnSwappedPages()
+    {
+        var pages = await _pages.SetPagesForCaptureAsync((await AddCaptureAsync(CaptureMode.DoublePage)).Id, [PageSide.Left, PageSide.Right], Token);
+        var onLeftPage = Picture(pages[0], new PictureRegion(0.2, 0.5, 0.75, 0.4));
+        var onRightPage = Picture(pages[1], new PictureRegion(0.05, 0.5, 0.8, 0.4));
+
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _service.PrepareSpreadAsync(onRightPage, onLeftPage, Stream.Null, cancellationToken: Token));
+    }
+
+    private static PagePicture Picture(Page page, PictureRegion region)
+    {
+        return new PagePicture(Guid.CreateVersion7(), page.Id, region, PictureSource.Suggested);
     }
 
     private async Task<ScanCapture> AddCaptureAsync(CaptureMode mode)
