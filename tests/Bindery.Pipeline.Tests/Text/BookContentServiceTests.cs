@@ -155,6 +155,24 @@ public sealed class BookContentServiceTests
     }
 
     [Fact]
+    public async Task ComposeAsync_ShowsAPictureAcrossTwoIllustrationPagesOnce()
+    {
+        _books.Add(_bookId);
+        _pages.Add(PageWith(_firstPage, PageRole.Illustration));
+        _pages.Add(PageWith(_secondPage, PageRole.Illustration));
+        var left = new PagePicture(Guid.CreateVersion7(), _firstPage, new PictureRegion(0.05, 0.05, 0.9, 0.9), PictureSource.Suggested);
+        var right = new PagePicture(Guid.CreateVersion7(), _secondPage, new PictureRegion(0.05, 0.05, 0.9, 0.9), PictureSource.Suggested);
+        _spreads.Spreads.Add(new PictureSpread(left, right));
+
+        await Service(new BookOutline(BookText.Empty, [_firstPage, _secondPage], [])).ComposeAsync(_bookId, Token);
+
+        var illustration = Assert.Single(_divider.Text!.Paragraphs);
+        Assert.Equal(TextParagraphKind.Illustration, illustration.Kind);
+        Assert.Equal(_firstPage, illustration.PageId);
+        Assert.Null(illustration.PictureId);
+    }
+
+    [Fact]
     public async Task ComposeAsync_ThrowsForUnknownBook()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(

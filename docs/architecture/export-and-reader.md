@@ -29,7 +29,8 @@ that alters what is described here updates this file in the same branch.
   carry the picture id, which tells them apart from an illustration page. A picture across a double page (#102) is
   cut once from the capture's photo (`IPageImageService.PrepareSpreadAsync`, see
   [capture-and-images.md](capture-and-images.md)) under the id of its left half. If joining fails, the left half is
-  shown alone. Pictures are not
+  shown alone. An illustration page that holds the left half of such a picture (#103) shows the joined picture under
+  its page, and the whole page if joining fails. Pictures are not
   paragraphs: the reading position never anchors on one. Typographic marks (#88): ML Kit returns straight `'` and
   `"`; the e-book's sections (titles, headings, paragraphs) get typographic ones, only for the e-book – page texts,
   review and the book text chapters are suggested from keep the straight marks. The convention follows the book's

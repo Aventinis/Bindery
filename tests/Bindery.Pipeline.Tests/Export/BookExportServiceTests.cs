@@ -176,6 +176,36 @@ public sealed class BookExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportAsync_JoinsAPictureAcrossADoublePageOnItsLeftIllustrationPage()
+    {
+        var (left, right) = AddSpread();
+
+        var export = await Service(ContentWithIllustrationPage(left.PageId)).ExportAsync(_book.Id, Ct);
+
+        var (joinedLeft, joinedRight, _) = Assert.Single(_images.Spreads);
+        Assert.Equal((left, right), (joinedLeft, joinedRight));
+        Assert.Equal([_coverPage], _images.Pages);
+        var illustration = Assert.Single(_writer.Document!.Illustrations);
+        Assert.Equal(left.PageId, illustration.PageId);
+        Assert.Null(illustration.PictureId);
+        Assert.Equal(1, export.IllustrationCount);
+    }
+
+    [Fact]
+    public async Task ExportAsync_ShowsTheWholeIllustrationPageWhenJoiningFails()
+    {
+        var (left, _) = AddSpread();
+        _images.SpreadsFail = true;
+
+        var export = await Service(ContentWithIllustrationPage(left.PageId)).ExportAsync(_book.Id, Ct);
+
+        Assert.Single(_images.Spreads);
+        Assert.Equal([_coverPage, left.PageId], _images.Pages);
+        Assert.Equal(BookExportService.IllustrationOptions, _images.Options[1]);
+        Assert.Equal(1, export.IllustrationCount);
+    }
+
+    [Fact]
     public async Task ExportAsync_LeavesOutAPictureThatIsNoLongerStored()
     {
         var page = Guid.CreateVersion7();
@@ -403,6 +433,22 @@ public sealed class BookExportServiceTests : IDisposable
         _spreads.Spreads.Add(new PictureSpread(left, right));
 
         return (left, right);
+    }
+
+    private BookContent ContentWithIllustrationPage(Guid page)
+    {
+        ChapterText[] sections =
+        [
+            new(
+                Guid.CreateVersion7(),
+                "Chapter 1",
+                [
+                    new TextParagraph(Guid.CreateVersion7(), "The boat drifted.", TextParagraphKind.Paragraph),
+                    new TextParagraph(page, string.Empty, TextParagraphKind.Illustration, StartsPage: true),
+                ]),
+        ];
+
+        return new BookContent(_book, _coverPage, sections);
     }
 
     private BookContent ContentWithPicture(Guid page, Guid pictureId)

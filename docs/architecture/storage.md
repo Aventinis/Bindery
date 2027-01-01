@@ -41,4 +41,5 @@ that alters what is described here updates this file in the same branch.
   `IPagePictureRepository.ReplaceAsync` updates pages searched with older rules (guarded like the derivation: only
   completed pages with an older version). Replacing keeps pictures the user marked and dismissed ones, and adds no
   suggestion whose middle lies in one of them; suggestions found again unchanged keep their rows. Changes to
-  `page_pictures` raise the book's content version.
+  `page_pictures` raise the book's content version. `GetOutdatedAsync` returns text and illustration pages (#103),
+  so a picture across a double page on illustration pages is searched again too.

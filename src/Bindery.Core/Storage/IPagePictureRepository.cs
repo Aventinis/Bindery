@@ -16,8 +16,9 @@ public interface IPagePictureRepository
     Task<IReadOnlyList<PagePicture>> GetForPageAsync(Guid pageId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Completed text pages with a stored layout that were searched for pictures with rules older than
-    /// <paramref name="version"/>, in reading order, at most <paramref name="limit"/>.
+    /// Completed text and illustration pages with a stored layout that were searched for pictures with rules older than
+    /// <paramref name="version"/>, in reading order, at most <paramref name="limit"/>. Illustration pages are searched
+    /// too, so a picture across a double page on them is found (#103).
     /// </summary>
     Task<IReadOnlyList<OutdatedPage>> GetOutdatedAsync(int version, int limit, CancellationToken cancellationToken = default);
 

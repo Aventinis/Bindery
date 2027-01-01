@@ -12,6 +12,7 @@ internal sealed class PagePictureRepository(SqliteConnectionFactory connections)
     private const int Completed = (int)PageProcessingState.Completed;
     private const int Suggested = (int)PictureSource.Suggested;
     private const int TextRole = (int)PageRole.Text;
+    private const int IllustrationRole = (int)PageRole.Illustration;
 
     public async Task<IReadOnlyList<PagePicture>> GetForBookAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
@@ -62,7 +63,9 @@ internal sealed class PagePictureRepository(SqliteConnectionFactory connections)
                 JOIN page_layouts l ON l.page_id = p.id
                 JOIN captures c ON c.id = p.capture_id
                 JOIN books b ON b.id = p.book_id
-                WHERE p.processing_state = {Completed} AND p.role = {TextRole} AND p.picture_version < $version
+                WHERE p.processing_state = {Completed}
+                    AND p.role IN ({TextRole}, {IllustrationRole})
+                    AND p.picture_version < $version
                 ORDER BY b.created_at, b.id, c.position, p.side
                 LIMIT $limit;
                 """)

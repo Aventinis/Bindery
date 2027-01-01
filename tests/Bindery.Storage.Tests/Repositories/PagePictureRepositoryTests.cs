@@ -59,7 +59,7 @@ public sealed class PagePictureRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetOutdatedAsync_SkipsPagesThatAreNotTextOrNotRecognized()
+    public async Task GetOutdatedAsync_ReturnsIllustrationPagesButSkipsPagesNotYetRecognized()
     {
         await TestData.CreateBookWithPagesAsync(_storage, Ct);
         var claimed = await _storage.Processing.ClaimNextAsync(null, Ct);
@@ -67,7 +67,19 @@ public sealed class PagePictureRepositoryTests : IDisposable
         // The first page becomes an illustration page, the second one is still waiting.
         await _storage.Processing.CompleteAsync(claimed!.Id, TestData.Recognition("Map", 0.9, _layout, PageRole.Illustration), Ct);
 
-        Assert.Empty(await _storage.Pictures.GetOutdatedAsync(1, 10, Ct));
+        Assert.Equal([claimed.Id], (await _storage.Pictures.GetOutdatedAsync(1, 10, Ct)).Select(page => page.PageId));
+    }
+
+    [Fact]
+    public async Task GetOutdatedAsync_SkipsContentsPages()
+    {
+        await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        var first = await _storage.Processing.ClaimNextAsync(null, Ct);
+        await _storage.Processing.CompleteAsync(first!.Id, TestData.Recognition("Contents", 0.9, _layout, PageRole.Contents), Ct);
+        var second = await _storage.Processing.ClaimNextAsync(null, Ct);
+        await _storage.Processing.CompleteAsync(second!.Id, TestData.Recognition("Text", 0.9, _layout, PageRole.Text), Ct);
+
+        Assert.Equal([second.Id], (await _storage.Pictures.GetOutdatedAsync(1, 10, Ct)).Select(page => page.PageId));
     }
 
     [Fact]
