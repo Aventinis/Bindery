@@ -89,6 +89,36 @@ public sealed class BookExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportAsync_RendersEachIllustrationPageInColourAndCountsIt()
+    {
+        var (content, map, drawing) = ContentWithIllustrations();
+
+        var export = await Service(content).ExportAsync(_book.Id, Ct);
+
+        Assert.Equal([_coverPage, map, drawing], _images.Pages);
+        Assert.All(_images.Options, options => Assert.Equal(BookExportService.IllustrationOptions, options));
+        Assert.Equal([map, drawing], _writer.Document!.Illustrations.Select(illustration => illustration.PageId));
+        Assert.Equal(FakePageImageService.Image, _writer.Illustrations[map]);
+        Assert.Equal(2, export.IllustrationCount);
+        Assert.Equal(2, export.ParagraphCount);
+        Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task ExportAsync_LeavesOutAnIllustrationThatCannotBeRendered()
+    {
+        var (content, map, drawing) = ContentWithIllustrations();
+        _images.FailingPages.Add(map);
+
+        var export = await Service(content).ExportAsync(_book.Id, Ct);
+
+        Assert.Equal([drawing], _writer.Document!.Illustrations.Select(illustration => illustration.PageId));
+        Assert.Equal(1, export.IllustrationCount);
+        Assert.True(export.HasCover);
+        Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public async Task ExportAsync_ExportsABookWithoutPagesWithoutCover()
     {
         var export = await Service(new BookContent(_book, null, [])).ExportAsync(_book.Id, Ct);
@@ -266,6 +296,29 @@ public sealed class BookExportServiceTests : IDisposable
             new PageProcessingOptions(WorkDirectory),
             new FixedTimeProvider(_now),
             NullLogger<BookExportService>.Instance);
+    }
+
+    /// <summary>A chapter with a map and a drawing page between its paragraphs; the map is placed twice by mistake.</summary>
+    private (BookContent Content, Guid Map, Guid Drawing) ContentWithIllustrations()
+    {
+        var page = Guid.CreateVersion7();
+        var map = Guid.CreateVersion7();
+        var drawing = Guid.CreateVersion7();
+        ChapterText[] sections =
+        [
+            new(
+                Guid.CreateVersion7(),
+                "Chapter 1",
+                [
+                    new TextParagraph(page, "The boat drifted.", TextParagraphKind.Paragraph),
+                    new TextParagraph(map, string.Empty, TextParagraphKind.Illustration),
+                    new TextParagraph(map, string.Empty, TextParagraphKind.Illustration),
+                    new TextParagraph(drawing, string.Empty, TextParagraphKind.Illustration),
+                    new TextParagraph(page, "Anna waited.", TextParagraphKind.Paragraph),
+                ]),
+        ];
+
+        return (new BookContent(_book, _coverPage, sections), map, drawing);
     }
 
     private BookContent Content()

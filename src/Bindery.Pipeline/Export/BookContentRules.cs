@@ -12,7 +12,8 @@ internal sealed class BookContentRules : IEbookRulesVersion
     /// Raise this whenever a change to the pipeline's <c>Text/</c> or <c>Export/</c> services changes what an e-book
     /// holds: existing e-books then count as improvable.
     /// </summary>
-    public const int CurrentVersion = 1;
+    /// <remarks>2: illustration pages are shown as pictures at their place in the text (#48).</remarks>
+    public const int CurrentVersion = 2;
 
     public string Name => "content";
 

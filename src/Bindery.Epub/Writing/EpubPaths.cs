@@ -22,6 +22,9 @@ internal static class EpubPaths
 
     public const string CoverImage = "cover.jpg";
 
+    /// <summary>The folder of the illustration pictures inside the content folder.</summary>
+    public const string ImageFolder = "images/";
+
     public const string XhtmlMediaType = "application/xhtml+xml";
 
     public const string CssMediaType = "text/css";

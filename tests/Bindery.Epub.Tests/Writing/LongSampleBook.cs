@@ -39,7 +39,15 @@ internal static class LongSampleBook
             sections.Add(new ChapterText(Guid.CreateVersion7(), $"Kapitel {chapter}", paragraphs));
         }
 
-        return new EpubDocument(Guid.CreateVersion7(), "Langes Beispielbuch", "Anna Beispiel", "de", SampleBooks.Modified, coverImagePath, sections);
+        return new EpubDocument(
+            Guid.CreateVersion7(),
+            "Langes Beispielbuch",
+            "Anna Beispiel",
+            "de",
+            SampleBooks.Modified,
+            coverImagePath,
+            sections,
+            []);
     }
 
     private static string Sentence(Random random, int wordCount)

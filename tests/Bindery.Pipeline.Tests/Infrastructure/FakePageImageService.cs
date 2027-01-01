@@ -5,7 +5,7 @@ namespace Bindery.Pipeline.Tests.Infrastructure;
 
 /// <summary>
 /// Writes a few bytes as the "prepared" image and records which pages were prepared with which options; with
-/// <see cref="Fails"/> it throws as if the photo were missing.
+/// <see cref="Fails"/> – or for a page in <see cref="FailingPages"/> – it throws as if the photo were missing.
 /// </summary>
 internal sealed class FakePageImageService : IPageImageService
 {
@@ -17,6 +17,8 @@ internal sealed class FakePageImageService : IPageImageService
 
     public bool Fails { get; set; }
 
+    public HashSet<Guid> FailingPages { get; } = [];
+
     public async Task<PreparedPage> PrepareAsync(
         Guid pageId,
         Stream destination,
@@ -26,7 +28,7 @@ internal sealed class FakePageImageService : IPageImageService
         Pages.Add(pageId);
         Options.Add(options);
 
-        if (Fails)
+        if (Fails || FailingPages.Contains(pageId))
         {
             throw new FileNotFoundException("The photo is missing.");
         }

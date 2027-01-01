@@ -12,6 +12,10 @@ namespace Bindery.Core.Export;
 /// <param name="Modified">When the e-book was made.</param>
 /// <param name="CoverImagePath">A JPEG file with the cover, or <see langword="null"/> for an e-book without cover.</param>
 /// <param name="Sections">The text before the first chapter (if any) and the chapters, in reading order.</param>
+/// <param name="Illustrations">
+/// The pictures of the illustration pages in <paramref name="Sections"/>; an illustration without a picture here is
+/// left out.
+/// </param>
 public sealed record EpubDocument(
     Guid Id,
     string Title,
@@ -19,4 +23,5 @@ public sealed record EpubDocument(
     string? Language,
     DateTimeOffset Modified,
     string? CoverImagePath,
-    IReadOnlyList<ChapterText> Sections);
+    IReadOnlyList<ChapterText> Sections,
+    IReadOnlyList<EpubIllustration> Illustrations);
