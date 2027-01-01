@@ -39,6 +39,22 @@ public sealed class BookTextServiceTests
     }
 
     [Fact]
+    public async Task ComposeAsync_MarksOnlyPagesTheUserEditedAsChecked()
+    {
+        var edited = NewPage();
+        var recognized = NewPage();
+        var plain = NewPage();
+        Recognized(edited, "recognized");
+        Recognized(recognized, "recognized");
+        await _texts.SaveAsync(edited.Id, "edited by hand", PageTextSource.UserEdited, null, TestContext.Current.CancellationToken);
+        await _texts.SaveAsync(plain.Id, "recognized before layouts", PageTextSource.Ocr, 0.9, TestContext.Current.CancellationToken);
+
+        await Service(edited, recognized, plain).ComposeAsync(_bookId, TestContext.Current.CancellationToken);
+
+        Assert.Equal([true, false, false], _composer.Pages.Select(page => page.IsChecked));
+    }
+
+    [Fact]
     public async Task ComposeAsync_UsesTheTextTheUserEditedOnAPageWithoutLayout()
     {
         var page = NewPage();

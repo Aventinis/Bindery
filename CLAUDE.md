@@ -215,8 +215,9 @@ src/
                          old-style misreads, small roman numerals), RunningLineRule top/bottom (first/last line
                          recurring on nearby pages, TextSimilarity) – → ParagraphBuilder (blocks, short lines, local
                          indent, HeadingFinder) → PageBoundary (paragraph runs on to the next page) → LineJoiner +
-                         Hyphenation (the book's own BookVocabulary decides real hyphens); paragraphs at the top of a
-                         page are marked (StartsPage); EditableTextFormatter (a page's own paragraphs, blank lines,
+                         Hyphenation (the book's own BookVocabulary decides real hyphens) → DialogueOpening (restores a
+                         dropped opening quotation mark, QuotationMarks: British, American and German pairs);
+                         paragraphs at the top of a page are marked (StartsPage); EditableTextFormatter (a page's own paragraphs, blank lines,
                          "# " headings – EditableTextFormat), read back by PageLineExtractor.FromText (with the
                          page's layout its lines keep the metrics of the recognized lines they still match –
                          RecognizedLineMatch –, used only at the page's edges and for running lines)
@@ -414,6 +415,12 @@ Further rules:
   layouts, or from the text where the user edited it, so improved rules apply to existing books without OCR.
   It loads one layout at a time and keeps only the compact `PageLines`. In doubt a line stays in the text:
   furniture is removed only when it is clearly furniture, and every removed line is reported (`RemovedLines`).
+  Dialogue (#50): ML Kit drops most single opening quotation marks of British typesetting (benchmark: 35 of 44),
+  while double marks and German guillemets survive. The composed text restores only the clear case – a paragraph that
+  starts with a capital letter and whose first quotation mark closes spoken words right after `,` `?` or `!`, with no
+  mark opening them and the previous paragraph not ending inside a quotation – by putting the matching opening mark
+  (`'` `"` `‘` `“` `»` `„` `›` `‚`) at its start. Closing marks are never added (too often wrong), pages the user
+  edited (`PageLines.IsChecked`) and headings are left alone.
   Text the user edits uses a blank line to separate paragraphs and starts a heading line with "# "
   (`IEditableTextFormatter` writes a recognized page that way, so an edit keeps its paragraphs and headings).
   An edited page is read together with its stored layout (#77): its lines that still match a recognized line

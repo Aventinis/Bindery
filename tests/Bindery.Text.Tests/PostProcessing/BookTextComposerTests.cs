@@ -209,6 +209,39 @@ public sealed class BookTextComposerTests
         Assert.Equal(1001, text.Paragraphs.Count);
     }
 
+    [Fact]
+    public void Compose_RestoresADroppedOpeningMarkOfDialogue()
+    {
+        var page = Lines.Page(
+            Lines.Indented("Come in, it is cold outside,' said"),
+            Lines.Short("Anna."),
+            Lines.Indented("Ben shook the rain off his coat and"),
+            Lines.Short("stepped in."));
+
+        var text = _composer.Compose([page]);
+
+        Assert.Equal(["'Come in, it is cold outside,' said Anna.", "Ben shook the rain off his coat and stepped in."], Texts(text));
+    }
+
+    [Fact]
+    public void Compose_LeavesTheQuotationMarksOfAPageTheUserEdited()
+    {
+        var page = Lines.Page(Lines.Indented("Come in, it is cold outside,' said"), Lines.Short("Anna.")) with { IsChecked = true };
+
+        Assert.Equal(["Come in, it is cold outside,' said Anna."], Texts(_composer.Compose([page])));
+    }
+
+    [Fact]
+    public void Compose_RepairsAParagraphOfAnUncheckedPageAfterAnEditedOne()
+    {
+        var edited = Lines.Page(Lines.Indented("Ben shook the rain off his coat and"), Lines.Short("stepped in.")) with { IsChecked = true };
+        var recognized = Lines.Page(Lines.Indented("Come in, it is cold outside,' said"), Lines.Short("Anna."));
+
+        var text = _composer.Compose([edited, recognized]);
+
+        Assert.Equal("'Come in, it is cold outside,' said Anna.", text.Paragraphs[1].Text);
+    }
+
     private static List<string> Texts(BookText text)
     {
         return [.. text.Paragraphs.Select(paragraph => paragraph.Text)];
