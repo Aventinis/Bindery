@@ -21,6 +21,18 @@ public sealed class PageAreaTests
         AssertNear(point, back);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7.5)]
+    [InlineData(-18)]
+    public void ToAreaMatrix_MapsLikeToArea(double degrees)
+    {
+        var area = new PageArea(new SKPoint(300, 420), new SKSize(400, 600), degrees);
+        var point = new SKPoint(123, 456);
+
+        AssertNear(area.ToArea(point), area.ToAreaMatrix().MapPoint(point));
+    }
+
     [Fact]
     public void ToArea_MapsTheCentreToTheMiddleOfTheArea()
     {

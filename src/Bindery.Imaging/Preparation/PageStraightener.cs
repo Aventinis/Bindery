@@ -23,15 +23,42 @@ internal static class PageStraightener
 
         var output = new SKBitmap(new SKImageInfo(size.Width, size.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
 
-        using (var image = SKImage.FromBitmap(source))
         using (var canvas = new SKCanvas(output))
         {
             canvas.Clear(paper);
-            canvas.SetMatrix(matrix);
-            canvas.DrawImage(image, 0, 0, Sampling(matrix), paint: null);
+            Draw(canvas, source, matrix);
         }
 
         return grayscale ? ToGray(output) : output;
+    }
+
+    /// <summary>
+    /// Draws <paramref name="source"/> onto <paramref name="canvas"/> with <paramref name="matrix"/> (source pixels to
+    /// canvas pixels), within the canvas's current clip. The canvas's matrix is left as it was.
+    /// </summary>
+    public static void Draw(SKCanvas canvas, SKBitmap source, SKMatrix matrix)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(source);
+
+        using var image = SKImage.FromBitmap(source);
+
+        canvas.Save();
+        canvas.Concat(in matrix);
+        canvas.DrawImage(image, 0, 0, Sampling(matrix), paint: null);
+        canvas.Restore();
+    }
+
+    /// <summary>Returns the grayscale copy of <paramref name="colour"/> (one byte per pixel) and disposes <paramref name="colour"/>.</summary>
+    public static SKBitmap ToGray(SKBitmap colour)
+    {
+        ArgumentNullException.ThrowIfNull(colour);
+
+        using (colour)
+        {
+            return colour.Copy(SKColorType.Gray8)
+                ?? throw new InvalidOperationException("Converting the page to grayscale failed.");
+        }
     }
 
     private static SKSamplingOptions Sampling(SKMatrix matrix)
@@ -40,14 +67,5 @@ internal static class PageStraightener
         var mipmaps = scale < MipmapBelowScale ? SKMipmapMode.Linear : SKMipmapMode.None;
 
         return new SKSamplingOptions(SKFilterMode.Linear, mipmaps);
-    }
-
-    private static SKBitmap ToGray(SKBitmap colour)
-    {
-        using (colour)
-        {
-            return colour.Copy(SKColorType.Gray8)
-                ?? throw new InvalidOperationException("Converting the page to grayscale failed.");
-        }
     }
 }

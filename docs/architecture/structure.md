@@ -37,8 +37,10 @@ src/
                          ICaptureSharpnessCheck → CaptureSharpness of PageSharpness (the one rule which pages are blurry)
     Imaging/             IThumbnailRenderer (whole image or a HorizontalRange strip), IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options (optional Region), PreparedPage, ISharpnessMeter →
-                         PartSharpness, IPictureRegionFinder → PictureRegion (pictures within a text page, #92)
-    Preparation/         IPageImageService (page id → prepared image, transient)
+                         PartSharpness, IPictureRegionFinder → PictureRegion (pictures within a text page, #92),
+                         ISpreadPictureRenderer + SpreadPictureRequest (a picture across a double page, #102)
+    Preparation/         IPageImageService (page id → prepared image, transient; two halves of a picture across a
+                         double page → one image, #102)
     Text/                IReadingOrder (recognized layout → text in reading order), IPageRoleClassifier,
                          IPageDerivation (layout → DerivedPage: text, confidence, suggested role; Version),
                          text post-processing: IPageLineExtractor (layout or edited text → PageLines of TextLines
@@ -98,7 +100,9 @@ src/
                          FacingPageText drops text of the facing page cut by the image edge) →
                          PageArea. Rendering: PageRegionDecoder.DecodePart (only the area, as sharp as the page's
                          size allows) → PageStraightener (turn, cut, scale and gray in one draw; a Region is cut
-                         from the page drawn at the size the region's limit allows)
+                         from the page drawn at the size the region's limit allows). SkiaSpreadPictureRenderer (#102):
+                         both pages analysed → SpreadHalf each → SpreadLayout (widened to the fold, joined at its
+                         middle, SpreadStrip per page) → each page's part decoded and drawn into its strip
     Pictures/            SkiaPictureRegionFinder (#92, ≤ 1000 px copy): InkMask → PicturePage (PictureGrid of half-line
                          cells minus TextColumn lines, SearchArea) → CellGroups (closing, flood fill) → CellBox →
                          PictureRules
@@ -166,8 +170,11 @@ src/
                          retake and on a mode change; CaptureSharpnessCheck (capture → pages along the split line →
                          ISharpnessMeter)
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
-    Preparation/         PageImageService: page → capture image + split line → IPagePreparer, one page at a time
-                         (worker and review never hold two decoded pages)
+    Preparation/         PageImageService: page → capture image + split line → IPagePreparer, or a picture across a
+                         double page → ISpreadPictureRenderer, one at a time (worker, export and review never hold
+                         two decoded pages)
+    Pictures/            PictureSpreadFinder (IPictureSpreadFinder): the pictures across a double page (PictureSpread,
+                         #102) among the stored pictures of each capture's two pages
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail; with nothing to recognize, OutdatedPageDeriver
                          derives a batch of pages again whose derivation_version is older than the rules, then
@@ -178,7 +185,8 @@ src/
                          layout → BookText;
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
-                         cover defaults to the first page, PicturePlacement puts the pictures within text pages and
+                         cover defaults to the first page, PicturePlacement puts the pictures within text pages (a
+                         picture across a double page once) and
                          IllustrationPlacement the illustration pages into the text, ITypesetter with the book's
                          language); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)

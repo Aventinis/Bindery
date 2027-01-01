@@ -4,6 +4,7 @@ using Bindery.Core.Models;
 using Bindery.Core.Preparation;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
+using Bindery.Pipeline.Pictures;
 using Bindery.Pipeline.Processing;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +14,9 @@ namespace Bindery.Pipeline.Export;
 /// <remarks>
 /// The cover is the cover page prepared like for recognition – cut to the page and straightened – but in colour
 /// and smaller; so is the picture of every illustration page in the text, one at a time, and every picture within a
-/// text page (#92) is cut from its page prepared the same way. Cover, pictures and e-book
+/// text page (#92) is cut from its page prepared the same way. A picture across a double page (#102) is cut once from
+/// the capture's photo, both halves joined at the fold; if that fails, its left half is shown alone. Cover, pictures
+/// and e-book
 /// are written to temporary files in the work directory first; the finished e-book is then stored in the book's
 /// export folder in one move (<see cref="IBookFileStore.WriteFileAsync"/>), so an interrupted export never leaves a
 /// partial e-book. A cover or picture that cannot be rendered is left out.
@@ -22,6 +25,7 @@ internal sealed partial class BookExportService(
     IBookContentService contents,
     IPageImageService images,
     IPagePictureRepository pictures,
+    IPictureSpreadFinder spreads,
     IEpubWriter writer,
     IBookFileStore files,
     IBookVersionRepository versions,
@@ -166,15 +170,46 @@ internal sealed partial class BookExportService(
 
         var bookPictures = await pictures.GetForBookAsync(content.Book.Id, cancellationToken);
         var regions = bookPictures.ToDictionary(picture => picture.Id, picture => picture.Region);
+        var bookSpreads = await spreads.FindAsync(content.Book.Id, cancellationToken);
+        var spreadsByLeftHalf = bookSpreads.ToDictionary(spread => spread.Left.Id);
 
         foreach (var paragraph in placed)
         {
-            if (paragraph.PictureId is { } pictureId && regions.TryGetValue(pictureId, out var region))
+            if (paragraph.PictureId is not { } pictureId || !regions.TryGetValue(pictureId, out var region))
             {
-                var illustration = new EpubIllustration(paragraph.PageId, NewImagePath(directory), pictureId);
-                var options = IllustrationOptions with { Region = region };
-                await RenderIllustrationAsync(illustration, options, illustrations, cancellationToken);
+                continue;
             }
+
+            var illustration = new EpubIllustration(paragraph.PageId, NewImagePath(directory), pictureId);
+
+            if (spreadsByLeftHalf.TryGetValue(pictureId, out var spread)
+                && await TryRenderSpreadAsync(spread, illustration.ImagePath, cancellationToken))
+            {
+                illustrations.Add(illustration);
+
+                continue;
+            }
+
+            var options = IllustrationOptions with { Region = region };
+            await RenderIllustrationAsync(illustration, options, illustrations, cancellationToken);
+        }
+    }
+
+    /// <summary>Cuts a picture across a double page (#102) from its capture as one image; false if that fails.</summary>
+    private async Task<bool> TryRenderSpreadAsync(PictureSpread spread, string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var output = File.Create(path);
+            await images.PrepareSpreadAsync(spread.Left, spread.Right, output, IllustrationOptions, cancellationToken);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogSpreadFailed(exception, spread.Left.PageId);
+
+            return false;
         }
     }
 
@@ -263,4 +298,7 @@ internal sealed partial class BookExportService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The page {PageId} could not be rendered; the e-book goes without its picture.")]
     private partial void LogPageFailed(Exception exception, Guid pageId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The picture across the double page of page {PageId} could not be joined; the e-book shows its left half only.")]
+    private partial void LogSpreadFailed(Exception exception, Guid pageId);
 }

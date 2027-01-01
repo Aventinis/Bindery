@@ -126,7 +126,7 @@ internal sealed class SkiaPagePreparer : IPagePreparer
     }
 
     /// <summary>The transformation from the decoded part's pixels to the pixels of the analysed copy.</summary>
-    private static SKMatrix PartToAnalysed(PagePart part, SKSizeI analysedSize)
+    internal static SKMatrix PartToAnalysed(PagePart part, SKSizeI analysedSize)
     {
         var covered = part.Covered;
         var scaleX = covered.Width * analysedSize.Width / part.Bitmap.Width;

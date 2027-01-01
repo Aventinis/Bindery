@@ -88,6 +88,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         services.AddSingleton<IGutterDetector, FakeGutterDetector>();
         services.AddSingleton<ISharpnessMeter, FakeSharpnessMeter>();
         services.AddSingleton<IPagePreparer, FakePagePreparer>();
+        services.AddSingleton<ISpreadPictureRenderer, FakeSpreadPictureRenderer>();
         services.AddSingleton<IOcrEngine, FakeOcrEngine>();
         services.AddSingleton<IPageDerivation, FakePageDerivation>();
         services.AddSingleton<IPageDerivationRepository, InMemoryPageDerivationRepository>();

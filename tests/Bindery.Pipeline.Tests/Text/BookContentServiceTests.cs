@@ -1,6 +1,8 @@
+using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
+using Bindery.Pipeline.Pictures;
 using Bindery.Pipeline.Tests.Infrastructure;
 using Bindery.Pipeline.Text;
 
@@ -16,6 +18,7 @@ public sealed class BookContentServiceTests
     private readonly RecordingChapterDivider _divider = new();
     private readonly RecordingTypesetter _typesetter = new();
     private readonly List<Page> _pages = [];
+    private readonly FixedPictureSpreadFinder _spreads = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -129,6 +132,29 @@ public sealed class BookContentServiceTests
     }
 
     [Fact]
+    public async Task ComposeAsync_PlacesAPictureAcrossADoublePageOnce()
+    {
+        _books.Add(_bookId);
+        var left = new PagePicture(Guid.CreateVersion7(), _firstPage, new PictureRegion(0.2, 0.5, 0.75, 0.4), PictureSource.Suggested);
+        var right = new PagePicture(Guid.CreateVersion7(), _secondPage, new PictureRegion(0.05, 0.5, 0.8, 0.4), PictureSource.Suggested);
+        _spreads.Spreads.Add(new PictureSpread(left, right));
+        var text = new BookText(
+            [
+                new TextParagraph(_firstPage, "The boat drifted.", TextParagraphKind.Paragraph),
+                new TextParagraph(_secondPage, "Anna waited.", TextParagraphKind.Paragraph),
+            ],
+            [])
+        {
+            Pictures = [new BookPicture(left.Id, _firstPage, 1), new BookPicture(right.Id, _secondPage, 2)],
+        };
+
+        await Service(new BookOutline(text, [_firstPage, _secondPage], [])).ComposeAsync(_bookId, Token);
+
+        var pictures = _divider.Text!.Paragraphs.Where(paragraph => paragraph.PictureId is not null);
+        Assert.Equal([left.Id], pictures.Select(paragraph => paragraph.PictureId));
+    }
+
+    [Fact]
     public async Task ComposeAsync_ThrowsForUnknownBook()
     {
         await Assert.ThrowsAsync<EntityNotFoundException>(
@@ -137,7 +163,7 @@ public sealed class BookContentServiceTests
 
     private BookContentService Service(BookOutline outline)
     {
-        return new BookContentService(_books, new FixedBookPageRepository(_pages), new FixedBookOutlineService(outline), _divider, _typesetter);
+        return new BookContentService(_books, new FixedBookPageRepository(_pages), new FixedBookOutlineService(outline), _divider, _typesetter, _spreads);
     }
 
     private static Page PageWith(Guid id, PageRole role)

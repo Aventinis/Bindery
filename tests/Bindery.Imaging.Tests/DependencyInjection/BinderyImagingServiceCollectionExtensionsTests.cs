@@ -67,6 +67,14 @@ public sealed class BinderyImagingServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void AddBinderyImaging_RegistersSpreadPictureRenderer()
+    {
+        using var provider = new ServiceCollection().AddBinderyImaging().BuildServiceProvider();
+
+        Assert.NotNull(provider.GetService<ISpreadPictureRenderer>());
+    }
+
+    [Fact]
     public void AddBinderyImaging_ThrowsForNullCollection()
     {
         IServiceCollection services = null!;

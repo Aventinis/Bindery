@@ -9,6 +9,7 @@ using Bindery.Core.Text;
 using Bindery.Pipeline.Capturing;
 using Bindery.Pipeline.Export;
 using Bindery.Pipeline.Library;
+using Bindery.Pipeline.Pictures;
 using Bindery.Pipeline.Preparation;
 using Bindery.Pipeline.Processing;
 using Bindery.Pipeline.Reading;
@@ -62,6 +63,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IBookTextService, BookTextService>();
         services.AddSingleton<IWordSuggestionService, WordSuggestionService>();
         services.AddSingleton<IBookOutlineService, BookOutlineService>();
+        services.AddSingleton<IPictureSpreadFinder, PictureSpreadFinder>();
         services.AddSingleton<IBookContentService, BookContentService>();
         services.AddSingleton<IPageReviewService, PageReviewService>();
         services.AddSingleton<IBookExportService, BookExportService>();

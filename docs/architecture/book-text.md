@@ -56,6 +56,18 @@ that alters what is described here updates this file in the same branch.
   (`PicturePlacement`) before the illustration pages. Chapter starts count only text paragraphs; pictures right before
   a chapter's first paragraph on the same page open the chapter. The review shows the formatted layout without the
   labels, so an edit does not bring them back. Confirming, removing or adding pictures in the review is #100.
+- **Pictures across a double page** (#102): two pictures are one across the double page (`PictureSpreadFinder`) when:
+  - they lie on the left and the right page of the same capture;
+  - the left one reaches to ≥ 0.88 of its page's width and the right one starts at ≤ 0.12;
+  - they share at least 0.4 of the taller one's height. Only dismissed pictures are left out.
+
+  The height is only a loose cue. Text above one half lets it start up to 0.18 of the page lower. A small picture
+  beside a full-page one, where both touch the fold, shares only 0.22 and stays apart. Measured on the live captures:
+  the 7 spreads of the picture sample pair up (shared height 0.58–0.92), no other capture does, and the full-page map
+  pairs as well. The rule works on what is stored, so no search runs again. `PicturePlacement` places the picture
+  once, at the place of its left half, and leaves out the right half when the left one is placed. The labels in
+  both halves stay out of the text, and each page keeps its own text. Two full-page illustration pages on one capture
+  are not joined.
 - **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
   order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
   `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from
