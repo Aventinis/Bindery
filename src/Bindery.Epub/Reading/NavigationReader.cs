@@ -10,7 +10,10 @@ internal static class NavigationReader
     private static readonly XNamespace _xhtml = "http://www.w3.org/1999/xhtml";
     private static readonly XNamespace _epub = "http://www.idpf.org/2007/ops";
 
-    /// <summary>Entries that point at a section of the spine, in document order; empty without navigation.</summary>
+    /// <summary>
+    /// Entries that point at a section of the spine, in document order, with how deep each is nested; empty without
+    /// navigation.
+    /// </summary>
     public static IReadOnlyList<TocEntry> Read(ZipArchive archive, PackageInfo package)
     {
         if (package.NavigationEntry is not { } navigationEntry || archive.GetEntry(navigationEntry) is not { } entry)
@@ -39,11 +42,22 @@ internal static class NavigationReader
 
             if (section >= 0 && label.Length > 0)
             {
-                entries.Add(new TocEntry(label, section));
+                entries.Add(new TocEntry(label, section, DepthOf(link, toc)));
             }
         }
 
         return entries;
+    }
+
+    /// <summary>The list items around the link inside the table of contents, less its own.</summary>
+    private static int DepthOf(XElement link, XElement toc)
+    {
+        var items = link
+            .Ancestors()
+            .TakeWhile(ancestor => ancestor != toc)
+            .Count(ancestor => ancestor.Name == _xhtml + "li");
+
+        return Math.Max(0, items - 1);
     }
 
     private static int IndexOf(IReadOnlyList<string> spine, string entryName)

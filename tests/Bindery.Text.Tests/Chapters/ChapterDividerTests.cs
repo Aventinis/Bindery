@@ -58,6 +58,19 @@ public sealed class ChapterDividerTests
     }
 
     [Fact]
+    public void Divide_GivesEachSectionTheLevelOfItsChapter()
+    {
+        var text = Book((_pageOne, "front"), (_pageTwo, "Part One"), (_pageTwo, "Chapter 1"), (_pageThree, "text"));
+        var part = Chapter(_pageTwo, 0, "Part One") with { Level = ChapterLevel.Part };
+
+        var sections = _divider.Divide(text, _pageOrder, [part, Chapter(_pageTwo, 1, "Chapter 1")]);
+
+        Assert.Equal(
+            [ChapterLevel.Chapter, ChapterLevel.Part, ChapterLevel.Chapter],
+            sections.Select(section => section.Level));
+    }
+
+    [Fact]
     public void Divide_StartsAtTheLastParagraphOfThePageWhenTheParagraphDoesNotExist()
     {
         var text = Book((_pageOne, "a"), (_pageOne, "b"), (_pageTwo, "c"));

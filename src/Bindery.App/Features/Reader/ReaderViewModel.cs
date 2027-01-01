@@ -89,13 +89,18 @@ public sealed partial class ReaderViewModel(
         }
     }
 
-    /// <summary>The table of contents with the paragraph each entry starts at.</summary>
+    /// <summary>
+    /// The table of contents with the paragraph each entry starts at; each label is distinct, and an entry below a
+    /// part is indented (<see cref="TocLabels"/>).
+    /// </summary>
     public async Task<IReadOnlyList<(string Label, int Paragraph)>> GetContentsAsync()
     {
         var book = await GetBookAsync();
+        var contents = book.Outline.Contents;
+        var labels = TocLabels.For(contents);
 
-        return book.Outline.Contents
-            .Select(entry => (entry.Label, book.Outline.Sections[entry.SectionIndex].FirstParagraph))
+        return contents
+            .Select((entry, index) => (labels[index], book.Outline.Sections[entry.SectionIndex].FirstParagraph))
             .ToList();
     }
 

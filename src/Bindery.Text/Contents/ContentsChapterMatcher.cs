@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 using Bindery.Text.Chapters;
 
@@ -109,7 +110,7 @@ internal sealed class ContentsChapterMatcher : IContentsChapterMatcher
                 continue;
             }
 
-            var suggestion = new ChapterSuggestion(page, index, entry.Title);
+            var suggestion = new ChapterSuggestion(page, index, entry.Title, LevelOf(entry, onPage[index]));
             var existing = candidates.FindIndex(candidate => candidate.Suggestion.PageId == page && candidate.Suggestion.Paragraph == index);
 
             if (existing >= 0 && candidates[existing].IsConfirmed)
@@ -130,6 +131,14 @@ internal sealed class ContentsChapterMatcher : IContentsChapterMatcher
         }
 
         return false;
+    }
+
+    /// <summary>A part if the entry's title or the paragraph it starts at names a numbered part of the book.</summary>
+    private static ChapterLevel LevelOf(ContentsEntry entry, TextParagraph start)
+    {
+        var isPart = ChapterHeadingPattern.IsPartHeading(entry.Title) || ChapterHeadingPattern.IsPartHeading(start.Text);
+
+        return isPart ? ChapterLevel.Part : ChapterLevel.Chapter;
     }
 
     /// <summary>Whether the paragraph is the entry's title, alone or after a chapter number ("3", "Chapter 3").</summary>

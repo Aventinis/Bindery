@@ -57,9 +57,28 @@
             SelectionMode="Single">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="chapters:ChapterListItem">
-                    <Grid Padding="16,10" ColumnDefinitions="*,Auto">
+                    <Grid Padding="{Binding Padding}" ColumnDefinitions="*,Auto">
                         <VerticalStackLayout Spacing="2">
-                            <Label Text="{Binding Title}" />
+                            <HorizontalStackLayout Spacing="8">
+                                <Label
+                                    Padding="6,2"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    FontSize="11"
+                                    IsVisible="{Binding IsPart}"
+                                    Text="{x:Static strings:AppResources.ChaptersPart}"
+                                    TextColor="White"
+                                    VerticalOptions="Center" />
+                                <Label Text="{Binding Title}">
+                                    <Label.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding IsPart}"
+                                            TargetType="Label"
+                                            Value="True">
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </HorizontalStackLayout>
                             <Label
                                 FontSize="13"
                                 Text="{Binding PlaceText}"

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 
 namespace Bindery.App.Features.OcrLab;
@@ -8,8 +9,8 @@ namespace Bindery.App.Features.OcrLab;
 /// Runs the text post-processing (#10) over the text pages of a lab variant as if they were one book and writes
 /// <c>book.txt</c> (paragraphs separated by a blank line, headings marked with <c>#</c>) and <c>removed.tsv</c>
 /// (page, reason and text of every line left out), <c>contents.tsv</c> (page number and title of every entry of
-/// the contents pages, #53) and <c>chapters.tsv</c> (page, paragraph and title of every suggested chapter, checked
-/// against the contents, and whether its title comes from them, #11). All stay on the device like the recognized
+/// the contents pages, #53) and <c>chapters.tsv</c> (page, paragraph, level and title of every suggested chapter,
+/// checked against the contents, and whether its title comes from them, #11, #52). All stay on the device like the recognized
 /// text.
 /// </summary>
 internal sealed class OcrLabBookWriter(
@@ -55,12 +56,15 @@ internal sealed class OcrLabBookWriter(
     private static string FormatChapters(IReadOnlyList<ChapterSuggestion> chapters, OcrLabBook book)
     {
         var titles = book.Contents.Select(entry => entry.Title).ToHashSet(StringComparer.Ordinal);
-        var builder = new StringBuilder("page\tparagraph\tfrom_contents\ttitle\n");
+        var builder = new StringBuilder("page\tparagraph\tfrom_contents\tlevel\ttitle\n");
 
         foreach (var chapter in chapters)
         {
             var fromContents = titles.Contains(chapter.Title) ? "yes" : "no";
-            builder.Append(CultureInfo.InvariantCulture, $"{book.NameOf(chapter.PageId)}\t{chapter.Paragraph}\t{fromContents}\t{chapter.Title}\n");
+            var level = chapter.Level == ChapterLevel.Part ? "part" : "chapter";
+            builder.Append(
+                CultureInfo.InvariantCulture,
+                $"{book.NameOf(chapter.PageId)}\t{chapter.Paragraph}\t{fromContents}\t{level}\t{chapter.Title}\n");
         }
 
         return builder.ToString();

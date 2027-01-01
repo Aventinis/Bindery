@@ -345,7 +345,7 @@
     <value>Chapters</value>
   </data>
   <data name="ChaptersHint" xml:space="preserve">
-    <value>Suggested chapters come from headings in the recognized text. Tap a chapter to rename or delete it.</value>
+    <value>Suggested chapters come from headings in the recognized text. Tap a chapter to rename or delete it, or to make it a part: the chapters after a part are listed below it in the table of contents.</value>
   </data>
   <data name="ChaptersLoading" xml:space="preserve">
     <value>Reading the book text…</value>
@@ -373,6 +373,15 @@
   </data>
   <data name="ChaptersRename" xml:space="preserve">
     <value>Rename</value>
+  </data>
+  <data name="ChaptersMakePart" xml:space="preserve">
+    <value>Make it a part</value>
+  </data>
+  <data name="ChaptersMakeChapter" xml:space="preserve">
+    <value>Make it a chapter</value>
+  </data>
+  <data name="ChaptersPart" xml:space="preserve">
+    <value>Part</value>
   </data>
   <data name="ChaptersDelete" xml:space="preserve">
     <value>Delete</value>

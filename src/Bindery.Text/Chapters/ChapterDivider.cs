@@ -47,7 +47,7 @@ internal sealed class ChapterDivider : IChapterDivider
         {
             var end = index + 1 < starts.Count ? starts[index + 1].Position : paragraphs.Count;
             var (position, chapter) = starts[index];
-            sections.Add(new ChapterText(chapter.Id, chapter.Title, Slice(paragraphs, position, end)));
+            sections.Add(new ChapterText(chapter.Id, chapter.Title, Slice(paragraphs, position, end), chapter.Level));
         }
 
         return sections;

@@ -97,6 +97,30 @@ public sealed class EpubWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task Write_ListsTheChaptersOfAPartBelowIt()
+    {
+        using var epub = await WriteArchiveAsync(SampleBooks.WithParts());
+
+        var list = epub.Xml("OEBPS/nav.xhtml").Descendants(_xhtml + "nav").Single().Element(_xhtml + "ol")!;
+        var top = list.Elements(_xhtml + "li").ToList();
+
+        Assert.Equal(["The Long Winter", "Prologue", "Part One", "Part Two", "Part Three"], top.Select(Label));
+        Assert.Equal(["Chapter 1", "Chapter 2"], Nested(top[2]));
+        Assert.Equal(["Chapter 3"], Nested(top[3]));
+        Assert.Null(top[0].Element(_xhtml + "ol"));
+        Assert.Null(top[1].Element(_xhtml + "ol"));
+        Assert.Null(top[4].Element(_xhtml + "ol"));
+    }
+
+    [Fact]
+    public async Task Write_KeepsTheTableOfContentsFlatWithoutParts()
+    {
+        using var epub = await WriteArchiveAsync(SampleBooks.WithChapters(coverImagePath: null));
+
+        Assert.Single(epub.Xml("OEBPS/nav.xhtml").Descendants(_xhtml + "ol"));
+    }
+
+    [Fact]
     public async Task Write_SetsTheFirstHeadingAsMainHeadingAndEscapesTheText()
     {
         using var epub = await WriteArchiveAsync(SampleBooks.WithChapters(coverImagePath: null));
@@ -201,5 +225,15 @@ public sealed class EpubWriterTests : IDisposable
     private static async Task<EpubArchive> WriteArchiveAsync(EpubDocument document)
     {
         return new EpubArchive(await WriteAsync(document));
+    }
+
+    private static string Label(XElement item)
+    {
+        return item.Element(_xhtml + "a")!.Value;
+    }
+
+    private static string[] Nested(XElement item)
+    {
+        return [.. item.Element(_xhtml + "ol")!.Elements(_xhtml + "li").Select(Label)];
     }
 }

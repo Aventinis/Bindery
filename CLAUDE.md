@@ -127,7 +127,8 @@ Directory.Packages.props central package versions – add new packages here, not
 src/
   Directory.Build.props  InternalsVisibleTo <Library>.Tests
   Bindery.Core/          domain models and abstractions – no MAUI
-    Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph) + enums;
+    Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph, ChapterLevel:
+                         chapter or part) + enums;
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
                          ChapterSource; TextConfidence (the one rule which page texts and which words are uncertain);
                          BookVersions (content version + version and rules the e-book was made from)
@@ -167,7 +168,8 @@ src/
                          file → BookExport; EbookState: none, current, outdated or improvable), IEbookRulesVersion (one
                          per library whose rules shape the e-book), IDocumentSharing (platform: share sheet, Downloads)
     Reading/             IEpubReader (e-book file → EpubOutline: sections with paragraph and character counts, table
-                         of contents; one entry's bytes), ReadingPosition + IReadingPositionRepository,
+                         of contents as TocEntry with its depth; one entry's bytes), TocLabels (one distinct, indented
+                         label per entry), ReadingPosition + IReadingPositionRepository,
                          IReaderService (stored book → ReaderBook: file, outline, position; recreate; save position),
                          ReaderSettings (font size, ReaderFont, ReaderLineSpacing, ReaderMargins, ReaderTheme) +
                          IReaderSettingsRepository
@@ -223,7 +225,8 @@ src/
                          RecognizedLineMatch –, used only at the page's edges and for running lines)
     Chapters/            ChapterSuggester: ChapterHeadingPattern (Kapitel/Chapter/Teil/Part + number, Prolog, …;
                          not "Book One of …"), number-only headings, headings at the top of a page (not if they
-                         repeat on other pages or repeat the book title); headings below join the title.
+                         repeat on other pages or repeat the book title); headings below join the title; numbered
+                         parts of the book (Part/Teil/Buch/Book, IsPartHeading) are suggested as parts.
                          ChapterDivider: chapter starts → paragraph positions → sections
     Contents/            the printed table of contents (#53): ContentsEntryFinder (lines ending in a page number set
                          apart from the title – shared with ContentsCue) → ContentsReader (IContentsReader, PrintedNumber:
@@ -236,13 +239,14 @@ src/
                          text) → Illustration, everything else stays Text
   Bindery.Epub/          EPUB 3 generator
     Writing/             EpubWriter (IEpubWriter): ZIP with mimetype first and stored, container, PackageDocument
-                         (OPF: metadata, manifest, spine), NavigationDocument (toc), Stylesheet, CoverDocument +
+                         (OPF: metadata, manifest, spine), NavigationDocument (toc: chapters nested below their part),
+                         Stylesheet, CoverDocument +
                          cover.jpg, one SectionDocument per section (first heading h1, later h2, body p);
                          EpubLanguage (tag or "und"), XmlText (drops characters XML cannot hold); EpubWriterRules
                          (IEbookRulesVersion "epub"): CurrentVersion is raised whenever the writer changes what an
                          e-book holds or how it looks
     Reading/             EpubReader (IEpubReader): EpubArchive (entries, safe XML, relative hrefs) → PackageReader
-                         (container → OPF: title, language, spine, nav) → NavigationReader (toc → spine index) →
+                         (container → OPF: title, language, spine, nav) → NavigationReader (toc → spine index, depth) →
                          SectionCounter (streams each section: p/h1/h2 and their characters)
   Bindery.Pipeline/      processing of captures
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
@@ -295,7 +299,8 @@ src/
                          capture, count, opens Review), warning before a retake or mode change loses edited text,
                          scan more (back to the camera if it came from there), export
                          BookDetails: title, author, language (LanguageOption), cover preview
-                         Chapters: chapter list with suggestions (rename, delete) and the paragraph choice photo by
+                         Chapters: chapter list with suggestions (rename, delete, make it a part or a chapter; parts
+                         carry a badge, the chapters after them are indented) and the paragraph choice photo by
                          photo (ParagraphCatalog) to add a chapter
                          Split: split line editor – drag/tap the line, detect again, step through double pages
                          Review: prepared page image (ReviewImageCache, ZoomImage) above the editable text, view
@@ -310,7 +315,7 @@ src/
                          book/outline.json and book/entry/{entry} (served by WebResourceRequested from the EPUB)
                          and reports ready, position, menu and error as raw messages (Bridge/: JSON records,
                          ReaderJsonContext, ReaderScripts = the calls into the page); toolbar: contents (jump to a
-                         chapter), "Aa" (Settings/: ReaderSettingsPanel at the bottom with ReaderSettingsViewModel,
+                         chapter; TocLabels indents the chapters of a part), "Aa" (Settings/: ReaderSettingsPanel at the bottom with ReaderSettingsViewModel,
                          ReaderChoice buttons, ReaderPalette = theme colours of the screen), recreate the e-book; a bar
                          above the book offers to recreate an outdated or improvable e-book (recreate / later); a tap in the middle
                          hides the navigation bar
@@ -465,6 +470,12 @@ Further rules:
   printed heading stays the first paragraph of the chapter text. Text before the first chapter is an untitled
   section. A start whose paragraph no longer exists moves to the page's last paragraph, or to the next paragraph
   after the page.
+  Levels (#52, `chapters.level`): a chapter is a `Chapter` or a `Part`; the table of contents lists the chapters after
+  a part below it, up to the next part (two levels only; chapters before the first part and the untitled section stay
+  at the top). Only a numbered part of the book (`Part One`, `Zweiter Teil`, `Buch III`, `Book Two`) is suggested as a
+  part – acts, sections, prologues and bare numbers stay chapters; an entry the printed contents add is a part if its
+  title or heading is one. Changing the level makes the chapter the user's, like renaming it; a retake carries the
+  level over.
 - **Cover** (`books.cover_page_id`): a page the user chose; without one the first page of the book is the cover.
   Choosing the cover does not change the page's role. Retaking a photo or changing its mode carries the user's
   chapters, cover and role over to the new pages (same side, else the first page); suggestions are found again.
@@ -483,7 +494,8 @@ Further rules:
 - **Outdated e-book** (#61, `books.content_version`, `books.exported_version`): triggers (migration 010) raise a
   book's content version whenever something the e-book is made from changes – title, author, language, cover;
   captures added, removed, moved or switched in mode; split lines; pages added, removed or given another role; page
-  texts and layouts (recognition, derivation, edits, reverts); the user's chapters and chapter dismissals. Every
+  texts and layouts (recognition, derivation, edits, reverts); the user's chapters (also their level, migration 012)
+  and chapter dismissals. Every
   update trigger fires only when a value really changes. Not counted: suggested chapters (replaced on every export),
   processing state, confidence, reading positions, reader settings and kept words. The export reads the version
   *before* composing and stores exactly that one as `exported_version` after the file is written, so a change made

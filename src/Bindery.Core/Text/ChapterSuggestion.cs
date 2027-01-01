@@ -1,3 +1,5 @@
+using Bindery.Core.Models;
+
 namespace Bindery.Core.Text;
 
 /// <summary>
@@ -6,4 +8,9 @@ namespace Bindery.Core.Text;
 /// <param name="PageId">The page the chapter starts on.</param>
 /// <param name="Paragraph">Which of the paragraphs that begin on the page opens the chapter, counted from 0.</param>
 /// <param name="Title">The suggested title, taken from the heading.</param>
-public sealed record ChapterSuggestion(Guid PageId, int Paragraph, string Title);
+/// <param name="Level">Whether the heading opens a chapter or a part of the book.</param>
+public sealed record ChapterSuggestion(
+    Guid PageId,
+    int Paragraph,
+    string Title,
+    ChapterLevel Level = ChapterLevel.Chapter);

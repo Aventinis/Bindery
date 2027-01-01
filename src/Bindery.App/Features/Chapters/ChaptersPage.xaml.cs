@@ -48,13 +48,19 @@ public partial class ChaptersPage : ContentPage
 
         ChapterList.SelectedItem = null;
 
+        var changeLevel = item.IsPart ? AppResources.ChaptersMakeChapter : AppResources.ChaptersMakePart;
         var action = await DisplayActionSheetAsync(
             item.Title,
             AppResources.DialogCancel,
             AppResources.ChaptersDelete,
-            AppResources.ChaptersRename);
+            AppResources.ChaptersRename,
+            changeLevel);
 
-        if (action == AppResources.ChaptersRename)
+        if (action == changeLevel)
+        {
+            await _viewModel.ToggleLevelAsync(item);
+        }
+        else if (action == AppResources.ChaptersRename)
         {
             var title = await AskTitleAsync(item.Title, AppResources.DialogSave);
 

@@ -172,9 +172,22 @@ public sealed class BookVersionRepositoryTests : IDisposable
         var (book, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
         Chapter chapter = null!;
 
-        await AssertRaisesAsync(book.Id, async () => chapter = await _storage.Chapters.AddAsync(left.Id, 0, "One", Ct));
+        await AssertRaisesAsync(book.Id, async () => chapter = await _storage.Chapters.AddAsync(left.Id, 0, "One", cancellationToken: Ct));
         await AssertRaisesAsync(book.Id, () => _storage.Chapters.RenameAsync(chapter.Id, "First", Ct));
         await AssertRaisesAsync(book.Id, () => _storage.Chapters.DeleteAsync(chapter.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ChangingTheLevelOfAChapter_RaisesTheVersionOnlyWhenItChanges()
+    {
+        var (book, _, left, right) = await TestData.CreateBookWithPagesAsync(_storage, Ct);
+        var chapter = await _storage.Chapters.AddAsync(left.Id, 0, "One", cancellationToken: Ct);
+        await _storage.Chapters.ReplaceSuggestionsAsync(book.Id, [new(right.Id, 0, "Part Two", ChapterLevel.Part)], Ct);
+        var suggestion = (await _storage.Chapters.GetByBookAsync(book.Id, Ct)).Single(stored => stored.Source == ChapterSource.Suggested);
+
+        await AssertRaisesAsync(book.Id, () => _storage.Chapters.SetLevelAsync(chapter.Id, ChapterLevel.Part, Ct));
+        await AssertKeepsAsync(book.Id, () => _storage.Chapters.SetLevelAsync(chapter.Id, ChapterLevel.Part, Ct));
+        await AssertRaisesAsync(book.Id, () => _storage.Chapters.SetLevelAsync(suggestion.Id, ChapterLevel.Part, Ct));
     }
 
     [Fact]

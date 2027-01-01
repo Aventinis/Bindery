@@ -1,3 +1,4 @@
+using Bindery.Core.Models;
 using Bindery.Core.Text;
 using Bindery.Text.Chapters;
 
@@ -89,8 +90,40 @@ public sealed class ChapterSuggesterTests
             Body(_pageOne, "Nobody on the beach saw it come in."));
 
         Assert.Equal(
-            [new ChapterSuggestion(_pageOne, 0, "Part One"), new ChapterSuggestion(_pageOne, 1, "Chapter 1")],
+            [
+                new ChapterSuggestion(_pageOne, 0, "Part One", ChapterLevel.Part),
+                new ChapterSuggestion(_pageOne, 1, "Chapter 1", ChapterLevel.Chapter),
+            ],
             _suggester.Suggest(text, BookTitle));
+    }
+
+    [Fact]
+    public void Suggest_JoinsTheTitleOfAPartAndKeepsItAPart()
+    {
+        var text = Book(
+            Heading(_pageOne, "Zweiter Teil", startsPage: true),
+            Heading(_pageOne, "Die Rückkehr"),
+            Body(_pageOne, "Anna kam im Winter zurück."),
+            Heading(_pageTwo, "Kapitel 7", startsPage: true),
+            Body(_pageTwo, "Der Schnee lag hoch."));
+
+        Assert.Equal(
+            [
+                new ChapterSuggestion(_pageOne, 0, "Zweiter Teil – Die Rückkehr", ChapterLevel.Part),
+                new ChapterSuggestion(_pageTwo, 0, "Kapitel 7", ChapterLevel.Chapter),
+            ],
+            _suggester.Suggest(text, BookTitle));
+    }
+
+    [Fact]
+    public void Suggest_MakesHeadingsWithoutAPartWordChapters()
+    {
+        var text = Book(
+            Heading(_pageOne, "Prologue", startsPage: true),
+            Heading(_pageTwo, "XII", startsPage: true),
+            Heading(_pageThree, "Act II", startsPage: true));
+
+        Assert.All(_suggester.Suggest(text, BookTitle), suggestion => Assert.Equal(ChapterLevel.Chapter, suggestion.Level));
     }
 
     [Fact]
