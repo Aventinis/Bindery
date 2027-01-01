@@ -42,6 +42,28 @@ public sealed class ReaderServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task OpenAsync_OpensAnOutdatedEbookAsItIsAndMarksIt()
+    {
+        await _exports.ExportAsync(_bookId, Ct);
+        _exports.IsOutdated = true;
+
+        var book = await _service.OpenAsync(_bookId, Ct);
+
+        Assert.True(book.IsOutdated);
+        Assert.Equal(1, _exports.Exports);
+    }
+
+    [Fact]
+    public async Task OpenAsync_CurrentEbookIsNotMarked()
+    {
+        await _exports.ExportAsync(_bookId, Ct);
+
+        var book = await _service.OpenAsync(_bookId, Ct);
+
+        Assert.False(book.IsOutdated);
+    }
+
+    [Fact]
     public async Task OpenAsync_OpensTheExportedEbookAtTheStart()
     {
         await _exports.ExportAsync(_bookId, Ct);

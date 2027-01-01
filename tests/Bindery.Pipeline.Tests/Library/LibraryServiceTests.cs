@@ -15,12 +15,14 @@ public sealed class LibraryServiceTests : IDisposable
     private readonly FixedBookProcessingService _processing = new();
     private readonly RecordingCoverThumbnails _covers = new();
     private readonly InMemoryReadingPositionRepository _positions = new();
+    private readonly RecordingBookExportService _exports;
     private readonly LibraryService _service;
 
     public LibraryServiceTests()
     {
         _captures = new InMemoryCaptureRepository(_files);
-        _service = new LibraryService(_books, _captures, _processing, _files, _covers, _positions);
+        _exports = new RecordingBookExportService(_files);
+        _service = new LibraryService(_books, _captures, _processing, _exports, _covers, _positions);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -67,6 +69,20 @@ public sealed class LibraryServiceTests : IDisposable
         var entry = Assert.Single(await _service.GetBooksAsync(Ct));
 
         Assert.True(entry.HasExport);
+        Assert.False(entry.IsExportOutdated);
+    }
+
+    [Fact]
+    public async Task GetBooksAsync_ReportsAnOutdatedEbook()
+    {
+        var book = _books.Add(Guid.CreateVersion7());
+        await _exports.ExportAsync(book.Id, Ct);
+        _exports.IsOutdated = true;
+
+        var entry = Assert.Single(await _service.GetBooksAsync(Ct));
+
+        Assert.True(entry.HasExport);
+        Assert.True(entry.IsExportOutdated);
     }
 
     [Fact]

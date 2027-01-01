@@ -25,15 +25,51 @@
             Text="{x:Static strings:AppResources.ReaderRecreate}" />
     </ContentPage.ToolbarItems>
 
-    <Grid>
+    <Grid RowDefinitions="Auto,*">
+        <!--  The e-book no longer matches the book: offer to create it again, without blocking reading.  -->
+        <Grid
+            Grid.Row="0"
+            Padding="16,8"
+            AutomationId="ReaderOutdated"
+            BackgroundColor="{Binding Settings.Palette.Panel}"
+            ColumnDefinitions="*,Auto,Auto"
+            ColumnSpacing="8"
+            IsVisible="{Binding IsOutdated}">
+            <Label
+                Grid.Column="0"
+                FontSize="14"
+                Text="{x:Static strings:AppResources.ReaderOutdatedHint}"
+                TextColor="{Binding Settings.Palette.Ink}"
+                VerticalOptions="Center" />
+            <Button
+                Grid.Column="1"
+                Padding="12,0"
+                AutomationId="ReaderOutdatedRecreate"
+                Clicked="OnRecreateClicked"
+                HeightRequest="36"
+                Text="{x:Static strings:AppResources.ReaderOutdatedRecreate}"
+                VerticalOptions="Center" />
+            <Button
+                Grid.Column="2"
+                Padding="12,0"
+                BackgroundColor="Transparent"
+                Command="{Binding DismissOutdatedCommand}"
+                HeightRequest="36"
+                Text="{x:Static strings:AppResources.ReaderOutdatedLater}"
+                TextColor="{Binding Settings.Palette.Ink}"
+                VerticalOptions="Center" />
+        </Grid>
+
         <HybridWebView
             x:Name="Book"
+            Grid.Row="1"
             DefaultFile="index.html"
             HybridRoot="reader"
             RawMessageReceived="OnRawMessageReceived"
             WebResourceRequested="OnWebResourceRequested" />
 
         <VerticalStackLayout
+            Grid.Row="1"
             BackgroundColor="{Binding Settings.Palette.Paper}"
             HorizontalOptions="Fill"
             IsVisible="{Binding IsBusy}"
@@ -50,6 +86,7 @@
         </VerticalStackLayout>
 
         <Label
+            Grid.Row="1"
             Margin="24"
             BackgroundColor="{Binding Settings.Palette.Paper}"
             HorizontalTextAlignment="Center"
@@ -60,6 +97,8 @@
 
         <!-- While the settings are open, a tap on the page closes them instead of turning it. -->
         <BoxView
+            Grid.Row="0"
+            Grid.RowSpan="2"
             BackgroundColor="#01000000"
             IsVisible="{Binding Settings.IsOpen}">
             <BoxView.GestureRecognizers>
@@ -67,7 +106,10 @@
             </BoxView.GestureRecognizers>
         </BoxView>
 
-        <ContentView IsVisible="{Binding Settings.IsOpen}" VerticalOptions="End">
+        <ContentView
+            Grid.Row="1"
+            IsVisible="{Binding Settings.IsOpen}"
+            VerticalOptions="End">
             <settings:ReaderSettingsPanel BindingContext="{Binding Settings}" />
         </ContentView>
     </Grid>

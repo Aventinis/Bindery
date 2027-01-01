@@ -7,7 +7,8 @@ public interface IReaderService
 {
     /// <summary>
     /// Opens the book's e-book, creating it first if it was never exported, with the stored reading position
-    /// (kept within the book if the book became shorter).
+    /// (kept within the book if the book became shorter). An outdated e-book is opened as it is and marked
+    /// (<see cref="ReaderBook.IsOutdated"/>); making it again stays the reader's decision.
     /// </summary>
     /// <exception cref="Storage.EntityNotFoundException">The book does not exist.</exception>
     Task<ReaderBook> OpenAsync(Guid bookId, CancellationToken cancellationToken = default);

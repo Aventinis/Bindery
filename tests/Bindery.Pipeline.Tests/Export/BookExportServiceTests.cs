@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Models;
 using Bindery.Core.Storage;
 using Bindery.Core.Text;
@@ -15,12 +16,14 @@ public sealed class BookExportServiceTests : IDisposable
     private readonly DirectoryBookFileStore _files = new();
     private readonly FakePageImageService _images = new();
     private readonly RecordingEpubWriter _writer = new();
+    private readonly InMemoryBookVersionRepository _versions = new();
     private readonly Guid _coverPage = Guid.CreateVersion7();
     private readonly Book _book;
 
     public BookExportServiceTests()
     {
         _book = new Book(Guid.CreateVersion7(), "The Silver Lake: Part 1", "Anna Beispiel", "de", BookStatus.Scanning, null, _now, _now);
+        _versions.Add(_book.Id, contentVersion: 4);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -115,13 +118,88 @@ public sealed class BookExportServiceTests : IDisposable
         Assert.Empty(Directory.EnumerateFiles(WorkDirectory, "*", SearchOption.AllDirectories));
     }
 
+    [Fact]
+    public async Task GetStateAsync_IsNoneWithoutAnEbook()
+    {
+        Assert.Equal(EbookState.None, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ExportAsync_MakesTheEbookCurrent()
+    {
+        var service = Service(Content());
+
+        await service.ExportAsync(_book.Id, Ct);
+
+        Assert.Equal(4, (await _versions.GetAsync(_book.Id, Ct))!.ExportedVersion);
+        Assert.Equal(EbookState.Current, await service.GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GetStateAsync_IsOutdatedAfterAChange()
+    {
+        var service = Service(Content());
+        await service.ExportAsync(_book.Id, Ct);
+
+        _versions.Change(_book.Id);
+
+        Assert.Equal(EbookState.Outdated, await service.GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GetStateAsync_IsOutdatedWhenItIsUnknownWhatTheEbookWasMadeFrom()
+    {
+        // An e-book made before the app recorded exports.
+        using var old = new MemoryStream([1]);
+        await _files.WriteFileAsync(_book.Id, BookFileKind.Export, _book.Id, ".epub", old, Ct);
+
+        Assert.Equal(EbookState.Outdated, await Service(Content()).GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ExportAsync_ChangeWhileExportingLeavesTheEbookOutdated()
+    {
+        var contents = new FixedBookContentService(Content()) { Composing = () => _versions.Change(_book.Id) };
+        var service = Service(contents);
+
+        await service.ExportAsync(_book.Id, Ct);
+
+        Assert.Equal(4, (await _versions.GetAsync(_book.Id, Ct))!.ExportedVersion);
+        Assert.Equal(EbookState.Outdated, await service.GetStateAsync(_book.Id, Ct));
+    }
+
+    [Fact]
+    public async Task ExportAsync_FailedExportKeepsTheRecordedVersion()
+    {
+        var service = Service(Content());
+        await service.ExportAsync(_book.Id, Ct);
+        _versions.Change(_book.Id);
+        _writer.Fails = true;
+
+        await Assert.ThrowsAsync<IOException>(() => service.ExportAsync(_book.Id, Ct));
+
+        Assert.Equal(4, (await _versions.GetAsync(_book.Id, Ct))!.ExportedVersion);
+    }
+
+    [Fact]
+    public async Task ExportAsync_ThrowsForAnUnknownBook()
+    {
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => Service(Content()).ExportAsync(Guid.CreateVersion7(), Ct));
+    }
+
     private BookExportService Service(BookContent content)
     {
+        return Service(new FixedBookContentService(content));
+    }
+
+    private BookExportService Service(FixedBookContentService contents)
+    {
         return new BookExportService(
-            new FixedBookContentService(content),
+            contents,
             _images,
             _writer,
             _files,
+            _versions,
             new PageProcessingOptions(WorkDirectory),
             new FixedTimeProvider(_now),
             NullLogger<BookExportService>.Instance);

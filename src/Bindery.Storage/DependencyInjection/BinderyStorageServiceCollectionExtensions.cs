@@ -35,6 +35,7 @@ public static class BinderyStorageServiceCollectionExtensions
 
         services.AddSingleton<IBookFileStore, BookFileStore>();
         services.AddSingleton<IBookRepository, BookRepository>();
+        services.AddSingleton<IBookVersionRepository, BookVersionRepository>();
         services.AddSingleton<ICaptureRepository, CaptureRepository>();
         services.AddSingleton<ICaptureSplitRepository, CaptureSplitRepository>();
         services.AddSingleton<IPageRepository, PageRepository>();

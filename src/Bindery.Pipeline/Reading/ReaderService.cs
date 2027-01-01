@@ -50,8 +50,9 @@ internal sealed class ReaderService(
 
         var outline = await epubs.ReadOutlineAsync(filePath, cancellationToken);
         var stored = await positions.GetAsync(bookId, cancellationToken) ?? ReadingPosition.Start(bookId);
+        var state = await exports.GetStateAsync(bookId, cancellationToken);
 
-        return new ReaderBook(bookId, filePath, outline, WithinBook(stored, outline));
+        return new ReaderBook(bookId, filePath, outline, WithinBook(stored, outline), state == EbookState.Outdated);
     }
 
     /// <summary>A position past the end of a book that became shorter moves to its last paragraph.</summary>

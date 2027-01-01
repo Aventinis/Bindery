@@ -129,9 +129,11 @@ src/
   Bindery.Core/          domain models and abstractions – no MAUI
     Models/              Book, ScanCapture, Page, PageText, PageTextStatus, Chapter (start page + paragraph) + enums;
                          PageRole (+ IsBookText(): the one rule which pages make up the book text), PageRoleSource,
-                         ChapterSource; TextConfidence (the one rule which page texts and which words are uncertain)
+                         ChapterSource; TextConfidence (the one rule which page texts and which words are uncertain);
+                         BookVersions (content version + version the e-book was made from)
     Storage/             repository interfaces (incl. IPageProcessingRepository = the OCR queue,
-                         IPageDerivationRepository → OutdatedPage, IWordDismissalRepository), IBookFileStore,
+                         IPageDerivationRepository → OutdatedPage, IWordDismissalRepository, IBookVersionRepository),
+                         IBookFileStore,
                          IStorageMaintenance, EntityNotFoundException
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
@@ -162,7 +164,8 @@ src/
     Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
                          rename, delete), IBookCoverThumbnails (cover previews for the list)
     Export/              EpubDocument (what the e-book holds) → IEpubWriter; IBookExportService (stored book → e-book
-                         file → BookExport), IDocumentSharing (platform: share sheet, Downloads)
+                         file → BookExport; EbookState: none, current or outdated), IDocumentSharing (platform: share
+                         sheet, Downloads)
     Reading/             IEpubReader (e-book file → EpubOutline: sections with paragraph and character counts, table
                          of contents; one entry's bytes), ReadingPosition + IReadingPositionRepository,
                          IReaderService (stored book → ReaderBook: file, outline, position; recreate; save position),
@@ -174,7 +177,8 @@ src/
                          fails pages atomically (state transitions on the pages table); PageDerivationRepository
                          (pages derived by older rules, replaces their text and suggested role); PageLayoutRepository;
                          ReadingPositionRepository (one row per book); ReaderSettingsRepository (one row for all books);
-                         WordDismissalRepository (words the user kept, per book)
+                         WordDismissalRepository (words the user kept, per book); BookVersionRepository (content
+                         version raised by triggers, version of the exported e-book)
     Layouts/             LayoutSerializer: OcrResult ⇄ compact JSON (source-generated, versioned) for page_layouts
     Files/               BookFileStore
     Maintenance/         StorageMaintenance: removes files a killed app left without rows (orphans, *.tmp)
@@ -259,15 +263,16 @@ src/
     Library/             LibraryService; BookCoverThumbnails: cover page (chosen, else first page, else first photo)
                          cut from its photo's preview at the split line, cached by photo, side and split line
     Export/              BookExportService: BookContent + cover in colour (IPageImageService) → IEpubWriter into a
-                         work file → export/{bookId}.epub (atomic); ExportFileName (title → file name)
+                         work file → export/{bookId}.epub (atomic), marks the content version read before composing;
+                         GetStateAsync (the one rule whether the e-book is outdated); ExportFileName (title → file name)
     Reading/             ReaderService: export/{bookId}.epub (exported first if missing) → IEpubReader → outline +
-                         stored position (kept within the book)
+                         stored position (kept within the book); an outdated e-book is opened as it is and marked
     DependencyInjection/ every library: Bindery<Name>ServiceCollectionExtensions.AddBindery<Name>()
   Bindery.App/           net10.0-android – MAUI
     Features/<Name>/     page + view model + AddXxxFeature() per screen (Library, Scan, Pages, BookDetails, Chapters,
                          Review, Export, Reader, …)
                          Library: books with cover preview, title, author, status line (LibraryStatusText: photos, text
-                         recognition, EPUB created or "Read: n %"); tap opens the reader if an e-book exists, else
+                         recognition, "Read: n %", EPUB created or "E-book outdated"); tap opens the reader if an e-book exists, else
                          the pages (the camera without photos); ⋮ per book: read, continue scanning, pages, rename,
                          book details, export, delete (confirmed); storage and image work off the UI thread
                          Scan: ScanTarget = append / insert at a position / replace one capture (query parameters);
@@ -289,15 +294,16 @@ src/
                          page (ReviewWordSuggestions, loaded in the background) with Replace / Keep; uncertain words
                          (ReviewWordMarks) as chips – a tap selects the word in the text and zooms the image to it;
                          frames of all marked words over the image; the keyboard resizes the screen here only
-                         Export: what the e-book lacks (pages without text, uncertain pages → Review), create the
-                         EPUB, share it, save it to Downloads
+                         Export: whether the stored e-book is current or outdated, what the e-book lacks (pages
+                         without text, uncertain pages → Review), create the EPUB, share it, save it to Downloads
                          Reader: HybridWebView (HybridRoot "reader" = Bindery.Reader.Web/src) that requests
                          book/outline.json and book/entry/{entry} (served by WebResourceRequested from the EPUB)
                          and reports ready, position, menu and error as raw messages (Bridge/: JSON records,
                          ReaderJsonContext, ReaderScripts = the calls into the page); toolbar: contents (jump to a
                          chapter), "Aa" (Settings/: ReaderSettingsPanel at the bottom with ReaderSettingsViewModel,
-                         ReaderChoice buttons, ReaderPalette = theme colours of the screen), recreate the e-book; a tap
-                         in the middle hides the navigation bar
+                         ReaderChoice buttons, ReaderPalette = theme colours of the screen), recreate the e-book; a bar
+                         above the book offers to recreate an outdated e-book (recreate / later); a tap in the middle
+                         hides the navigation bar
     Features/OcrLab/     debug-only developer screen that runs the OCR engine over benchmark samples,
                          optionally after page preparation (switches per step) and in reading order;
                          double pages via splits.tsv, suggested role per page in results.tsv; with reading order
@@ -458,8 +464,19 @@ Further rules:
   cover is the cover page prepared again in colour (≤ 1600 px); if that fails, the e-book has no cover. Sharing
   copies the file under its title (`ExportFileName`) into the cache; saving to Downloads goes through MediaStore.
   Every generated EPUB must pass epubcheck without warnings (CI job **epub**).
+- **Outdated e-book** (#61, `books.content_version`, `books.exported_version`): triggers (migration 010) raise a
+  book's content version whenever something the e-book is made from changes – title, author, language, cover;
+  captures added, removed, moved or switched in mode; split lines; pages added, removed or given another role; page
+  texts and layouts (recognition, derivation, edits, reverts); the user's chapters and chapter dismissals. Every
+  update trigger fires only when a value really changes. Not counted: suggested chapters (replaced on every export),
+  processing state, confidence, reading positions, reader settings and kept words. The export reads the version
+  *before* composing and stores exactly that one as `exported_version` after the file is written, so a change made
+  during the export leaves the e-book outdated. `IBookExportService.GetStateAsync` is the one rule: no file → none;
+  `exported_version` equal to the content version → current; otherwise (also NULL, e-books made before #61) →
+  outdated. New triggers belong in a new migration whenever a new table feeds the e-book.
 - **Reader** (#15): the reader shows the stored `export/{bookId}.epub`; opening a book without one exports it first,
-  and "recreate" exports it again (an outdated e-book is not detected yet, #61). C# reads the EPUB
+  and "recreate" exports it again; an outdated e-book (#61) opens as it is with a bar that offers to recreate it – never
+  recreated without the user, since that can take a while. C# reads the EPUB
   (`IEpubReader`): the web part gets the outline and one section at a time, never the whole book. The reading
   position (`reading_positions`, one row per book, deleted with the book) is a paragraph anchor, not a page: the
   index of a p/h1/h2 counted over the whole book in spine order, a character offset into it and the progress

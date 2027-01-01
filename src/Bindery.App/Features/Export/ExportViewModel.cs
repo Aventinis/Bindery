@@ -10,8 +10,9 @@ using Microsoft.Extensions.Logging;
 namespace Bindery.App.Features.Export;
 
 /// <summary>
-/// State of the export screen: what the e-book will lack (pages still in recognition, failed pages, uncertain
-/// text), making it, and handing it over by sharing or saving it to the downloads folder.
+/// State of the export screen: whether a stored e-book still matches the book, what the e-book will lack (pages
+/// still in recognition, failed pages, uncertain text), making it, and handing it over by sharing or saving it to
+/// the downloads folder.
 /// </summary>
 public sealed partial class ExportViewModel(
     IBookRepository bookRepository,
@@ -47,6 +48,22 @@ public sealed partial class ExportViewModel(
     public partial string? UncertainText { get; private set; }
 
     public bool HasUncertainPages => UncertainText is not null;
+
+    /// <summary>Whether a stored e-book exists and still matches the book.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEbookState), nameof(IsEbookOutdated), nameof(EbookStateText))]
+    public partial EbookState EbookState { get; private set; }
+
+    public bool HasEbookState => EbookState != EbookState.None;
+
+    public bool IsEbookOutdated => EbookState == EbookState.Outdated;
+
+    public string? EbookStateText => EbookState switch
+    {
+        EbookState.Current => AppResources.ExportStateCurrent,
+        EbookState.Outdated => AppResources.ExportStateOutdated,
+        _ => null,
+    };
 
     /// <summary>The first page with uncertain text, where the review starts.</summary>
     public Guid? FirstUncertainPageId { get; private set; }
@@ -90,6 +107,7 @@ public sealed partial class ExportViewModel(
             var book = await bookRepository.GetAsync(BookId, cancellationToken);
             BookTitle = book?.Title ?? string.Empty;
             AuthorText = book?.Author is { Length: > 0 } author ? author : AppResources.ExportNoAuthor;
+            EbookState = await exports.GetStateAsync(BookId, cancellationToken);
 
             var progress = await processing.GetProgressAsync(BookId, cancellationToken);
             var missing = progress.Remaining + progress.Failed;
@@ -139,6 +157,7 @@ public sealed partial class ExportViewModel(
     private async Task MakeEbookAsync()
     {
         _export = await exports.ExportAsync(BookId, CancellationToken.None);
+        EbookState = await exports.GetStateAsync(BookId, CancellationToken.None);
 
         var cover = _export.HasCover ? AppResources.ExportWithCover : AppResources.ExportWithoutCover;
         Summary = _export.ParagraphCount == 0

@@ -30,6 +30,8 @@ internal sealed class TestStorage : IDisposable
 
     public IBookRepository Books => Get<IBookRepository>();
 
+    public IBookVersionRepository Versions => Get<IBookVersionRepository>();
+
     public ICaptureRepository Captures => Get<ICaptureRepository>();
 
     public ICaptureSplitRepository Splits => Get<ICaptureSplitRepository>();

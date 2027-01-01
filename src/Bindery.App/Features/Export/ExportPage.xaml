@@ -26,6 +26,22 @@
 
             <Label FontSize="14" Text="{x:Static strings:AppResources.ExportHint}" />
 
+            <!--  Whether the stored e-book still matches the book  -->
+            <Label
+                AutomationId="ExportState"
+                FontSize="14"
+                IsVisible="{Binding HasEbookState}"
+                Text="{Binding EbookStateText}">
+                <Label.Triggers>
+                    <DataTrigger
+                        Binding="{Binding IsEbookOutdated}"
+                        TargetType="Label"
+                        Value="True">
+                        <Setter Property="TextColor" Value="#E67E22" />
+                    </DataTrigger>
+                </Label.Triggers>
+            </Label>
+
             <!--  What the e-book would lack  -->
             <Label
                 AutomationId="ExportMissing"

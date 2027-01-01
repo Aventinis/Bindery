@@ -1,3 +1,4 @@
+using Bindery.Core.Export;
 using Bindery.Core.Library;
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
@@ -11,7 +12,7 @@ internal sealed class LibraryService(
     IBookRepository books,
     ICaptureRepository captures,
     IBookProcessingService processing,
-    IBookFileStore files,
+    IBookExportService exports,
     IBookCoverThumbnails covers,
     IReadingPositionRepository positions) : ILibraryService
 {
@@ -51,9 +52,15 @@ internal sealed class LibraryService(
     {
         var bookCaptures = await captures.GetByBookAsync(book.Id, cancellationToken);
         var progress = await processing.GetProgressAsync(book.Id, cancellationToken);
-        var hasExport = files.FindFile(book.Id, BookFileKind.Export, book.Id) is not null;
+        var ebook = await exports.GetStateAsync(book.Id, cancellationToken);
         var position = await positions.GetAsync(book.Id, cancellationToken);
 
-        return new LibraryBook(book, bookCaptures.Count, progress, hasExport, position?.Progress);
+        return new LibraryBook(
+            book,
+            bookCaptures.Count,
+            progress,
+            ebook != EbookState.None,
+            position?.Progress,
+            ebook == EbookState.Outdated);
     }
 }
