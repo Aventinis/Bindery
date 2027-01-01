@@ -6,9 +6,9 @@ namespace Bindery.Text.PostProcessing;
 
 /// <summary>
 /// Separates the text within the pictures of a page (#92) from its running text. A line whose middle lies within a
-/// picture is left out unless it reads like running text – enough words, read with confidence –, so the labels of a
-/// map or the lettering of a drawing stay out of the book while text that runs beside or into a picture is kept. In
-/// doubt a line stays.
+/// picture is left out unless it reads like running text – enough words, read with confidence – or ends a paragraph of
+/// it (a short line right below a running line, starting where it starts), so the labels of a map or the lettering of
+/// a drawing stay out of the book while text that runs beside or into a picture is kept. In doubt a line stays.
 /// </summary>
 internal static class PictureLines
 {
@@ -17,6 +17,12 @@ internal static class PictureLines
 
     /// <summary>A line needs this confidence to count as running text; a line without one counts as read.</summary>
     public const double RunningTextConfidence = 0.6;
+
+    /// <summary>A paragraph's last line starts at most this many of its heights beside the running line above it.</summary>
+    private const double SameStart = 1.5;
+
+    /// <summary>A paragraph's last line lies at most this many of its heights below the running line above it.</summary>
+    private const double NextLineGap = 1.0;
 
     /// <summary>The pictures that count: those not dismissed, from top to bottom.</summary>
     public static List<PagePicture> Shown(IReadOnlyList<PagePicture>? pictures)
@@ -40,6 +46,7 @@ internal static class PictureLines
             return (layout, []);
         }
 
+        var running = layout.Blocks.SelectMany(block => block.Lines).Where(IsRunningText).ToList();
         var removed = new List<OcrLine>();
         var blocks = new List<OcrBlock>(layout.Blocks.Count);
 
@@ -49,7 +56,7 @@ internal static class PictureLines
 
             foreach (var line in block.Lines)
             {
-                if (IsLabel(line, layout, pictures))
+                if (IsLabel(line, layout, pictures) && !EndsParagraph(line, running))
                 {
                     removed.Add(line);
                 }
@@ -78,6 +85,16 @@ internal static class PictureLines
             : line.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
         return words >= RunningTextWords && (line.Confidence ?? 1) >= RunningTextConfidence;
+    }
+
+    /// <summary>Whether the line sits right below a running line and starts where it does: a paragraph's last line.</summary>
+    private static bool EndsParagraph(OcrLine line, List<OcrLine> running)
+    {
+        var height = Math.Max(1, line.Bounds.Height);
+
+        return running.Any(above => Math.Abs(above.Bounds.Left - line.Bounds.Left) <= SameStart * height
+            && line.Bounds.Top >= above.Bounds.Bottom
+            && line.Bounds.Top - above.Bounds.Bottom <= NextLineGap * height);
     }
 
     private static bool IsLabel(OcrLine line, OcrResult layout, IReadOnlyList<PagePicture> pictures)

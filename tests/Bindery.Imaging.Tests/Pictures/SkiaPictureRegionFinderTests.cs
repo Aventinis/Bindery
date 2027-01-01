@@ -56,6 +56,25 @@ public sealed class SkiaPictureRegionFinderTests
     }
 
     [Fact]
+    public void Find_EndsThePictureBelowAShortLineThatReachesIntoIt()
+    {
+        // A paragraph ends in a short line at the left, while the picture's right part starts beside that line.
+        var page = new PicturePageBuilder()
+            .Text(160, 476)
+            .Label(100, 484, 120)
+            .Picture(new SKRect(240, 496, 650, 530))
+            .Picture(new SKRect(150, 530, 650, 790))
+            .Text(830, 1150);
+        var (image, layout) = page.Build();
+        var lines = layout.Blocks.SelectMany(block => block.Lines).ToList();
+
+        var region = Assert.Single(SkiaPictureRegionFinder.Find(image, layout));
+
+        Assert.True(lines.All(line => Outside(line, region)), $"A line reaches into {region}.");
+        AssertNear(790.0 / Height, region.Bottom, "bottom");
+    }
+
+    [Fact]
     public void Find_FindsNothingOnAPageOfText()
     {
         var (image, layout) = new PicturePageBuilder().Text(60, 1150).Build();
@@ -113,6 +132,11 @@ public sealed class SkiaPictureRegionFinderTests
         AssertNear(expected.Top / Height, region.Top, "top");
         AssertNear(expected.Right / Width, region.Right, "right");
         AssertNear(expected.Bottom / Height, region.Bottom, "bottom");
+    }
+
+    private static bool Outside(Core.Ocr.OcrLine line, PictureRegion region)
+    {
+        return (double)line.Bounds.Bottom / Height <= region.Top || (double)line.Bounds.Top / Height >= region.Bottom;
     }
 
     private static void AssertNear(double expected, double actual, string edge)

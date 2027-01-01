@@ -39,7 +39,9 @@ that alters what is described here updates this file in the same branch.
   it covers at least 10 % of the page, half the column's width and 5 line heights, a density of 0.28 and half of it
   lies in the column, with at most one running line per five line heights inside. A page without bright paper (its
   90th brightness percentile below 64 of 255: a photo taken with the lens covered, whose noise would fill the page)
-  has no pictures; every live page measured at least 136. Measured on live captures before
+  has no pictures; every live page measured at least 136. A region ends below and above the recognized lines that reach
+  into it across its top or bottom edge (the cells hold half a line), so the end of a paragraph beside the top of a
+  picture stays out of its image and in the text. Measured on live captures before
   building: 35 of 35 pictures found, 0 of 138 text pages, chapter ends and blank pages, 0 of 11 vignettes and 0 of 2
   framed pages taken for a picture; a full-page map is found too. Pictures that bleed past the column are cut at its
   widened edge. Raise `SkiaPictureRegionFinder.CurrentVersion` whenever a change finds other pictures: pages searched

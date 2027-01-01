@@ -45,6 +45,28 @@ public sealed class PictureLinesTests
     }
 
     [Fact]
+    public void Remove_KeepsTheLastLineOfAParagraphThatRunsIntoAPicture()
+    {
+        var layout = Page(Line("the boat drifted on beside the old mill", 100, 6, 400), Line("at last.", 100, 7, 180));
+
+        var (kept, removed) = PictureLines.Remove(layout, [Picture(_picture)]);
+
+        Assert.Empty(removed);
+        Assert.Same(layout, kept);
+    }
+
+    [Fact]
+    public void Remove_LeavesOutAShortLineThatDoesNotStartBelowARunningLine()
+    {
+        var label = Line("Mill", 320, 7, 380);
+        var layout = Page(Line("the boat drifted on beside the old mill", 100, 6, 400), label);
+
+        var (_, removed) = PictureLines.Remove(layout, [Picture(_picture)]);
+
+        Assert.Equal(label, Assert.Single(removed));
+    }
+
+    [Fact]
     public void Remove_KeepsShortLinesOutsideThePictures()
     {
         var layout = Page(Line("12", 380, 30, 420), Line("Chapter", 350, 2, 450));

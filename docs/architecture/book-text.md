@@ -44,8 +44,10 @@ that alters what is described here updates this file in the same branch.
 - **Pictures within text pages** (#92): processing searches every text page for pictures next to its text
   (`IPictureRegionFinder`, see [capture-and-images.md](capture-and-images.md)) and stores them per page
   (`page_pictures`). In the book text a line whose middle lies within a shown (not dismissed) picture is left out
-  unless it reads like running text (at least 4 words, confidence ≥ 0.6) – map labels and lettering go, text that runs
-  beside or into a picture stays (`PictureLines`, reported as `RemovedLineReason.Picture`). Each picture is placed
+  unless it reads like running text (at least 4 words, confidence ≥ 0.6) or ends a paragraph of it (right below a
+  running line, starting where it starts) – map labels, lettering and letters misread in a drawing go, text that runs
+  beside or into a picture stays (`PictureLines`, reported as `RemovedLineReason.Picture`). Measured on the live
+  captures: 7 lines left out for 35 pictures – single misread letters and a page number –, one paragraph end kept. Each picture is placed
   before the first line below its top (`PageLinePicture`) and, after furniture and paragraphs, after the last paragraph
   that begins above it (`BookPicture.Position`, `PagePictureAnchors`): a paragraph that runs on past the picture stays
   whole, also across a page. A page whose text the user edited keeps its text as written; its pictures go before the
