@@ -9,6 +9,14 @@ internal sealed class FixedBookProcessingService : IBookProcessingService
 
     public event EventHandler<Guid>? ProgressChanged;
 
+    public event EventHandler? WorkingChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public bool IsWorking => false;
+
     public void Set(Guid bookId, BookProcessingProgress progress)
     {
         _progress[bookId] = progress;

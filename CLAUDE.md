@@ -131,7 +131,7 @@ We work in the modular style that is common for C#:
 - `Bindery.Pipeline` – captures, splitting, the processing worker, book text/outline/content, review, library,
   export, reader services.
 - `Bindery.App` – `net10.0-android` MAUI app: `Features/<Name>/` (page + view model + `AddXxxFeature()`),
-  controls, platform glue under `Platforms/Android/` (CameraX, ML Kit, logging, sharing).
+  controls, platform glue under `Platforms/Android/` (CameraX, ML Kit, logging, sharing, the processing service).
 - `Bindery.Reader.Web` – the reader's web part (ES modules with JSDoc types, no .NET project).
 - `tests/Bindery.<Library>.Tests` – one per library; `Bindery.Architecture.Tests` enforces dependencies, test
   projects, the 800-line limit and solution/filter sync.

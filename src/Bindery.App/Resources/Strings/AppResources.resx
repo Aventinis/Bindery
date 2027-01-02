@@ -763,4 +763,22 @@
   <data name="LibraryBookActionsDescription" xml:space="preserve">
     <value>Actions for this book</value>
   </data>
+  <data name="ProcessingChannelName" xml:space="preserve">
+    <value>Text recognition</value>
+  </data>
+  <data name="ProcessingChannelDescription" xml:space="preserve">
+    <value>Shows the progress while pages are recognized in the background.</value>
+  </data>
+  <data name="ProcessingNotificationTitle" xml:space="preserve">
+    <value>Recognizing text</value>
+  </data>
+  <data name="ProcessingNotificationProgress" xml:space="preserve">
+    <value>{0} of {1} pages recognized</value>
+  </data>
+  <data name="ProcessingNotificationStarting" xml:space="preserve">
+    <value>Getting the next pages ready</value>
+  </data>
+  <data name="ProcessingNotificationStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
 </root>

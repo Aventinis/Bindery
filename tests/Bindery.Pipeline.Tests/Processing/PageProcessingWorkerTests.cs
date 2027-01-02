@@ -359,6 +359,71 @@ public sealed class PageProcessingWorkerTests : IDisposable
         Assert.Equal(1, _clock.TimersCreated);
     }
 
+    [Fact]
+    public async Task RunAsync_WorksFromTheFirstWaitingPageUntilNoneIsLeft()
+    {
+        await AddCaptureWithPagesAsync(CaptureMode.DoublePage);
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage, Guid.CreateVersion7());
+        var workingDuringSteps = new List<bool>();
+        _step.Behavior = (_, _) =>
+        {
+            workingDuringSteps.Add(_signal.IsWorking);
+
+            return Task.CompletedTask;
+        };
+        var changes = RecordWorkingChanges();
+
+        await RunUntilAsync(() => AllCompleted() && changes.Count == 2);
+
+        Assert.Equal([true, true, true], workingDuringSteps);
+        Assert.Equal([true, false], changes);
+    }
+
+    [Fact]
+    public async Task RunAsync_WorksWhileSplittingCaptures()
+    {
+        await AddCaptureAsync(CaptureMode.DoublePage);
+        var changes = RecordWorkingChanges();
+
+        await RunUntilAsync(() => AllCompleted() && changes.Count == 2);
+
+        Assert.Equal([true, false], changes);
+    }
+
+    [Fact]
+    public async Task RunAsync_DoesNotCountUpdatingOutdatedPagesAsWorking()
+    {
+        _deriver.Batches = 2;
+        _pictures.Batches = 2;
+        var changes = RecordWorkingChanges();
+
+        await RunUntilAsync(() => _pictures.Calls >= 3);
+
+        Assert.Empty(changes);
+        Assert.False(_signal.IsWorking);
+    }
+
+    [Fact]
+    public async Task RunAsync_StopsWorkingWhenItIsStopped()
+    {
+        await AddCaptureWithPagesAsync(CaptureMode.SinglePage);
+        var entered = new TaskCompletionSource();
+        _step.Behavior = (_, cancellationToken) => BlockAsync(entered, cancellationToken);
+        var changes = RecordWorkingChanges();
+
+        using (var stop = CancellationTokenSource.CreateLinkedTokenSource(Token))
+        {
+            var run = CreateWorker().RunAsync(stop.Token);
+            await entered.Task.WaitAsync(_timeout, Token);
+            Assert.True(_signal.IsWorking);
+            await stop.CancelAsync();
+            await run.WaitAsync(_timeout, Token);
+        }
+
+        Assert.False(_signal.IsWorking);
+        Assert.Equal([true, false], changes);
+    }
+
     private static async Task BlockAsync(TaskCompletionSource entered, CancellationToken cancellationToken)
     {
         entered.TrySetResult();
@@ -368,6 +433,21 @@ public sealed class PageProcessingWorkerTests : IDisposable
     private static Func<PageProcessingContext, CancellationToken, Task> FailFor(Guid pageId, Exception exception)
     {
         return (context, _) => context.Page.Id == pageId ? Task.FromException(exception) : Task.CompletedTask;
+    }
+
+    /// <summary>Records the value of <see cref="ProcessingSignal.IsWorking"/> after every change.</summary>
+    private List<bool> RecordWorkingChanges()
+    {
+        var changes = new List<bool>();
+        _signal.WorkingChanged += (_, _) =>
+        {
+            lock (changes)
+            {
+                changes.Add(_signal.IsWorking);
+            }
+        };
+
+        return changes;
     }
 
     private bool AllCompleted()
