@@ -75,7 +75,7 @@
         <CollectionView Grid.Row="4" ItemsSource="{Binding Log}">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
-                    <Label Padding="0,4" FontSize="12" Text="{Binding .}" />
+                    <Label Padding="0,4" FontSize="{StaticResource FontSizeBodySmall}" Text="{Binding .}" />
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

@@ -21,7 +21,7 @@ public partial class LibraryPage : ContentPage
         BindingContext = viewModel;
 
 #if DEBUG
-        ToolbarItems.Add(new ToolbarItem { Text = "OCR lab", Command = new Command(OpenOcrLab) });
+        ToolbarItems.Add(new ToolbarItem { Text = "OCR lab", Order = ToolbarItemOrder.Secondary, Command = new Command(OpenOcrLab) });
 #endif
     }
 

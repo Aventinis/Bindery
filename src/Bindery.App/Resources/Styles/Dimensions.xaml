@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Size tokens (docs/architecture/ui-style.md): the type scale, spacing, corner radii and touch targets. Screens
+    use these instead of numbers for font sizes; spacing moves to the tokens screen by screen.
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!--  Type scale  -->
+    <x:Double x:Key="FontSizeLabel">11</x:Double>
+    <x:Double x:Key="FontSizeBodySmall">13</x:Double>
+    <x:Double x:Key="FontSizeBody">14</x:Double>
+    <x:Double x:Key="FontSizeBodyLarge">16</x:Double>
+    <x:Double x:Key="FontSizeTitle">18</x:Double>
+    <x:Double x:Key="FontSizeTitleLarge">22</x:Double>
+    <x:Double x:Key="FontSizeHeadline">24</x:Double>
+    <x:Double x:Key="FontSizeIcon">24</x:Double>
+
+    <!--  Spacing  -->
+    <x:Double x:Key="Space1">4</x:Double>
+    <x:Double x:Key="Space2">8</x:Double>
+    <x:Double x:Key="Space3">12</x:Double>
+    <x:Double x:Key="Space4">16</x:Double>
+    <x:Double x:Key="Space5">24</x:Double>
+    <x:Double x:Key="Space6">32</x:Double>
+
+    <!--  Corner radii  -->
+    <x:Int32 x:Key="CornerSmall">4</x:Int32>
+    <x:Int32 x:Key="CornerMedium">8</x:Int32>
+    <x:Int32 x:Key="CornerLarge">16</x:Int32>
+    <x:Int32 x:Key="CornerButton">20</x:Int32>
+    <x:Int32 x:Key="CornerIconButton">24</x:Int32>
+
+    <!--  Touch targets  -->
+    <x:Double x:Key="TouchTarget">48</x:Double>
+    <x:Double x:Key="CompactButtonHeight">36</x:Double>
+</ResourceDictionary>

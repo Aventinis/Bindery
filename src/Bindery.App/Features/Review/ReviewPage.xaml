@@ -6,6 +6,7 @@
     xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:review="clr-namespace:Bindery.App.Features.Review"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     xmlns:text="clr-namespace:Bindery.Core.Text;assembly=Bindery.Core"
     x:DataType="review:ReviewViewModel"
     SafeAreaEdges="All"
@@ -14,6 +15,7 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem
             Command="{Binding ToggleViewCommand}"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.ToggleView}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.ReviewToggleView}" />
         <ToolbarItem
@@ -37,40 +39,36 @@
                 Text="{Binding PositionText}" />
             <Label
                 AutomationId="ReviewStatus"
-                FontSize="13"
+                FontSize="{StaticResource FontSizeBodySmall}"
                 Text="{Binding StatusText}">
                 <Label.Triggers>
                     <DataTrigger
                         Binding="{Binding IsUncertain}"
                         TargetType="Label"
                         Value="True">
-                        <Setter Property="TextColor" Value="#E67E22" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
                         <Setter Property="FontAttributes" Value="Bold" />
                     </DataTrigger>
                 </Label.Triggers>
             </Label>
             <Label
-                FontSize="13"
                 IsVisible="{Binding HasRoleText}"
-                Text="{Binding RoleText}"
-                TextColor="{StaticResource Gray500}" />
+                Style="{StaticResource Caption}"
+                Text="{Binding RoleText}" />
 
             <!--  Probably misread words of the page, each with a correction  -->
             <VerticalStackLayout
                 Margin="0,4,0,0"
                 IsVisible="{Binding Suggestions.HasVisible}"
                 Spacing="2">
-                <Label
-                    FontSize="13"
-                    Text="{x:Static strings:AppResources.ReviewSuggestionsTitle}"
-                    TextColor="{StaticResource Gray500}" />
+                <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.ReviewSuggestionsTitle}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Suggestions.Visible}" Spacing="2">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="text:WordSuggestion">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                 <Label
                                     AutomationId="ReviewSuggestion"
-                                    FontSize="15"
+                                    FontSize="{StaticResource FontSizeBodyLarge}"
                                     LineBreakMode="TailTruncation"
                                     SemanticProperties.Description="{x:Static strings:AppResources.ReviewFindWordDescription}"
                                     VerticalOptions="Center">
@@ -83,7 +81,7 @@
                                             <Span
                                                 FontFamily="monospace"
                                                 Text="{Binding Word}"
-                                                TextColor="#E67E22"
+                                                TextColor="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}"
                                                 TextDecorations="Strikethrough" />
                                             <Span Text="  →  " />
                                             <Span
@@ -95,26 +93,18 @@
                                 </Label>
                                 <Button
                                     Grid.Column="1"
-                                    Padding="12,0"
                                     Command="{Binding ReplaceWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
                                     CommandParameter="{Binding .}"
-                                    FontSize="13"
-                                    HeightRequest="36"
                                     SemanticProperties.Description="{x:Static strings:AppResources.ReviewSuggestionReplaceDescription}"
+                                    Style="{StaticResource CompactTonalButton}"
                                     Text="{x:Static strings:AppResources.ReviewSuggestionReplace}" />
                                 <Button
                                     Grid.Column="2"
-                                    Padding="12,0"
-                                    BackgroundColor="Transparent"
-                                    BorderColor="{StaticResource Primary}"
-                                    BorderWidth="1"
                                     Command="{Binding KeepWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
                                     CommandParameter="{Binding .}"
-                                    FontSize="13"
-                                    HeightRequest="36"
                                     SemanticProperties.Description="{x:Static strings:AppResources.ReviewSuggestionKeepDescription}"
-                                    Text="{x:Static strings:AppResources.ReviewSuggestionKeep}"
-                                    TextColor="{StaticResource Primary}" />
+                                    Style="{StaticResource CompactOutlinedButton}"
+                                    Text="{x:Static strings:AppResources.ReviewSuggestionKeep}" />
                             </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
@@ -126,28 +116,18 @@
                 Margin="0,4,0,0"
                 IsVisible="{Binding Marks.HasUncertain}"
                 Spacing="2">
-                <Label
-                    FontSize="13"
-                    Text="{x:Static strings:AppResources.ReviewUncertainWordsTitle}"
-                    TextColor="{StaticResource Gray500}" />
+                <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.ReviewUncertainWordsTitle}" />
                 <FlexLayout BindableLayout.ItemsSource="{Binding Marks.Uncertain}" Wrap="Wrap">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="text:WordMark">
                             <Button
                                 Margin="0,0,6,4"
-                                Padding="10,0"
                                 AutomationId="ReviewUncertainWord"
-                                BackgroundColor="Transparent"
-                                BorderColor="#E67E22"
-                                BorderWidth="1"
                                 Command="{Binding SelectWordCommand, Source={RelativeSource AncestorType={x:Type review:ReviewViewModel}}, x:DataType=review:ReviewViewModel}"
                                 CommandParameter="{Binding Word}"
-                                FontFamily="monospace"
-                                FontSize="14"
-                                HeightRequest="34"
                                 SemanticProperties.Description="{x:Static strings:AppResources.ReviewFindWordDescription}"
-                                Text="{Binding Word}"
-                                TextColor="#E67E22" />
+                                Style="{StaticResource WarningChip}"
+                                Text="{Binding Word}" />
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </FlexLayout>
@@ -155,11 +135,11 @@
 
             <Label
                 IsVisible="{Binding HasError}"
-                Text="{Binding ErrorMessage}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}"
+                Text="{Binding ErrorMessage}" />
             <Label
                 AutomationId="ReviewInfo"
-                FontSize="13"
+                FontSize="{StaticResource FontSizeBodySmall}"
                 IsVisible="{Binding HasInfo}"
                 Text="{Binding InfoMessage}" />
         </VerticalStackLayout>
@@ -169,7 +149,7 @@
             x:Name="ContentArea"
             Grid.Row="1"
             RowDefinitions="*,*">
-            <Grid BackgroundColor="Black" IsVisible="{Binding ShowImage}">
+            <Grid IsVisible="{Binding ShowImage}" Style="{StaticResource PhotoArea}">
                 <controls:ZoomImage
                     x:Name="PageImage"
                     ImagePixelSize="{Binding Marks.ImageSize}"
@@ -178,15 +158,15 @@
                 <ActivityIndicator
                     HorizontalOptions="Center"
                     IsRunning="{Binding IsImageLoading}"
-                    VerticalOptions="Center"
-                    Color="White" />
+                    Style="{StaticResource OverlayActivity}"
+                    VerticalOptions="Center" />
                 <Label
                     Margin="16"
                     HorizontalOptions="Center"
                     HorizontalTextAlignment="Center"
                     IsVisible="{Binding HasImageMessage}"
+                    Style="{StaticResource OverlayText}"
                     Text="{Binding ImageMessage}"
-                    TextColor="White"
                     VerticalOptions="Center" />
             </Grid>
             <Editor
@@ -194,7 +174,6 @@
                 Grid.Row="1"
                 Margin="8,4"
                 AutomationId="ReviewText"
-                FontSize="15"
                 IsReadOnly="{Binding IsReadOnly}"
                 IsSpellCheckEnabled="False"
                 IsTextPredictionEnabled="False"
@@ -212,11 +191,13 @@
             <Button
                 Command="{Binding PreviousCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.ReviewPrevious}"
-                Text="◀" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronLeft}" />
             <Button
                 Grid.Column="1"
                 Command="{Binding NextUncertainCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.ReviewNextUncertainDescription}"
+                Style="{StaticResource TonalButton}"
                 Text="{x:Static strings:AppResources.ReviewNextUncertain}" />
             <Button
                 Grid.Column="2"
@@ -226,7 +207,8 @@
                 Grid.Column="3"
                 Command="{Binding NextCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.ReviewNext}"
-                Text="▶" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronRight}" />
         </Grid>
     </Grid>
 

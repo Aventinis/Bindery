@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Bindery.App.Controls;
+using Bindery.App.Resources.Styles;
 using Bindery.Core.Ocr;
 using Bindery.Core.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -12,9 +13,6 @@ namespace Bindery.App.Features.Review;
 /// </summary>
 public sealed partial class ReviewWordMarks : ObservableObject
 {
-    private static readonly Color _suggestionColor = Color.FromArgb("#C0392B");
-    private static readonly Color _uncertainColor = Color.FromArgb("#E67E22");
-
     private IReadOnlyList<WordMark> _marks = [];
     private Guid? _pageId;
     private string? _selected;
@@ -94,7 +92,7 @@ public sealed partial class ReviewWordMarks : ObservableObject
 
     private ImageMark Frame(WordMark mark, OcrBoundingBox box)
     {
-        var color = mark.Kind == WordMarkKind.Suggestion ? _suggestionColor : _uncertainColor;
+        var color = AppColors.Get(mark.Kind == WordMarkKind.Suggestion ? "PhotoMarkError" : "PhotoMarkWarning");
 
         return new ImageMark(new Rect(box.Left, box.Top, box.Width, box.Height), color, mark.Word == _selected);
     }

@@ -19,6 +19,31 @@ dotnet build src/Bindery.App -t:InstallAndroidDependencies -f net10.0-android \
 export JAVA_HOME=$HOME/.local/share/java/microsoft-jdk   # e.g. in ~/.zshrc
 ```
 
+## Icon font
+
+The app's icons come from `src/Bindery.App/Resources/Fonts/MaterialSymbolsOutlined.ttf`. The file is not the whole
+font: it is one instance (outlined, weight 400, 24 dp) of Material Symbols, reduced to the glyphs that
+`src/Bindery.App/Resources/Styles/IconGlyphs.cs` lists. A new icon therefore needs three steps:
+
+1. Look up its codepoint in the `.codepoints` file next to the font in
+   [google/material-design-icons](https://github.com/google/material-design-icons/tree/master/variablefont).
+2. Add a constant to `IconGlyphs` with that codepoint.
+3. Build the font again with [fonttools](https://github.com/fonttools/fonttools) (MIT). Use a virtual environment,
+   because it is only needed here and not by the app or `tools/`. Then update the commit in
+   `THIRD-PARTY-NOTICES.md` if you took a newer font:
+
+```bash
+python3 -m venv /tmp/fonttools && /tmp/fonttools/bin/pip install fonttools
+curl -sSfLo /tmp/symbols.ttf \
+  "https://raw.githubusercontent.com/google/material-design-icons/<commit>/variablefont/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf"
+/tmp/fonttools/bin/fonttools varLib.instancer /tmp/symbols.ttf FILL=0 GRAD=0 opsz=24 wght=400 -o /tmp/static.ttf
+/tmp/fonttools/bin/pyftsubset /tmp/static.ttf --no-hinting --layout-features='' \
+  --unicodes="$(grep -oE '\\u[0-9a-f]{4}' src/Bindery.App/Resources/Styles/IconGlyphs.cs | sed 's/\\u/U+/' | paste -sd, -)" \
+  --output-file=src/Bindery.App/Resources/Fonts/MaterialSymbolsOutlined.ttf
+```
+
+A glyph that is missing from the font shows as an empty box.
+
 ## Devices
 
 Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` if the phone's screen is

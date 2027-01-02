@@ -3,14 +3,17 @@
     x:Class="Bindery.App.Features.BookDetails.BookDetailsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:details="clr-namespace:Bindery.App.Features.BookDetails"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="details:BookDetailsViewModel"
     Title="{x:Static strings:AppResources.BookDetailsTitle}">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
             Command="{Binding SaveCommand}"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Check}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.BookDetailsSave}" />
     </ContentPage.ToolbarItems>
@@ -19,16 +22,16 @@
         <VerticalStackLayout Padding="16" Spacing="6">
             <Label
                 IsVisible="{Binding HasMessage}"
-                Text="{Binding Message}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}"
+                Text="{Binding Message}" />
 
-            <Label FontSize="13" Text="{x:Static strings:AppResources.BookDetailsTitleLabel}" />
+            <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.BookDetailsTitleLabel}" />
             <Entry AutomationId="BookDetailsTitle" Text="{Binding BookTitle}" />
 
-            <Label FontSize="13" Text="{x:Static strings:AppResources.BookDetailsAuthorLabel}" />
+            <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.BookDetailsAuthorLabel}" />
             <Entry AutomationId="BookDetailsAuthor" Text="{Binding Author}" />
 
-            <Label FontSize="13" Text="{x:Static strings:AppResources.BookDetailsLanguageLabel}" />
+            <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.BookDetailsLanguageLabel}" />
             <Picker
                 AutomationId="BookDetailsLanguage"
                 ItemDisplayBinding="{Binding Name, x:DataType=details:LanguageOption}"
@@ -41,20 +44,18 @@
                 HorizontalOptions="Start"
                 Text="{x:Static strings:AppResources.BookDetailsCoverLabel}" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                <Image
-                    Aspect="AspectFit"
-                    BackgroundColor="{StaticResource Gray100}"
+                <Border
                     HeightRequest="160"
-                    Source="{Binding CoverThumbnailPath}"
-                    WidthRequest="120" />
+                    Style="{StaticResource Placeholder}"
+                    WidthRequest="120">
+                    <Image Aspect="AspectFit" Source="{Binding CoverThumbnailPath}" />
+                </Border>
                 <VerticalStackLayout Grid.Column="1" Spacing="6">
                     <Label AutomationId="BookDetailsCover" Text="{Binding CoverText}" />
-                    <Label
-                        FontSize="13"
-                        Text="{x:Static strings:AppResources.BookDetailsCoverHint}"
-                        TextColor="{StaticResource Gray500}" />
+                    <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.BookDetailsCoverHint}" />
                     <Button
                         Command="{Binding ResetCoverCommand}"
+                        Style="{StaticResource OutlinedButton}"
                         HorizontalOptions="Start"
                         IsVisible="{Binding HasChosenCover}"
                         Text="{x:Static strings:AppResources.BookDetailsCoverReset}" />
@@ -65,6 +66,7 @@
                 Margin="0,16,0,0"
                 AutomationId="BookDetailsChapters"
                 Clicked="OnChaptersClicked"
+                Style="{StaticResource TonalButton}"
                 Text="{Binding ChaptersText}" />
         </VerticalStackLayout>
     </ScrollView>

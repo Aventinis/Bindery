@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:chapters="clr-namespace:Bindery.App.Features.Chapters"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="chapters:ChaptersViewModel"
     Title="{x:Static strings:AppResources.ChaptersTitle}">
 
@@ -19,10 +20,9 @@
                 HorizontalOptions="Start"
                 Text="{Binding CountText}" />
             <Label
-                FontSize="13"
                 IsVisible="{Binding IsListing}"
-                Text="{x:Static strings:AppResources.ChaptersHint}"
-                TextColor="{StaticResource Gray500}" />
+                Style="{StaticResource Caption}"
+                Text="{x:Static strings:AppResources.ChaptersHint}" />
             <!--  Choosing a chapter start  -->
             <Label
                 AutomationId="ChaptersPickPosition"
@@ -31,21 +31,20 @@
                 HorizontalOptions="Start"
                 Text="{Binding PickPositionText}" />
             <Label
-                FontSize="13"
                 IsVisible="{Binding IsPicking}"
-                Text="{x:Static strings:AppResources.ChaptersPickHint}"
-                TextColor="{StaticResource Gray500}" />
+                Style="{StaticResource Caption}"
+                Text="{x:Static strings:AppResources.ChaptersPickHint}" />
             <HorizontalStackLayout IsVisible="{Binding IsLoading}" Spacing="8">
                 <ActivityIndicator
                     HeightRequest="16"
                     IsRunning="{Binding IsLoading}"
                     WidthRequest="16" />
-                <Label FontSize="13" Text="{x:Static strings:AppResources.ChaptersLoading}" />
+                <Label FontSize="{StaticResource FontSizeBodySmall}" Text="{x:Static strings:AppResources.ChaptersLoading}" />
             </HorizontalStackLayout>
             <Label
                 IsVisible="{Binding HasError}"
                 Text="{Binding ErrorMessage}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}" />
         </VerticalStackLayout>
 
         <CollectionView
@@ -61,12 +60,9 @@
                         <VerticalStackLayout Spacing="2">
                             <HorizontalStackLayout Spacing="8">
                                 <Label
-                                    Padding="6,2"
-                                    BackgroundColor="{StaticResource Primary}"
-                                    FontSize="11"
                                     IsVisible="{Binding IsPart}"
+                                    Style="{StaticResource PrimaryBadge}"
                                     Text="{x:Static strings:AppResources.ChaptersPart}"
-                                    TextColor="White"
                                     VerticalOptions="Center" />
                                 <Label Text="{Binding Title}">
                                     <Label.Triggers>
@@ -79,19 +75,13 @@
                                     </Label.Triggers>
                                 </Label>
                             </HorizontalStackLayout>
-                            <Label
-                                FontSize="13"
-                                Text="{Binding PlaceText}"
-                                TextColor="{StaticResource Gray500}" />
+                            <Label Style="{StaticResource Caption}" Text="{Binding PlaceText}" />
                         </VerticalStackLayout>
                         <Label
                             Grid.Column="1"
-                            Padding="6,2"
-                            BackgroundColor="#E62C3E50"
-                            FontSize="11"
                             IsVisible="{Binding IsSuggested}"
+                            Style="{StaticResource Badge}"
                             Text="{x:Static strings:AppResources.ChaptersSuggested}"
-                            TextColor="White"
                             VerticalOptions="Center" />
                     </Grid>
                 </DataTemplate>
@@ -117,19 +107,14 @@
                         <Label
                             Margin="0,8,0,2"
                             FontAttributes="Bold"
-                            FontSize="13"
                             IsVisible="{Binding HasPageHeader}"
-                            Text="{Binding PageHeader}"
-                            TextColor="{StaticResource Gray500}" />
+                            Style="{StaticResource Caption}"
+                            Text="{Binding PageHeader}" />
                         <Label
-                            Padding="6,2"
-                            BackgroundColor="#E62C3E50"
-                            FontSize="11"
-                            HorizontalOptions="Start"
                             IsVisible="{Binding StartsChapter}"
-                            Text="{x:Static strings:AppResources.ChaptersStartMarker}"
-                            TextColor="White" />
-                        <Label FontSize="14" Text="{Binding Text}">
+                            Style="{StaticResource Badge}"
+                            Text="{x:Static strings:AppResources.ChaptersStartMarker}" />
+                        <Label Text="{Binding Text}">
                             <Label.Triggers>
                                 <DataTrigger
                                     Binding="{Binding IsHeading}"
@@ -165,16 +150,19 @@
             <Button
                 Command="{Binding PreviousCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.ChaptersPickPrevious}"
-                Text="◀" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronLeft}" />
             <Button
                 Grid.Column="1"
                 Command="{Binding CancelPickingCommand}"
+                Style="{StaticResource OutlinedButton}"
                 Text="{x:Static strings:AppResources.DialogCancel}" />
             <Button
                 Grid.Column="2"
                 Command="{Binding NextCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.ChaptersPickNext}"
-                Text="▶" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronRight}" />
         </Grid>
     </Grid>
 

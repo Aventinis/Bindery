@@ -3,9 +3,11 @@
     x:Class="Bindery.App.Features.Reader.ReaderPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:reader="clr-namespace:Bindery.App.Features.Reader"
     xmlns:settings="clr-namespace:Bindery.App.Features.Reader.Settings"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="reader:ReaderViewModel"
     BackgroundColor="{Binding Settings.Palette.Paper}"
     Title="{Binding BookTitle}">
@@ -13,10 +15,12 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem
             Clicked="OnContentsClicked"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Contents}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.ReaderContents}" />
         <ToolbarItem
             Command="{Binding Settings.OpenCommand}"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.ReaderSettings}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.ReaderSettingsButton}" />
         <ToolbarItem
@@ -37,24 +41,21 @@
             IsVisible="{Binding IsOutdated}">
             <Label
                 Grid.Column="0"
-                FontSize="14"
                 Text="{Binding OutdatedText}"
                 TextColor="{Binding Settings.Palette.Ink}"
                 VerticalOptions="Center" />
             <Button
                 Grid.Column="1"
-                Padding="12,0"
                 AutomationId="ReaderOutdatedRecreate"
                 Clicked="OnRecreateClicked"
-                HeightRequest="36"
+                Style="{StaticResource CompactButton}"
                 Text="{x:Static strings:AppResources.ReaderOutdatedRecreate}"
                 VerticalOptions="Center" />
             <Button
                 Grid.Column="2"
-                Padding="12,0"
                 BackgroundColor="Transparent"
                 Command="{Binding DismissOutdatedCommand}"
-                HeightRequest="36"
+                Style="{StaticResource CompactButton}"
                 Text="{x:Static strings:AppResources.ReaderOutdatedLater}"
                 TextColor="{Binding Settings.Palette.Ink}"
                 VerticalOptions="Center" />
@@ -91,15 +92,15 @@
             BackgroundColor="{Binding Settings.Palette.Paper}"
             HorizontalTextAlignment="Center"
             IsVisible="{Binding HasError}"
+            Style="{StaticResource ErrorText}"
             Text="{Binding ErrorMessage}"
-            TextColor="{StaticResource Primary}"
             VerticalOptions="Center" />
 
         <!-- While the settings are open, a tap on the page closes them instead of turning it. -->
         <BoxView
             Grid.Row="0"
             Grid.RowSpan="2"
-            BackgroundColor="#01000000"
+            BackgroundColor="{StaticResource ClearTouchLayer}"
             IsVisible="{Binding Settings.IsOpen}">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Command="{Binding Settings.CloseCommand}" />
