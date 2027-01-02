@@ -3,18 +3,22 @@
     x:Class="Bindery.App.Features.Pages.PagesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:pages="clr-namespace:Bindery.App.Features.Pages"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="pages:PagesViewModel"
     Title="{x:Static strings:AppResources.PagesTitle}">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
             Clicked="OnScanClicked"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Scan}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.PagesScan}" />
         <ToolbarItem
             Clicked="OnExportClicked"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Export}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.PagesExport}" />
         <ToolbarItem
@@ -31,31 +35,26 @@
                 Style="{StaticResource SubHeadline}"
                 HorizontalOptions="Start"
                 Text="{Binding CounterText}" />
-            <Label
-                FontSize="13"
-                Text="{x:Static strings:AppResources.PagesHint}"
-                TextColor="{StaticResource Gray500}" />
+            <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.PagesHint}" />
             <Label
                 AutomationId="PagesProcessing"
-                FontSize="13"
+                FontSize="{StaticResource FontSizeBodySmall}"
                 Text="{Binding ProcessingText}" />
             <Label
                 AutomationId="PagesExcluded"
-                FontSize="13"
                 IsVisible="{Binding HasExcludedPages}"
-                Text="{Binding ExcludedText}"
-                TextColor="{StaticResource Gray500}" />
+                Style="{StaticResource Caption}"
+                Text="{Binding ExcludedText}" />
             <HorizontalStackLayout IsVisible="{Binding HasUncertainPages}" Spacing="8">
                 <Label
                     AutomationId="PagesUncertain"
-                    FontSize="13"
+                    FontSize="{StaticResource FontSizeBodySmall}"
+                    Style="{StaticResource WarningText}"
                     Text="{Binding UncertainText}"
-                    TextColor="#E67E22"
                     VerticalOptions="Center" />
                 <Button
                     Clicked="OnReviewUncertainClicked"
-                    Padding="12,0"
-                    HeightRequest="36"
+                    Style="{StaticResource CompactButton}"
                     Text="{x:Static strings:AppResources.PagesReviewText}" />
             </HorizontalStackLayout>
             <Button
@@ -69,8 +68,8 @@
         <VerticalStackLayout Grid.Row="1" Margin="16,4">
             <Label
                 IsVisible="{Binding HasError}"
-                Text="{Binding ErrorMessage}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}"
+                Text="{Binding ErrorMessage}" />
             <Label
                 AutomationId="PagesInfo"
                 IsVisible="{Binding HasInfo}"
@@ -96,10 +95,11 @@
 
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="pages:PageGridItem">
-                    <Grid
-                        BackgroundColor="{StaticResource Gray100}"
-                        HeightRequest="150"
-                        RowDefinitions="*,Auto">
+                    <Grid HeightRequest="150" RowDefinitions="*,Auto">
+                        <Border
+                            Grid.RowSpan="2"
+                            StrokeShape="Rectangle"
+                            Style="{StaticResource Placeholder}" />
                         <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
                         <!--  Badges stacked so they never cover each other on a narrow tile.  -->
                         <VerticalStackLayout
@@ -108,52 +108,36 @@
                             Spacing="4"
                             VerticalOptions="Start">
                             <Label
-                                Padding="6,2"
-                                BackgroundColor="#E62C3E50"
-                                FontSize="11"
-                                HorizontalOptions="Start"
+                                Style="{StaticResource Badge}"
                                 IsVisible="{Binding HasRoleBadge}"
-                                Text="{Binding RoleBadge}"
-                                TextColor="White" />
+                                Text="{Binding RoleBadge}" />
                             <Label
-                                Padding="6,2"
-                                BackgroundColor="#E6E67E22"
-                                FontSize="11"
-                                HorizontalOptions="Start"
+                                Style="{StaticResource WarningBadge}"
                                 IsVisible="{Binding NeedsSplitCheck}"
-                                Text="{x:Static strings:AppResources.PagesSplitUncertain}"
-                                TextColor="White" />
+                                Text="{x:Static strings:AppResources.PagesSplitUncertain}" />
                             <Label
-                                Padding="6,2"
-                                BackgroundColor="#E6D35400"
-                                FontSize="11"
-                                HorizontalOptions="Start"
+                                Style="{StaticResource WarningBadge}"
                                 IsVisible="{Binding NeedsTextReview}"
-                                Text="{x:Static strings:AppResources.PagesTextUncertain}"
-                                TextColor="White" />
+                                Text="{x:Static strings:AppResources.PagesTextUncertain}" />
                             <Label
-                                Padding="6,2"
-                                BackgroundColor="#E6C0392B"
-                                FontSize="11"
-                                HorizontalOptions="Start"
+                                Style="{StaticResource ErrorBadge}"
                                 IsVisible="{Binding HasFailedPage}"
-                                Text="{x:Static strings:AppResources.PagesPageFailed}"
-                                TextColor="White" />
+                                Text="{x:Static strings:AppResources.PagesPageFailed}" />
                         </VerticalStackLayout>
                         <Grid
                             Grid.Row="1"
                             Padding="6,2"
-                            BackgroundColor="#CC000000"
-                            ColumnDefinitions="*,Auto">
+                            ColumnDefinitions="*,Auto"
+                            Style="{StaticResource OverlayStrip}">
                             <Label
-                                FontSize="12"
-                                Text="{Binding Number}"
-                                TextColor="White" />
+                                FontSize="{StaticResource FontSizeBodySmall}"
+                                Style="{StaticResource OverlayText}"
+                                Text="{Binding Number}" />
                             <Label
                                 Grid.Column="1"
-                                FontSize="12"
-                                Text="{Binding ModeText}"
-                                TextColor="White" />
+                                FontSize="{StaticResource FontSizeBodySmall}"
+                                Style="{StaticResource OverlayText}"
+                                Text="{Binding ModeText}" />
                         </Grid>
                     </Grid>
                 </DataTemplate>

@@ -6,46 +6,16 @@
     xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:scan="clr-namespace:Bindery.App.Features.Scan"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="scan:ScanViewModel"
     Title="{Binding BookTitle}"
-    BackgroundColor="Black">
-
-    <ContentPage.Resources>
-        <Style x:Key="ScanToolButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="#33FFFFFF" />
-            <Setter Property="TextColor" Value="White" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="MinimumHeightRequest" Value="36" />
-            <Setter Property="VisualStateManager.VisualStateGroups">
-                <VisualStateGroupList>
-                    <VisualStateGroup x:Name="CommonStates">
-                        <VisualState x:Name="Normal" />
-                        <VisualState x:Name="Disabled">
-                            <VisualState.Setters>
-                                <Setter Property="BackgroundColor" Value="#1AFFFFFF" />
-                                <Setter Property="TextColor" Value="#66FFFFFF" />
-                            </VisualState.Setters>
-                        </VisualState>
-                    </VisualStateGroup>
-                </VisualStateGroupList>
-            </Setter>
-        </Style>
-        <Style x:Key="ShutterButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="White" />
-            <Setter Property="BorderColor" Value="#80FFFFFF" />
-            <Setter Property="BorderWidth" Value="4" />
-            <Setter Property="CornerRadius" Value="36" />
-            <Setter Property="HeightRequest" Value="72" />
-            <Setter Property="WidthRequest" Value="72" />
-            <Setter Property="SemanticProperties.Description" Value="{x:Static strings:AppResources.ScanCapture}" />
-        </Style>
-    </ContentPage.Resources>
+    BackgroundColor="{StaticResource PhotoBackground}">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
             x:Name="PagesToolbarItem"
             Clicked="OnPagesClicked"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Pages}}"
             Text="{x:Static strings:AppResources.ScanPages}" />
     </ContentPage.ToolbarItems>
 
@@ -87,21 +57,23 @@
             ColumnSpacing="8">
             <Label
                 AutomationId="ScanCounter"
+                Style="{StaticResource OverlayText}"
                 Text="{Binding CounterText}"
-                TextColor="White"
                 VerticalOptions="Center" />
             <Button
                 Grid.Column="1"
                 Command="{Binding ToggleTorchCommand}"
                 IsVisible="{Binding HasFlashUnit}"
-                Style="{StaticResource ScanToolButton}"
-                Text="{Binding TorchText}" />
+                SemanticProperties.Description="{Binding TorchText}"
+                Style="{StaticResource OverlayIconButton}"
+                Text="{Binding TorchIcon}" />
             <Button
                 Grid.Column="2"
                 Command="{Binding CycleFlashCommand}"
                 IsVisible="{Binding HasFlashUnit}"
-                Style="{StaticResource ScanToolButton}"
-                Text="{Binding FlashText}" />
+                SemanticProperties.Description="{Binding FlashText}"
+                Style="{StaticResource OverlayIconButton}"
+                Text="{Binding FlashIcon}" />
         </Grid>
 
         <!-- Live preview with focus ring and messages -->
@@ -121,14 +93,14 @@
                 IsVisible="{Binding IsFoldGuideVertical}"
                 Opacity="0.5"
                 WidthRequest="1"
-                Color="White" />
+                Color="{StaticResource OnOverlay}" />
             <BoxView
                 HeightRequest="1"
                 InputTransparent="True"
                 IsVisible="{Binding IsFoldGuideHorizontal}"
                 Opacity="0.5"
                 VerticalOptions="Center"
-                Color="White" />
+                Color="{StaticResource OnOverlay}" />
 
             <Ellipse
                 x:Name="FocusRing"
@@ -136,7 +108,7 @@
                 HorizontalOptions="Start"
                 InputTransparent="True"
                 Opacity="0"
-                Stroke="White"
+                Stroke="{StaticResource OnOverlay}"
                 StrokeThickness="2"
                 VerticalOptions="Start"
                 WidthRequest="64" />
@@ -144,8 +116,8 @@
             <ActivityIndicator
                 HorizontalOptions="Center"
                 IsRunning="{Binding IsBusy}"
-                VerticalOptions="Center"
-                Color="White" />
+                Style="{StaticResource OverlayActivity}"
+                VerticalOptions="Center" />
 
             <VerticalStackLayout
                 Padding="32"
@@ -154,8 +126,8 @@
                 VerticalOptions="Center">
                 <Label
                     HorizontalTextAlignment="Center"
-                    Text="{x:Static strings:AppResources.ScanPermissionDenied}"
-                    TextColor="White" />
+                    Style="{StaticResource OverlayText}"
+                    Text="{x:Static strings:AppResources.ScanPermissionDenied}" />
                 <Button
                     Command="{Binding OpenSettingsCommand}"
                     HorizontalOptions="Center"
@@ -164,12 +136,10 @@
 
             <Label
                 Margin="16"
-                Padding="12,8"
-                BackgroundColor="#CC512BD4"
-                HorizontalOptions="Center"
+                BackgroundColor="{StaticResource OverlayAccent}"
                 IsVisible="{Binding HasTargetHint}"
+                Style="{StaticResource OverlayMessage}"
                 Text="{Binding TargetHint}"
-                TextColor="White"
                 VerticalOptions="Start" />
 
             <VerticalStackLayout
@@ -179,40 +149,37 @@
                 <!--  A photo that came out blurry: a suggestion only, the shutter stays ready  -->
                 <Border
                     Padding="12,8"
-                    BackgroundColor="#E6B3261E"
+                    BackgroundColor="{StaticResource OverlayError}"
                     HorizontalOptions="Center"
                     IsVisible="{Binding HasBlurryHint}"
                     StrokeThickness="0">
                     <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="8" />
+                        <RoundRectangle CornerRadius="{StaticResource CornerMedium}" />
                     </Border.StrokeShape>
                     <VerticalStackLayout Spacing="8">
                         <Label
                             AutomationId="BlurryHint"
                             HorizontalTextAlignment="Center"
-                            Text="{Binding BlurryHint.Text, FallbackValue=''}"
-                            TextColor="White" />
+                            Style="{StaticResource OverlayText}"
+                            Text="{Binding BlurryHint.Text, FallbackValue=''}" />
                         <HorizontalStackLayout HorizontalOptions="Center" Spacing="8">
                             <Button
                                 AutomationId="RetakeBlurryButton"
                                 Command="{Binding RetakeBlurryCommand}"
-                                Style="{StaticResource ScanToolButton}"
+                                Style="{StaticResource OverlayButton}"
                                 Text="{x:Static strings:AppResources.ScanBlurryRetake}" />
                             <Button
                                 Command="{Binding KeepBlurryCommand}"
-                                Style="{StaticResource ScanToolButton}"
+                                Style="{StaticResource OverlayButton}"
                                 Text="{x:Static strings:AppResources.ScanBlurryKeep}" />
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
                 <Label
-                    Padding="12,8"
-                    BackgroundColor="#CC000000"
-                    HorizontalOptions="Center"
                     IsVisible="{Binding HasError}"
-                    Text="{Binding ErrorMessage}"
-                    TextColor="White" />
+                    Style="{StaticResource OverlayMessage}"
+                    Text="{Binding ErrorMessage}" />
             </VerticalStackLayout>
         </Grid>
 
@@ -230,12 +197,9 @@
                     <Grid Padding="4" WidthRequest="84">
                         <Image Aspect="AspectFit" Source="{Binding ThumbnailPath}" />
                         <Label
-                            Padding="4,0"
-                            BackgroundColor="#99000000"
-                            FontSize="11"
                             HorizontalOptions="End"
+                            Style="{StaticResource OverlayBadge}"
                             Text="{Binding Number}"
-                            TextColor="White"
                             VerticalOptions="End" />
                     </Grid>
                 </DataTemplate>
@@ -253,13 +217,15 @@
             <Button
                 Command="{Binding ToggleModeCommand}"
                 HorizontalOptions="Start"
-                Style="{StaticResource ScanToolButton}"
-                Text="{Binding ModeText}" />
+                Style="{StaticResource OverlayButton}"
+                Text="{Binding ModeText}"
+                VerticalOptions="Center" />
 
             <Button
                 Grid.Column="1"
                 AutomationId="ShutterButton"
                 Command="{Binding CaptureCommand}"
+                SemanticProperties.Description="{x:Static strings:AppResources.ScanCapture}"
                 Style="{StaticResource ShutterButton}" />
 
             <VerticalStackLayout
@@ -269,12 +235,14 @@
                 Spacing="6">
                 <Button
                     Command="{Binding RetakeCommand}"
-                    Style="{StaticResource ScanToolButton}"
-                    Text="{x:Static strings:AppResources.ScanRetake}" />
+                    SemanticProperties.Description="{x:Static strings:AppResources.ScanRetake}"
+                    Style="{StaticResource OverlayIconButton}"
+                    Text="{x:Static styles:IconGlyphs.Retake}" />
                 <Button
                     Command="{Binding DeleteLastCommand}"
-                    Style="{StaticResource ScanToolButton}"
-                    Text="{x:Static strings:AppResources.ScanDeleteLast}" />
+                    SemanticProperties.Description="{x:Static strings:AppResources.ScanDeleteLast}"
+                    Style="{StaticResource OverlayIconButton}"
+                    Text="{x:Static styles:IconGlyphs.Delete}" />
             </VerticalStackLayout>
         </Grid>
 
@@ -290,17 +258,18 @@
             WidthRequest="228">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Label
-                    FontSize="13"
+                    FontSize="{StaticResource FontSizeBodySmall}"
+                    Style="{StaticResource OverlayText}"
                     Text="{Binding CounterText}"
-                    TextColor="White"
                     VerticalOptions="Center" />
                 <Button
                     x:Name="PagesButton"
                     Grid.Column="1"
                     Clicked="OnPagesClicked"
                     IsVisible="{Binding IsAppending}"
-                    Style="{StaticResource ScanToolButton}"
-                    Text="{x:Static strings:AppResources.ScanPages}" />
+                    SemanticProperties.Description="{x:Static strings:AppResources.ScanPages}"
+                    Style="{StaticResource OverlayIconButton}"
+                    Text="{x:Static styles:IconGlyphs.Pages}" />
             </Grid>
 
             <HorizontalStackLayout
@@ -309,12 +278,14 @@
                 Spacing="8">
                 <Button
                     Command="{Binding ToggleTorchCommand}"
-                    Style="{StaticResource ScanToolButton}"
-                    Text="{Binding TorchText}" />
+                    SemanticProperties.Description="{Binding TorchText}"
+                    Style="{StaticResource OverlayIconButton}"
+                    Text="{Binding TorchIcon}" />
                 <Button
                     Command="{Binding CycleFlashCommand}"
-                    Style="{StaticResource ScanToolButton}"
-                    Text="{Binding FlashText}" />
+                    SemanticProperties.Description="{Binding FlashText}"
+                    Style="{StaticResource OverlayIconButton}"
+                    Text="{Binding FlashIcon}" />
             </HorizontalStackLayout>
 
             <Button
@@ -322,13 +293,14 @@
                 AutomationId="ShutterButtonLandscape"
                 Command="{Binding CaptureCommand}"
                 HorizontalOptions="Center"
+                SemanticProperties.Description="{x:Static strings:AppResources.ScanCapture}"
                 Style="{StaticResource ShutterButton}" />
 
             <Button
                 Grid.Row="4"
                 Command="{Binding ToggleModeCommand}"
                 HorizontalOptions="Center"
-                Style="{StaticResource ScanToolButton}"
+                Style="{StaticResource OverlayButton}"
                 Text="{Binding ModeText}" />
 
             <Grid
@@ -348,12 +320,14 @@
                     VerticalOptions="End">
                     <Button
                         Command="{Binding RetakeCommand}"
-                        Style="{StaticResource ScanToolButton}"
-                        Text="{x:Static strings:AppResources.ScanRetake}" />
+                        SemanticProperties.Description="{x:Static strings:AppResources.ScanRetake}"
+                        Style="{StaticResource OverlayIconButton}"
+                        Text="{x:Static styles:IconGlyphs.Retake}" />
                     <Button
                         Command="{Binding DeleteLastCommand}"
-                        Style="{StaticResource ScanToolButton}"
-                        Text="{x:Static strings:AppResources.ScanDeleteLast}" />
+                        SemanticProperties.Description="{x:Static strings:AppResources.ScanDeleteLast}"
+                        Style="{StaticResource OverlayIconButton}"
+                        Text="{x:Static styles:IconGlyphs.Delete}" />
                 </VerticalStackLayout>
             </Grid>
         </Grid>

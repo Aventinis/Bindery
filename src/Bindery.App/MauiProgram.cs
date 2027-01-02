@@ -12,6 +12,7 @@ using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
 using Bindery.App.Logging;
 using Bindery.App.Ocr;
+using Bindery.App.Resources.Styles;
 using Bindery.App.Services;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
@@ -67,5 +68,6 @@ public static class MauiProgram
     {
         fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
         fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+        fonts.AddFont("MaterialSymbolsOutlined.ttf", IconGlyphs.FontFamily);
     }
 }

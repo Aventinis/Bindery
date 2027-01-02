@@ -76,6 +76,7 @@ in its area**, and update it in the same branch when a change alters what it des
 | [docs/architecture/capture-and-images.md](docs/architecture/capture-and-images.md) | changing the scan screen, the sharpness hint, splitting or page preparation |
 | [docs/architecture/book-text.md](docs/architecture/book-text.md) | changing page roles, derivation, post-processing, dialogue, review, misread words, chapters or the cover |
 | [docs/architecture/export-and-reader.md](docs/architecture/export-and-reader.md) | changing the library, the export, rule versions, typography, the EPUB writer or the reader |
+| [docs/architecture/ui-style.md](docs/architecture/ui-style.md) | changing a screen's XAML or look: colour and size tokens, shared styles, icons, light/dark mode |
 | [docs/testing.md](docs/testing.md) | changing anything measured on real data: splitting, preparation, OCR, text rules, EPUB output |
 | [docs/development.md](docs/development.md) | setting up the toolchain or deploying to a phone |
 | [docs/releasing.md](docs/releasing.md) | versions, signing, releases |

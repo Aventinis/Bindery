@@ -760,4 +760,7 @@
   <data name="ReviewFindWordDescription" xml:space="preserve">
     <value>Find the word in the text and in the photo</value>
   </data>
+  <data name="LibraryBookActionsDescription" xml:space="preserve">
+    <value>Actions for this book</value>
+  </data>
 </root>

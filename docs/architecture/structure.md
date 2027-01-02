@@ -252,7 +252,7 @@ src/
                          chapter suggestion over its text pages, checked against its contents pages, OcrLabBookWriter)
     Controls/            custom MAUI controls (CameraPreview, ZoomImage: double tap, pinch and pan without a scroll
                          view, double taps found from single taps; ImageMark frames drawn over the fitted image,
-                         FocusOn a box)
+                         FocusOn a box); IconExtension ({controls:Icon Glyph=…}: a themed icon for toolbar items)
     Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left",
                          UncertainPages)
     Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
@@ -266,6 +266,10 @@ src/
                          Downloads) + AddAndroidExport()
     Resources/Strings/   AppResources.resx (English) + AppResources.de.resx; strongly typed class
                          is generated at build time (Bindery.App.Resources.Strings.AppResources)
+    Resources/Styles/    the visual language (docs/architecture/ui-style.md): Colors.xaml (colour tokens, light/dark),
+                         Dimensions.xaml (type scale, spacing, radii, touch targets), Styles.xaml (implicit and
+                         named styles), IconGlyphs (icons of the bundled font), AppColors (tokens for code)
+    Resources/Fonts/     Open Sans (text), MaterialSymbolsOutlined.ttf (icons, a subset: docs/development.md)
     Resources/Raw/       raw assets
   Bindery.Reader.Web/    the reader's web part (no .NET project; its src/ is packed as MauiAsset reader/…):
                          src/ index.html, reader.css, ES modules with JSDoc types – main (input), reader (queue of

@@ -3,14 +3,17 @@
     x:Class="Bindery.App.Features.Library.LibraryPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Bindery.App.Controls"
     xmlns:library="clr-namespace:Bindery.App.Features.Library"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="library:LibraryViewModel"
     Title="{x:Static strings:AppResources.LibraryTitle}">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem
             Clicked="OnNewBookClicked"
+            IconImageSource="{controls:Icon Glyph={x:Static styles:IconGlyphs.Add}}"
             Order="Primary"
             Text="{x:Static strings:AppResources.LibraryNewBook}" />
     </ContentPage.ToolbarItems>
@@ -30,19 +33,17 @@
 
                     <!--  Cover: the preview over the title's first letter, which shows while there is none  -->
                     <Border
-                        BackgroundColor="{StaticResource Gray200}"
                         HeightRequest="84"
-                        StrokeShape="RoundRectangle 4"
-                        StrokeThickness="0"
+                        Style="{StaticResource Placeholder}"
                         VerticalOptions="Center"
                         WidthRequest="56">
                         <Grid>
                             <Label
                                 FontAttributes="Bold"
-                                FontSize="24"
+                                FontSize="{StaticResource FontSizeHeadline}"
                                 HorizontalOptions="Center"
+                                Style="{StaticResource Caption}"
                                 Text="{Binding Initial}"
-                                TextColor="{StaticResource Gray500}"
                                 VerticalOptions="Center" />
                             <Image
                                 Aspect="AspectFill"
@@ -57,31 +58,25 @@
                         VerticalOptions="Center">
                         <Label
                             FontAttributes="Bold"
-                            FontSize="16"
+                            FontSize="{StaticResource FontSizeBodyLarge}"
                             LineBreakMode="TailTruncation"
                             MaxLines="2"
                             Text="{Binding Title}" />
                         <Label
-                            FontSize="13"
+                            FontSize="{StaticResource FontSizeBodySmall}"
                             IsVisible="{Binding HasAuthor}"
                             LineBreakMode="TailTruncation"
                             Text="{Binding Author}" />
-                        <Label
-                            FontSize="13"
-                            Text="{Binding StatusText}"
-                            TextColor="{StaticResource Gray500}" />
+                        <Label Style="{StaticResource Caption}" Text="{Binding StatusText}" />
                     </VerticalStackLayout>
 
                     <Button
                         Grid.Column="2"
                         AutomationId="LibraryBookActions"
-                        BackgroundColor="Transparent"
                         Clicked="OnBookActionsClicked"
-                        FontAttributes="Bold"
-                        FontSize="22"
-                        Padding="0"
-                        Text="⋮"
-                        TextColor="{StaticResource Gray500}"
+                        SemanticProperties.Description="{x:Static strings:AppResources.LibraryBookActionsDescription}"
+                        Style="{StaticResource IconButton}"
+                        Text="{x:Static styles:IconGlyphs.More}"
                         VerticalOptions="Center" />
                 </Grid>
             </DataTemplate>

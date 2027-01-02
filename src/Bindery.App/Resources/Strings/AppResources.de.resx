@@ -751,4 +751,7 @@
   <data name="ReviewFindWordDescription" xml:space="preserve">
     <value>Wort im Text und im Foto finden</value>
   </data>
+  <data name="LibraryBookActionsDescription" xml:space="preserve">
+    <value>Aktionen für dieses Buch</value>
+  </data>
 </root>

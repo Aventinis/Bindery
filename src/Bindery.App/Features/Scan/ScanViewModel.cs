@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Bindery.App.Resources.Strings;
+using Bindery.App.Resources.Styles;
 using Bindery.Core.Models;
 using Bindery.Core.Processing;
 using Bindery.Core.Scanning;
@@ -73,11 +74,11 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     public partial CaptureMode Mode { get; private set; } = CaptureMode.DoublePage;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TorchText))]
+    [NotifyPropertyChangedFor(nameof(TorchText), nameof(TorchIcon))]
     public partial bool IsTorchOn { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FlashText))]
+    [NotifyPropertyChangedFor(nameof(FlashText), nameof(FlashIcon))]
     public partial ScanFlashMode FlashMode { get; private set; } = ScanFlashMode.Off;
 
     [ObservableProperty]
@@ -149,6 +150,17 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         ScanFlashMode.Auto => AppResources.ScanFlashAuto,
         ScanFlashMode.On => AppResources.ScanFlashOn,
         _ => AppResources.ScanFlashOff,
+    };
+
+    /// <summary>The icon of the torch button: the light as it is now.</summary>
+    public string TorchIcon => IsTorchOn ? IconGlyphs.TorchOn : IconGlyphs.TorchOff;
+
+    /// <summary>The icon of the flash button: the flash mode as it is now.</summary>
+    public string FlashIcon => FlashMode switch
+    {
+        ScanFlashMode.Auto => IconGlyphs.FlashAuto,
+        ScanFlashMode.On => IconGlyphs.FlashOn,
+        _ => IconGlyphs.FlashOff,
     };
 
     public bool CanCapture => IsCameraReady && !IsBusy && !_isFinished;

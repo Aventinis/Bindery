@@ -18,18 +18,14 @@
                     Style="{StaticResource SubHeadline}"
                     HorizontalOptions="Start"
                     Text="{Binding BookTitle}" />
-                <Label
-                    FontSize="14"
-                    Text="{Binding AuthorText}"
-                    TextColor="{StaticResource Gray500}" />
+                <Label Style="{StaticResource Caption}" Text="{Binding AuthorText}" />
             </VerticalStackLayout>
 
-            <Label FontSize="14" Text="{x:Static strings:AppResources.ExportHint}" />
+            <Label Text="{x:Static strings:AppResources.ExportHint}" />
 
             <!--  Whether the stored e-book still matches the book  -->
             <Label
                 AutomationId="ExportState"
-                FontSize="14"
                 IsVisible="{Binding HasEbookState}"
                 Text="{Binding EbookStateText}">
                 <Label.Triggers>
@@ -37,7 +33,7 @@
                         Binding="{Binding IsEbookOutdated}"
                         TargetType="Label"
                         Value="True">
-                        <Setter Property="TextColor" Value="#E67E22" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
                     </DataTrigger>
                 </Label.Triggers>
             </Label>
@@ -45,21 +41,18 @@
             <!--  What the e-book would lack  -->
             <Label
                 AutomationId="ExportMissing"
-                FontSize="14"
                 IsVisible="{Binding HasMissingText}"
-                Text="{Binding MissingText}"
-                TextColor="#C0392B" />
+                Style="{StaticResource ErrorText}"
+                Text="{Binding MissingText}" />
             <HorizontalStackLayout IsVisible="{Binding HasUncertainPages}" Spacing="8">
                 <Label
                     AutomationId="ExportUncertain"
-                    FontSize="14"
+                    Style="{StaticResource WarningText}"
                     Text="{Binding UncertainText}"
-                    TextColor="#E67E22"
                     VerticalOptions="Center" />
                 <Button
                     Clicked="OnReviewClicked"
-                    Padding="12,0"
-                    HeightRequest="36"
+                    Style="{StaticResource CompactTonalButton}"
                     Text="{x:Static strings:AppResources.PagesReviewText}" />
             </HorizontalStackLayout>
 
@@ -71,23 +64,25 @@
 
             <!--  The finished e-book  -->
             <VerticalStackLayout IsVisible="{Binding HasExport}" Spacing="8">
-                <Label
-                    AutomationId="ExportSummary"
-                    FontSize="14"
-                    Text="{Binding Summary}" />
-                <Button Command="{Binding ShareCommand}" Text="{x:Static strings:AppResources.ExportShare}" />
-                <Button Command="{Binding SaveToDownloadsCommand}" Text="{x:Static strings:AppResources.ExportSaveToDownloads}" />
+                <Label AutomationId="ExportSummary" Text="{Binding Summary}" />
+                <Button
+                    Command="{Binding ShareCommand}"
+                    Style="{StaticResource TonalButton}"
+                    Text="{x:Static strings:AppResources.ExportShare}" />
+                <Button
+                    Command="{Binding SaveToDownloadsCommand}"
+                    Style="{StaticResource TonalButton}"
+                    Text="{x:Static strings:AppResources.ExportSaveToDownloads}" />
             </VerticalStackLayout>
 
             <Label
                 AutomationId="ExportInfo"
-                FontSize="14"
                 IsVisible="{Binding HasInfo}"
                 Text="{Binding InfoMessage}" />
             <Label
                 IsVisible="{Binding HasError}"
-                Text="{Binding ErrorMessage}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}"
+                Text="{Binding ErrorMessage}" />
         </VerticalStackLayout>
     </ScrollView>
 

@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:split="clr-namespace:Bindery.App.Features.Split"
     xmlns:strings="clr-namespace:Bindery.App.Resources.Strings"
+    xmlns:styles="clr-namespace:Bindery.App.Resources.Styles"
     x:DataType="split:SplitViewModel"
     Title="{x:Static strings:AppResources.SplitTitle}">
 
@@ -17,29 +18,26 @@
                 Style="{StaticResource SubHeadline}"
                 HorizontalOptions="Start"
                 Text="{Binding PositionText}" />
-            <Label FontSize="13" Text="{Binding SourceText}">
+            <Label FontSize="{StaticResource FontSizeBodySmall}" Text="{Binding SourceText}">
                 <Label.Triggers>
                     <DataTrigger
                         Binding="{Binding IsUncertain}"
                         TargetType="Label"
                         Value="True">
-                        <Setter Property="TextColor" Value="#E67E22" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource WarningLight}, Dark={StaticResource WarningDark}}" />
                         <Setter Property="FontAttributes" Value="Bold" />
                     </DataTrigger>
                 </Label.Triggers>
             </Label>
-            <Label
-                FontSize="13"
-                Text="{x:Static strings:AppResources.SplitHint}"
-                TextColor="{StaticResource Gray500}" />
+            <Label Style="{StaticResource Caption}" Text="{x:Static strings:AppResources.SplitHint}" />
             <Label
                 IsVisible="{Binding HasError}"
                 Text="{Binding ErrorMessage}"
-                TextColor="{StaticResource Primary}" />
+                Style="{StaticResource ErrorText}" />
         </VerticalStackLayout>
 
         <!-- The photo with the draggable line on top -->
-        <Grid Grid.Row="1" BackgroundColor="Black">
+        <Grid Grid.Row="1" Style="{StaticResource PhotoArea}">
             <Image Aspect="AspectFit" Source="{Binding PreviewPath}" />
 
             <AbsoluteLayout x:Name="Overlay" SizeChanged="OnOverlaySizeChanged">
@@ -52,21 +50,21 @@
                     x:Name="Line"
                     InputTransparent="True"
                     IsVisible="False"
-                    Color="#E67E22" />
+                    Color="{StaticResource PhotoMarkWarning}" />
                 <Ellipse
                     x:Name="Handle"
-                    Fill="#E67E22"
+                    Fill="{StaticResource PhotoMarkWarning}"
                     InputTransparent="True"
                     IsVisible="False"
-                    Stroke="White"
+                    Stroke="{StaticResource OnOverlay}"
                     StrokeThickness="2" />
             </AbsoluteLayout>
 
             <ActivityIndicator
                 HorizontalOptions="Center"
                 IsRunning="{Binding IsBusy}"
-                VerticalOptions="Center"
-                Color="White" />
+                Style="{StaticResource OverlayActivity}"
+                VerticalOptions="Center" />
         </Grid>
 
         <!-- Stepping through double pages, detection and saving -->
@@ -78,10 +76,12 @@
             <Button
                 Command="{Binding PreviousCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.SplitPrevious}"
-                Text="◀" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronLeft}" />
             <Button
                 Grid.Column="1"
                 Command="{Binding RedetectCommand}"
+                Style="{StaticResource TonalButton}"
                 Text="{x:Static strings:AppResources.SplitRedetect}" />
             <Button
                 Grid.Column="2"
@@ -91,7 +91,8 @@
                 Grid.Column="3"
                 Command="{Binding NextCommand}"
                 SemanticProperties.Description="{x:Static strings:AppResources.SplitNext}"
-                Text="▶" />
+                Style="{StaticResource TonalIconButton}"
+                Text="{x:Static styles:IconGlyphs.ChevronRight}" />
         </Grid>
     </Grid>
 
