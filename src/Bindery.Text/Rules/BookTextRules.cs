@@ -19,8 +19,9 @@ internal sealed class BookTextRules : IEbookRulesVersion
     /// become typographic ones in the e-book (#88). 6: hyphens between spaces become dashes and three dots an ellipsis
     /// in the e-book (#97). 7: the labels within pictures on text pages are left out, the pictures are placed after the
     /// paragraphs that begin above them, and a picture right before a chapter's first paragraph opens the chapter (#92).
+    /// 8: a word recognized twice where the engine split a bent line is dropped, and the pieces join (#94).
     /// </remarks>
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     public string Name => "text";
 

@@ -51,6 +51,18 @@ public sealed class ReadingOrderArrangerTests
     }
 
     [Fact]
+    public void Arrange_JoinsTheSplitPiecesOfABentLineThatRepeatTheWordAtTheSplit()
+    {
+        // The engine split the line where it rises towards the gutter and read the word at the split in both pieces.
+        var result = Page(
+            Block(Line("a first line", 40, Row(0), 330), Words(("the", 40, Row(1), 60), ("old", 110, Row(1), 50), ("harbour", 170, Row(1), 60))),
+            Block(Words(("harbour", 176, Row(1) + 1, 60), ("town", 250, Row(1) - 4, 50), ("slept", 310, Row(1) - 9, 60))),
+            Block(Line("a last line", 40, Row(2), 330)));
+
+        Assert.Equal("a first line\nthe old harbour town slept\na last line", _arranger.Arrange(result));
+    }
+
+    [Fact]
     public void Arrange_UntanglesAParagraphSplitIntoFragments()
     {
         // The engine split the first lines into half-line blocks and reported them out of order.
@@ -149,6 +161,18 @@ public sealed class ReadingOrderArrangerTests
         var last = new OcrWord(text, new OcrBoundingBox(120, top, 60, LineHeight), 0.9);
 
         return new OcrLine(text, new OcrBoundingBox(40, top, 140, 45 + LineHeight), 0.9, [first, last]);
+    }
+
+    private static OcrLine Words(params (string Text, int Left, int Top, int Width)[] words)
+    {
+        var boxes = words.Select(word => new OcrWord(word.Text, new OcrBoundingBox(word.Left, word.Top, word.Width, LineHeight), 0.9)).ToList();
+        var left = boxes.Min(word => word.Bounds.Left);
+        var top = boxes.Min(word => word.Bounds.Top);
+        var right = boxes.Max(word => word.Bounds.Right);
+        var bottom = boxes.Max(word => word.Bounds.Bottom);
+        var text = string.Join(' ', words.Select(word => word.Text));
+
+        return new OcrLine(text, new OcrBoundingBox(left, top, right - left, bottom - top), 0.9, boxes);
     }
 
     private static int Row(int index)

@@ -12,7 +12,8 @@ internal sealed class PageDerivation(IReadingOrder readingOrder, IPageRoleClassi
     /// (post-processing, chapters) is composed from the layouts on demand and needs no derivation; its changes raise
     /// <see cref="Rules.BookTextRules.CurrentVersion"/>, so existing e-books count as improvable.
     /// </summary>
-    public const int CurrentVersion = 1;
+    /// <remarks>2: a word recognized twice where the engine split a bent line is dropped, and the pieces join (#94).</remarks>
+    public const int CurrentVersion = 2;
 
     public int Version => CurrentVersion;
 

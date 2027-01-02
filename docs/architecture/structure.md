@@ -115,7 +115,8 @@ src/
     WordCheck/           PageWordExtractor (whole words with their confidence; parts of a word broken at a line end,
                          also with the hyphen on its own, are left out) → WordSuggester: book vocabulary (case
                          ignored) + OcrConfusions (a/ä, B/ß, rn/m, l/I/1, …, one place at a time) + WordSuggestionRules
-    ReadingOrder/        ArrangedPage: LayoutRegions (bands at wide gaps, columns only if both sides hold running
+    ReadingOrder/        ArrangedPage: RepeatedWords (a word read twice where the engine split a bent line, #94) →
+                         LayoutRegions (bands at wide gaps, columns only if both sides hold running
                          text) → RowBuilder (pieces join a row where the facing word ends lie level; drop caps go in
                          front of the first line beside them) → ArrangedRows with geometry, LineHeight;
                          ReadingOrderArranger (IReadingOrder) joins them into text
