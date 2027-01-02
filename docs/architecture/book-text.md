@@ -77,6 +77,17 @@ that alters what is described here updates this file in the same branch.
   0.63 for swapped halves of different captures and 0.70 for two separate pictures. The ink along the fold mixes with
   the fold's shadow. So two separate pictures that are both printed up to the fold, at the same height, are joined
   like a spread.
+- **Reading order** (#40, #94): page text comes from the positions of the recognized lines, not from the engine's
+  blocks (`ReadingOrder/`). Pieces of a line join where the facing word ends lie level, so a line bent towards the
+  gutter stays one line. Where ML Kit splits such a line it sometimes reads the word at the split in both pieces; the
+  pieces then overlap and would become two rows in the wrong order. `RepeatedWords` drops the shorter copy first: the
+  last word of one piece and the first of a piece further right at the same height (similar word heights, so a drop
+  cap is never a copy), covering each other for at least half the narrower width, reading alike (same letters, or a
+  part of at least three letters at its beginning or end). Measured on the benchmark's curl variants, this was the
+  only ordering error: CER `2048-curl2` 3.4 → 3.0 %, `2048-curl4` 3.9 → 3.4 %; the rest is recognition (merged
+  words). No rule based on the local slope of the lines was needed. The flat benchmark, the live pages and 110 pages
+  of the picture book come out byte for byte unchanged; in a 401-page book scanned on the phone it joined 48 split
+  lines on 45 pages, 15 of which had come out in the wrong order.
 - **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
   order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
   `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from
