@@ -70,13 +70,19 @@ public sealed class BackgroundProcessingTests
         var processing = CreateProcessing();
         processing.Start();
         await _worker.WaitForRunsAsync(1);
-        await WaitUntilAsync(() => _worker.Stopped == 1);
 
-        processing.Start();
-        await _worker.WaitForRunsAsync(2);
+        // The failed run finishes shortly after the worker returned; from then on a start runs the worker again.
+        await WaitUntilAsync(() => StartAndCheckRuns(processing, 2));
         await processing.PauseAsync().WaitAsync(_timeout, Token);
 
         Assert.Equal(2, _worker.Runs);
+    }
+
+    private bool StartAndCheckRuns(BackgroundProcessing processing, int runs)
+    {
+        processing.Start();
+
+        return _worker.Runs >= runs;
     }
 
     private BackgroundProcessing CreateProcessing()
