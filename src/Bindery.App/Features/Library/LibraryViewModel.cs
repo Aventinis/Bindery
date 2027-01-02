@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Bindery.App.Resources.Strings;
 using Bindery.Core.Library;
 using Bindery.Core.Processing;
+using Bindery.Core.Scanning;
 using Bindery.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,6 +20,7 @@ public sealed partial class LibraryViewModel(
     ILibraryService library,
     IBookCoverThumbnails covers,
     IBookProcessingService processing,
+    IScanSessionRecovery scanSessions,
     ILogger<LibraryViewModel> logger) : ObservableObject
 {
     public ObservableCollection<BookListItem> Books { get; } = [];
@@ -32,6 +34,23 @@ public sealed partial class LibraryViewModel(
     public void StopWatching()
     {
         processing.ProgressChanged -= OnProgressChanged;
+    }
+
+    /// <summary>
+    /// The scan session that was open when the app was ended, once per app start; <see langword="null"/> if there is
+    /// none or reading it failed (the offer is a convenience, never worth an error).
+    /// </summary>
+    public async Task<InterruptedScanSession?> TakeInterruptedScanAsync()
+    {
+        try
+        {
+            return await Task.Run(() => scanSessions.TakeInterruptedAsync());
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Reading the interrupted scan session failed.");
+            return null;
+        }
     }
 
     /// <summary>

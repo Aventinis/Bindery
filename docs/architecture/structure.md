@@ -34,7 +34,9 @@ src/
     Splitting/           IPageSplitService, CaptureSplit (split line of a double page), SplitSource
     Ocr/                 IOcrEngine, OcrOptions, OcrResult → OcrBlock → OcrLine → OcrWord
     Scanning/            IScanCamera (platform camera), ICaptureService, ScanSummary, CaptureThumbnail,
-                         ICaptureSharpnessCheck → CaptureSharpness of PageSharpness (the one rule which pages are blurry)
+                         ICaptureSharpnessCheck → CaptureSharpness of PageSharpness (the one rule which pages are blurry),
+                         IScanSessionRecovery (the open scan screen → InterruptedScanSession after an app end, #27) over
+                         IScanSessionStore (platform: keeps a ScanSession across app ends)
     Imaging/             IThumbnailRenderer (whole image or a HorizontalRange strip), IGutterDetector, GutterDetection, PixelSize,
                          IPagePreparer + PagePreparationRequest/Options (optional Region), PreparedPage, ISharpnessMeter →
                          PartSharpness, IPictureRegionFinder → PictureRegion (pictures within a text page, #92),
@@ -170,7 +172,8 @@ src/
     Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
                          retake and on a mode change; CaptureSharpnessCheck (capture → pages along the split line →
-                         ISharpnessMeter)
+                         ISharpnessMeter); ScanSessionRecovery (offers an interrupted scan session once per start, at
+                         most a day old, its book still there, insert position within the captures)
     Splitting/           PageSplitService: page rows per capture, detected or manual split line
     Preparation/         PageImageService: page → capture image + split line → IPagePreparer, or a picture across a
                          double page → ISpreadPictureRenderer, one at a time (worker, export and review never hold
@@ -258,7 +261,8 @@ src/
                          FocusOn a box); IconExtension ({controls:Icon Glyph=…}: a themed icon for toolbar items)
     Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left",
                          UncertainPages)
-    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
+    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
+                         PreferencesScanSessionStore (IScanSessionStore in the app's preferences)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
       Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera(),
                          ScanOrientationTracker: phone orientation (photos) vs. screen rotation (preview)

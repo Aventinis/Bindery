@@ -14,6 +14,12 @@ that alters what is described here updates this file in the same branch.
   blurred step by step: no sharp page above it, while blur that clearly raises the recognition error rate is. A page
   with too few edges is never blurry. The result is a hint on the scan screen only: not stored, never blocking, gone
   with the next photo; captures are never refused.
+- **An interrupted scan is offered again** (#27). While the scan screen is open it remembers its book and, when
+  inserting, the position of the next photo (`IScanSessionRecovery`, kept in the app's preferences); leaving the screen
+  forgets it, going to the background does not. A session still remembered at the next start was ended by Android, a
+  crash or the user swiping the app away: the library asks once whether to go on scanning that book. Sessions older
+  than a day, of a deleted book or of a retake are not offered. The library stays the start screen (#6); the camera
+  opens only when the user agrees.
 - **Splitting stores a decision, not images.** A double page gets `Left`/`Right` page rows and a split line
   (`capture_splits`: position as a fraction of the *upright* image width, detected or manual). Page images
   are cut from the capture by `IPagePreparer` (#8), never stored as an intermediate copy.
