@@ -15,9 +15,10 @@ internal sealed class BookContentRules : IEbookRulesVersion
     /// <remarks>
     /// 2: illustration pages are shown as pictures at their place in the text (#48). 3: the sections get typographic
     /// quotation marks (#88). 4: pictures within text pages are cut from their pages and shown at their place (#92). 5: a picture across a
-    /// double page is shown once, joined at the fold (#102).
+    /// double page is shown once, joined at the fold (#102). 6: so is one across two illustration pages or an
+    /// illustration page and a text page (#103).
     /// </remarks>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     public string Name => "content";
 

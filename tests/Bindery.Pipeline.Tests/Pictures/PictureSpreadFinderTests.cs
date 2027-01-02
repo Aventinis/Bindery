@@ -126,6 +126,28 @@ public sealed class PictureSpreadFinderTests
     }
 
     [Fact]
+    public async Task FindAsync_PairsIllustrationPages()
+    {
+        var (left, right) = AddDoublePage(PageRole.Illustration, PageRole.Illustration);
+        AddPicture(left, _lowerLeft);
+        AddPicture(right, _lowerRight);
+
+        Assert.Single(await FindAsync());
+    }
+
+    [Theory]
+    [InlineData(PageRole.Contents)]
+    [InlineData(PageRole.Skip)]
+    public async Task FindAsync_LeavesOutPagesTheBookDoesNotShow(PageRole role)
+    {
+        var (left, right) = AddDoublePage(PageRole.Text, role);
+        AddPicture(left, _lowerLeft);
+        AddPicture(right, _lowerRight);
+
+        Assert.Empty(await FindAsync());
+    }
+
+    [Fact]
     public async Task FindAsync_FindsNothingInABookOfSinglePages()
     {
         var page = new Page(Guid.CreateVersion7(), _bookId, Guid.CreateVersion7(), PageSide.Single, PageProcessingState.Completed, null);
@@ -143,11 +165,11 @@ public sealed class PictureSpreadFinderTests
         return await finder.FindAsync(_bookId, Token);
     }
 
-    private (Page Left, Page Right) AddDoublePage()
+    private (Page Left, Page Right) AddDoublePage(PageRole leftRole = PageRole.Text, PageRole rightRole = PageRole.Text)
     {
         var capture = Guid.CreateVersion7();
-        var left = new Page(Guid.CreateVersion7(), _bookId, capture, PageSide.Left, PageProcessingState.Completed, null);
-        var right = new Page(Guid.CreateVersion7(), _bookId, capture, PageSide.Right, PageProcessingState.Completed, null);
+        var left = new Page(Guid.CreateVersion7(), _bookId, capture, PageSide.Left, PageProcessingState.Completed, null, leftRole);
+        var right = new Page(Guid.CreateVersion7(), _bookId, capture, PageSide.Right, PageProcessingState.Completed, null, rightRole);
         _pages.Add(left);
         _pages.Add(right);
 

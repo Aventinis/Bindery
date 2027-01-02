@@ -56,18 +56,27 @@ that alters what is described here updates this file in the same branch.
   (`PicturePlacement`) before the illustration pages. Chapter starts count only text paragraphs; pictures right before
   a chapter's first paragraph on the same page open the chapter. The review shows the formatted layout without the
   labels, so an edit does not bring them back. Confirming, removing or adding pictures in the review is #100.
-- **Pictures across a double page** (#102): two pictures are one across the double page (`PictureSpreadFinder`) when:
-  - they lie on the left and the right page of the same capture;
+- **Pictures across a double page** (#102, #103): two pictures are one across the double page (`PictureSpreadFinder`)
+  when:
+  - they lie on the left and the right page of the same capture, each a text or an illustration page (contents and
+    skipped pages take no part);
   - the left one reaches to ≥ 0.88 of its page's width and the right one starts at ≤ 0.12;
   - they share at least 0.4 of the taller one's height. Only dismissed pictures are left out.
 
   The height is only a loose cue. Text above one half lets it start up to 0.18 of the page lower. A small picture
   beside a full-page one, where both touch the fold, shares only 0.22 and stays apart. Measured on the live captures:
   the 7 spreads of the picture sample pair up (shared height 0.58–0.92), no other capture does, and the full-page map
-  pairs as well. The rule works on what is stored, so no search runs again. `PicturePlacement` places the picture
-  once, at the place of its left half, and leaves out the right half when the left one is placed. The labels in
-  both halves stay out of the text, and each page keeps its own text. Two full-page illustration pages on one capture
-  are not joined.
+  pairs as well. The rule works on what is stored, so no search runs again. The picture is shown once, at the place
+  of its left half. `SpreadVisibility` leaves out the right half whenever the left half is shown, whether as a picture
+  within a text page or as an illustration page. A right half on an illustration page leaves out that whole page.
+  The labels in both halves stay out of the text, and each page keeps its own text.
+
+  Illustration pages pair by the same rule (#103): the full-page map over a double page is suggested as two
+  illustration pages, and their pictures pair up. A check on the photo whether the drawing runs on over the fold was
+  measured and dropped. Ink profiles in strips beside the fold correlate at 0.01–0.78 for the real spreads, but up to
+  0.63 for swapped halves of different captures and 0.70 for two separate pictures. The ink along the fold mixes with
+  the fold's shadow. So two separate pictures that are both printed up to the fold, at the same height, are joined
+  like a spread.
 - **Page derivation** (#46, `pages.derivation_version`): what is stored from a layout – the page text in reading
   order, its confidence and the suggested role – comes from `IPageDerivation`. When its rules change, raise
   `PageDerivation.CurrentVersion`: the worker then derives every completed page with an older version again from

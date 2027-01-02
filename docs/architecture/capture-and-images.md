@@ -30,8 +30,9 @@ that alters what is described here updates this file in the same branch.
   It never rotates by 90° (orientation, #30), does not correct perspective (#32) and does not dewarp curved
   lines.
 - **Pictures within text pages** (#92): after recognition, `FindPicturesStep` searches the prepared page (no second
-  preparation) with its layout; pages recognized earlier are searched again in the background, one page at a time
-  prepared anew, whenever nothing waits for recognition (`OutdatedPictureFinder`, after the outdated derivations). A
+  preparation) with its layout; text and illustration pages recognized earlier are searched again in the background,
+  one page at a time prepared anew, whenever nothing waits for recognition (`OutdatedPictureFinder`, after the
+  outdated derivations). A
   failed search never fails the page. `SkiaPictureRegionFinder` works on a ≤ 1000 px copy: `InkMask` marks the print,
   `PicturePage` divides the page into cells of half a line, leaves out the cells under recognized lines (widened by a
   quarter line) and everything outside the text column widened by 10 % or in a band along the paper's edge, and joins

@@ -15,7 +15,8 @@ namespace Bindery.Pipeline.Export;
 /// The cover is the cover page prepared like for recognition – cut to the page and straightened – but in colour
 /// and smaller; so is the picture of every illustration page in the text, one at a time, and every picture within a
 /// text page (#92) is cut from its page prepared the same way. A picture across a double page (#102) is cut once from
-/// the capture's photo, both halves joined at the fold; if that fails, its left half is shown alone. Cover, pictures
+/// the capture's photo, both halves joined at the fold, whether its pages are text or illustration pages (#103); if that
+/// fails, its left half – or its whole left illustration page – is shown alone. Cover, pictures
 /// and e-book
 /// are written to temporary files in the work directory first; the finished e-book is then stored in the book's
 /// export folder in one move (<see cref="IBookFileStore.WriteFileAsync"/>), so an interrupted export never leaves a
@@ -51,6 +52,7 @@ internal sealed partial class BookExportService(
         var startedFrom = await versions.GetAsync(bookId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Book), bookId);
         var content = await contents.ComposeAsync(bookId, cancellationToken);
+        var bookSpreads = await spreads.FindAsync(bookId, cancellationToken);
         var directory = Path.Combine(options.WorkDirectory, "export");
         Directory.CreateDirectory(directory);
 
@@ -61,8 +63,8 @@ internal sealed partial class BookExportService(
         try
         {
             var hasCover = await TryRenderPageAsync(content.CoverPageId, coverPath, CoverOptions, cancellationToken);
-            await RenderIllustrationsAsync(content, directory, illustrations, cancellationToken);
-            await RenderPicturesAsync(content, directory, illustrations, cancellationToken);
+            await RenderIllustrationsAsync(content, bookSpreads, directory, illustrations, cancellationToken);
+            await RenderPicturesAsync(content, bookSpreads, directory, illustrations, cancellationToken);
             var document = new EpubDocument(
                 content.Book.Id,
                 content.Book.Title,
@@ -132,9 +134,14 @@ internal sealed partial class BookExportService(
         return paragraph.Kind != TextParagraphKind.Illustration;
     }
 
-    /// <summary>Renders the picture of each illustration page in the text, one after the other, into the work directory.</summary>
+    /// <summary>
+    /// Renders the picture of each illustration page in the text, one after the other, into the work directory. An
+    /// illustration page that holds the left half of a picture across a double page (#103) shows the joined picture,
+    /// or the whole page if joining fails.
+    /// </summary>
     private async Task RenderIllustrationsAsync(
         BookContent content,
+        IReadOnlyList<PictureSpread> bookSpreads,
         string directory,
         List<EpubIllustration> illustrations,
         CancellationToken cancellationToken)
@@ -143,17 +150,41 @@ internal sealed partial class BookExportService(
             .Where(paragraph => paragraph.PictureId is null)
             .Select(paragraph => paragraph.PageId)
             .Distinct();
+        var spreadsByLeftPage = LargestByLeftPage(bookSpreads);
 
         foreach (var pageId in pageIds)
         {
             var illustration = new EpubIllustration(pageId, NewImagePath(directory));
+
+            if (spreadsByLeftPage.TryGetValue(pageId, out var spread)
+                && await TryRenderSpreadAsync(spread, illustration.ImagePath, cancellationToken))
+            {
+                illustrations.Add(illustration);
+
+                continue;
+            }
+
             await RenderIllustrationAsync(illustration, IllustrationOptions, illustrations, cancellationToken);
         }
+    }
+
+    /// <summary>For each left page, the picture across the double page with the largest left half.</summary>
+    private static Dictionary<Guid, PictureSpread> LargestByLeftPage(IReadOnlyList<PictureSpread> bookSpreads)
+    {
+        return bookSpreads
+            .GroupBy(spread => spread.Left.PageId)
+            .ToDictionary(group => group.Key, group => group.MaxBy(Area)!);
+    }
+
+    private static double Area(PictureSpread spread)
+    {
+        return spread.Left.Region.Width * spread.Left.Region.Height;
     }
 
     /// <summary>Cuts each picture within a text page that the text places from its page, one after the other.</summary>
     private async Task RenderPicturesAsync(
         BookContent content,
+        IReadOnlyList<PictureSpread> bookSpreads,
         string directory,
         List<EpubIllustration> illustrations,
         CancellationToken cancellationToken)
@@ -170,7 +201,6 @@ internal sealed partial class BookExportService(
 
         var bookPictures = await pictures.GetForBookAsync(content.Book.Id, cancellationToken);
         var regions = bookPictures.ToDictionary(picture => picture.Id, picture => picture.Region);
-        var bookSpreads = await spreads.FindAsync(content.Book.Id, cancellationToken);
         var spreadsByLeftHalf = bookSpreads.ToDictionary(spread => spread.Left.Id);
 
         foreach (var paragraph in placed)

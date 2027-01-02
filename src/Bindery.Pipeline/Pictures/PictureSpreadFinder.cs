@@ -9,7 +9,9 @@ namespace Bindery.Pipeline.Pictures;
 /// both reach the fold and overlap in height over a good part of the taller one. The height is a loose cue only: each
 /// page is cropped and straightened on its own and a half may reach higher than the other (text above one half), but
 /// a small picture beside a full-page one – two pictures that both touch the fold – overlaps too little. Dismissed
-/// pictures take no part. The rule works on what is stored, so it needs no search of its own.
+/// pictures take no part, nor do pages the book does not show as text or picture (contents, skipped). Text pages and
+/// illustration pages pair alike (#103): a map across a double page is found on its illustration pages the same way.
+/// The rule works on what is stored, so it needs no search of its own.
 /// </remarks>
 internal sealed class PictureSpreadFinder(IPageRepository pages, IPagePictureRepository pictures) : IPictureSpreadFinder
 {
@@ -39,7 +41,7 @@ internal sealed class PictureSpreadFinder(IPageRepository pages, IPagePictureRep
         var shown = bookPictures.Where(picture => !picture.IsDismissed).ToLookup(picture => picture.PageId);
         var spreads = new List<PictureSpread>();
 
-        foreach (var capture in bookPages.GroupBy(page => page.CaptureId))
+        foreach (var capture in bookPages.Where(IsShown).GroupBy(page => page.CaptureId))
         {
             var left = capture.FirstOrDefault(page => page.Side == PageSide.Left);
             var right = capture.FirstOrDefault(page => page.Side == PageSide.Right);
@@ -51,6 +53,12 @@ internal sealed class PictureSpreadFinder(IPageRepository pages, IPagePictureRep
         }
 
         return spreads;
+    }
+
+    /// <summary>Whether the book shows the page: as text or as an illustration page.</summary>
+    private static bool IsShown(Page page)
+    {
+        return page.Role is PageRole.Text or PageRole.Illustration;
     }
 
     /// <summary>The best pairs of one double page: the largest overlap first, each picture used once.</summary>

@@ -174,7 +174,8 @@ src/
                          double page → ISpreadPictureRenderer, one at a time (worker, export and review never hold
                          two decoded pages)
     Pictures/            PictureSpreadFinder (IPictureSpreadFinder): the pictures across a double page (PictureSpread,
-                         #102) among the stored pictures of each capture's two pages
+                         #102) among the stored pictures of each capture's two pages, text or illustration pages
+                         (#103)
     Processing/          PageProcessingWorker (background loop: split captures without pages, a few per round →
                          claim next page → steps → complete/fail; with nothing to recognize, OutdatedPageDeriver
                          derives a batch of pages again whose derivation_version is older than the rules, then
@@ -185,9 +186,9 @@ src/
                          layout → BookText;
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
                          layouts → stored → chapters), BookContentService (+ divider,
-                         cover defaults to the first page, PicturePlacement puts the pictures within text pages (a
-                         picture across a double page once) and
-                         IllustrationPlacement the illustration pages into the text, ITypesetter with the book's
+                         cover defaults to the first page, PicturePlacement puts the pictures within text pages and
+                         IllustrationPlacement the illustration pages into the text – SpreadVisibility leaves out the
+                         right half of a picture across a double page (#102, #103) –, ITypesetter with the book's
                          language); WordSuggestionService (book text pages: edited text →
                          checked, else layout words → IWordSuggester, minus the kept words)
     Review/              PageReviewService: editable text (edited text, else formatted layout, else OCR text), save
