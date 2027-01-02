@@ -8,7 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Bindery.Pipeline.Tests.Capturing;
 
 /// <summary>
-/// New captures are split into pages right away, and a mode change splits them again.
+/// New captures are split into pages by the processing worker, so the shutter does not wait; a retake and a mode
+/// change split at once, because the user's decisions move onto the new pages.
 /// </summary>
 [Collection(CapturingCollection.Name)]
 public sealed class CaptureServiceSplittingTests : IDisposable
@@ -45,32 +46,37 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     }
 
     [Fact]
-    public async Task CaptureAsync_WakesTheWorkerEvenIfSplittingFails()
+    public async Task CaptureAsync_LeavesTheSplitToTheWorker()
     {
+        var result = await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+
+        Assert.Empty(_splitter.SplitCaptures);
+        Assert.Equal(result.Capture, Assert.Single(_captures.Captures));
+        Assert.NotNull(result.ThumbnailPath);
+    }
+
+    [Fact]
+    public async Task ReplaceCaptureAsync_WakesTheWorkerEvenIfSplittingFails()
+    {
+        var old = await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+        await _signal.WaitAsync(Token);
         _splitter.Failure = new InvalidDataException("unreadable");
 
-        await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+        await _service.ReplaceCaptureAsync(old.Capture.Id, CaptureMode.DoublePage, Token);
 
         Assert.True(_signal.WaitAsync(Token).IsCompleted, "The worker was not woken.");
     }
 
     [Fact]
-    public async Task CaptureAsync_SplitsTheNewCapture()
+    public async Task ReplaceCaptureAsync_KeepsTheReplacementWhenSplittingFails()
     {
-        var result = await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
-
-        Assert.Equal(result.Capture, Assert.Single(_splitter.SplitCaptures));
-    }
-
-    [Fact]
-    public async Task CaptureAsync_KeepsTheCaptureWhenSplittingFails()
-    {
+        var old = await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
         _splitter.Failure = new InvalidDataException("unreadable");
 
-        var result = await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+        var replacement = await _service.ReplaceCaptureAsync(old.Capture.Id, CaptureMode.DoublePage, Token);
 
-        Assert.Equal(result.Capture, Assert.Single(_captures.Captures));
-        Assert.NotNull(result.ThumbnailPath);
+        Assert.Equal(replacement.Capture.Id, Assert.Single(_captures.Captures).Id);
+        Assert.NotNull(replacement.ThumbnailPath);
     }
 
     [Fact]
@@ -84,13 +90,15 @@ public sealed class CaptureServiceSplittingTests : IDisposable
     }
 
     [Fact]
-    public async Task InsertCaptureAsync_SplitsTheInsertedCapture()
+    public async Task InsertCaptureAsync_LeavesTheSplitToTheWorkerAndWakesIt()
     {
         await _service.CaptureAsync(_bookId, CaptureMode.DoublePage, Token);
+        await _signal.WaitAsync(Token);
 
-        var inserted = await _service.InsertCaptureAsync(_bookId, 0, CaptureMode.SinglePage, Token);
+        await _service.InsertCaptureAsync(_bookId, 0, CaptureMode.SinglePage, Token);
 
-        Assert.Equal(inserted.Capture, _splitter.SplitCaptures[^1]);
+        Assert.Empty(_splitter.SplitCaptures);
+        Assert.True(_signal.WaitAsync(Token).IsCompleted, "The worker was not woken.");
     }
 
     [Fact]

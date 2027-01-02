@@ -11,14 +11,16 @@ public interface ICaptureService
 {
     /// <summary>
     /// Takes a photo with the scan camera, stores it as the book's last capture and creates its preview
-    /// image. The capture is kept even if the preview cannot be created.
+    /// image. The capture is kept even if the preview cannot be created. Its pages are created afterwards by the
+    /// processing worker, so the next photo does not wait for the gutter detection.
     /// </summary>
     /// <exception cref="Storage.EntityNotFoundException">The book does not exist.</exception>
     Task<CaptureThumbnail> CaptureAsync(Guid bookId, CaptureMode mode, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Takes a photo and inserts it at <paramref name="position"/> (0 to the number of captures); later
-    /// captures move back by one. Used for pages that were forgotten while scanning.
+    /// captures move back by one. Used for pages that were forgotten while scanning. Like
+    /// <see cref="CaptureAsync"/>, its pages are created afterwards.
     /// </summary>
     /// <exception cref="Storage.EntityNotFoundException">The book does not exist.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The position is outside the valid range.</exception>
@@ -30,7 +32,8 @@ public interface ICaptureService
 
     /// <summary>
     /// Takes a new photo for an existing capture: the new capture takes its position and the old one is
-    /// deleted afterwards, so an interruption leaves both photos rather than none.
+    /// deleted afterwards, so an interruption leaves both photos rather than none. Its pages are created at once:
+    /// the user's chapters, cover and roles move onto them.
     /// </summary>
     /// <exception cref="Storage.EntityNotFoundException">The capture does not exist.</exception>
     Task<CaptureThumbnail> ReplaceCaptureAsync(Guid captureId, CaptureMode mode, CancellationToken cancellationToken = default);

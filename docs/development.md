@@ -50,5 +50,20 @@ Deploying to Xiaomi/MIUI phones fails with `INSTALL_FAILED_USER_RESTRICTED` if t
 locked or *Install via USB* is disabled in the developer options – unlock the phone and confirm the
 install prompt.
 
+Never deploy a **Release** build with `-t:Install` or `-t:Run` to a phone whose data you want to keep: the
+Release configuration deploys an app bundle, and the SDK uninstalls the app – data included – before it
+installs the new one; if the install then fails, the app and its books are gone. To try the release
+configuration, build an APK and install it over the existing app, which keeps the data:
+
+```bash
+dotnet build src/Bindery.App -f net10.0-android -c Release -t:SignAndroidPackage \
+  -p:AndroidPackageFormats=apk -p:ApplicationId=io.github.aventinis.bindery.debug
+adb install -r src/Bindery.App/bin/Release/net10.0-android/io.github.aventinis.bindery.debug-Signed.apk
+```
+
+The install only succeeds if the APK is signed with the same key as the installed app
+(`apksigner verify --print-certs`). Run `dotnet clean src/Bindery.App -f net10.0-android` before the next
+Debug deploy; a Debug build on top of Release artifacts can crash at start.
+
 Development happens on Linux (Fedora). iOS/Mac Catalyst cannot be built here – do not add them as
 targets unless explicitly requested.
