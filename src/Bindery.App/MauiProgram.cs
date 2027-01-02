@@ -12,6 +12,7 @@ using Bindery.App.Features.Scan;
 using Bindery.App.Features.Split;
 using Bindery.App.Logging;
 using Bindery.App.Ocr;
+using Bindery.App.Processing;
 using Bindery.App.Resources.Styles;
 using Bindery.App.Services;
 using CommunityToolkit.Maui;
@@ -29,6 +30,7 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
             .UseAndroidScanCamera()
+            .UseAndroidProcessingService()
             .ConfigureFonts(ConfigureFonts);
 
         builder.Services
@@ -50,7 +52,6 @@ public static class MauiProgram
             .AddExportFeature()
             .AddReaderFeature()
             .AddSingleton<StartupMaintenance>()
-            .AddSingleton<BackgroundProcessing>()
             .AddTransient<AppShell>();
 
 #if DEBUG

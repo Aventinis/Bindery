@@ -42,6 +42,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         Assert.NotNull(provider.GetService<IPageSplitService>());
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
+        Assert.NotNull(provider.GetService<IBackgroundProcessing>());
         Assert.NotNull(provider.GetService<IOutdatedPageDeriver>());
         Assert.NotNull(provider.GetService<IOutdatedPictureFinder>());
         Assert.NotNull(provider.GetService<IBookProcessingService>());

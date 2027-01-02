@@ -50,6 +50,10 @@ internal sealed partial class PageProcessingWorker(
         {
             LogStopped();
         }
+        finally
+        {
+            signal.ReportWorking(false);
+        }
     }
 
     private async Task RunOnceGuardedAsync(CancellationToken cancellationToken)
@@ -67,7 +71,8 @@ internal sealed partial class PageProcessingWorker(
 
     /// <summary>
     /// Splits a few captures that need it, then processes one page; with no page waiting it derives outdated pages
-    /// again, and only then waits for new work.
+    /// again, and only then waits for new work. It counts as working from the first waiting capture or page until
+    /// none is left.
     /// </summary>
     private async Task RunOnceAsync(CancellationToken cancellationToken)
     {
@@ -77,6 +82,8 @@ internal sealed partial class PageProcessingWorker(
 
         if (page is null)
         {
+            signal.ReportWorking(false);
+
             if (await outdatedPages.DeriveBatchAsync(cancellationToken))
             {
                 return;
@@ -92,6 +99,7 @@ internal sealed partial class PageProcessingWorker(
             return;
         }
 
+        signal.ReportWorking(true);
         await ProcessAsync(page, cancellationToken);
     }
 
@@ -99,7 +107,12 @@ internal sealed partial class PageProcessingWorker(
     {
         var captures = await queue.GetCapturesWithoutPagesAsync(cancellationToken);
 
-        var due = captures.Where(capture => !_unsplittable.Contains(capture.Id)).Take(MaxSplitsPerRound);
+        var due = captures.Where(capture => !_unsplittable.Contains(capture.Id)).Take(MaxSplitsPerRound).ToList();
+
+        if (due.Count > 0)
+        {
+            signal.ReportWorking(true);
+        }
 
         foreach (var capture in due)
         {

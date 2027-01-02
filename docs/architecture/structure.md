@@ -60,7 +60,8 @@ src/
                          search and replace), ReviewWords (layout words with boxes in PageReview), WordMarks (the one
                          rule which words the review marks → WordMark: Suggestion, then Uncertain)
     Processing/          IPageProcessingStep + PageProcessingContext, PageRecognition, IPageProcessingWorker,
-                         IBookProcessingService (progress per book, retry failed, prioritize), BookProcessingProgress
+                         IBackgroundProcessing (start / pause the worker), IBookProcessingService (progress per book,
+                         retry failed, prioritize, IsWorking while pages wait), BookProcessingProgress
     Library/             ILibraryService (books with photo count, progress, export, reading progress → LibraryBook;
                          rename, delete), IBookCoverThumbnails (cover previews for the list)
     Export/              EpubDocument (what the e-book holds, EpubIllustration pictures) → IEpubWriter; IBookExportService (stored book → e-book
@@ -182,7 +183,9 @@ src/
                          derives a batch of pages again whose derivation_version is older than the rules, then
                          OutdatedPictureFinder searches pages again whose picture_version is older), steps
                          PrepareImageStep → RecognizeTextStep → DeriveTextStep → FindPicturesStep,
-                         ProcessingSignal (wake-up, preferred book, progress events), BookProcessingService
+                         ProcessingSignal (wake-up, preferred book, progress events, working state),
+                         BookProcessingService, BackgroundProcessing (IBackgroundProcessing: one run of the worker at a
+                         time, paused from the notification, started again when the app comes back)
     Text/                BookTextService: pages of a book (book text only) → edited text (with its layout) or
                          layout → BookText;
                          BookOutlineService (text → suggestions, checked against the entries of the contents pages'
@@ -255,12 +258,16 @@ src/
                          FocusOn a box); IconExtension ({controls:Icon Glyph=…}: a themed icon for toolbar items)
     Features/Shared/     helpers used by several screens (ProcessingStatusText, PagePlaces: "Photo 12 · left",
                          UncertainPages)
-    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background),
-                         BackgroundProcessing (starts the processing worker once per process)
+    Services/            app services: StartupMaintenance (storage clean-up once per start, in the background)
     Platforms/Android/   native parts (manifest + ReleaseManifestOverlay.xml, activity)
       Camera/            CameraXScanCamera (IScanCamera), CameraPreviewHandler + UseAndroidScanCamera(),
                          ScanOrientationTracker: phone orientation (photos) vs. screen rotation (preview)
       Ocr/               MlKitOcrEngine (IOcrEngine) + AddAndroidOcr()
+      Processing/        recognition in the background (#34, docs/decisions/0002-background-processing.md):
+                         ProcessingKeepAlive (starts ProcessingForegroundService while the worker is working, stops
+                         it 30 s after it ran out of pages, updates the notification), ProcessingForegroundService
+                         (dataSync foreground service: notification + partial wake lock, stop action pauses the
+                         worker), ProcessingNotification (book, progress, open, stop) + UseAndroidProcessingService()
       Logging/           logcat logger (tag "Bindery") + AddAndroidLog()
       Export/            AndroidDocumentSharing (IDocumentSharing: share sheet via a copy in the cache, MediaStore
                          Downloads) + AddAndroidExport()

@@ -198,6 +198,13 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
             return;
         }
 
+        // Android 13 and newer show the notification of recognition in the background only with this permission.
+        // Processing goes on without it, so the answer does not matter here.
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            await Permissions.RequestAsync<Permissions.PostNotifications>();
+        }
+
         try
         {
             await _camera.StartAsync(cancellationToken);

@@ -11,6 +11,18 @@ public interface IBookProcessingService
     /// </summary>
     event EventHandler<Guid>? ProgressChanged;
 
+    /// <summary>
+    /// Raised when <see cref="IsWorking"/> changes; raised on a background thread.
+    /// </summary>
+    event EventHandler? WorkingChanged;
+
+    /// <summary>
+    /// Whether the worker is working through pages that wait for recognition, or captures that wait to be split.
+    /// It stays set from one book to the next and is cleared once nothing waits or the worker stops; updating
+    /// pages that were processed with older rules does not count.
+    /// </summary>
+    bool IsWorking { get; }
+
     /// <summary>Counts the book's pages by processing state.</summary>
     Task<BookProcessingProgress> GetProgressAsync(Guid bookId, CancellationToken cancellationToken = default);
 

@@ -12,6 +12,13 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-feature android:name="android.hardware.camera.any" android:required="true" />
 
+  <!-- Recognition goes on in the background in a foreground service with a progress notification and a partial
+       wake lock (#34); none of them reaches the network. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
   <application

@@ -34,7 +34,11 @@ that alters what is described here updates this file in the same branch.
   with positions in the prepared image, as JSON) – the source the page text is derived from in reading order;
   the layout is replaced even when the text was edited by the user. Completing a page also stores the suggested
   role unless the user chose one. The worker processes one page at a time; its work file lives in the cache directory and is
-  deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`.
+  deleted after every page. Anything that creates or resets pages calls `ProcessingSignal.Wake()`. From the first
+  waiting page or capture until none is left the worker counts as working (`IBookProcessingService.IsWorking`); the app
+  then keeps a foreground service, so recognition goes on in the background
+  ([ADR 0002](../decisions/0002-background-processing.md)). Pausing it from the notification cancels the run; the page
+  in progress goes back to `Pending` when it starts again.
 - **Pictures within text pages** (#92, migration 13): `page_pictures` holds one row per picture (region in fractions of
   the prepared page, `source` Suggested/User, `dismissed`), deleted with its page. `pages.picture_version` records the
   finder rules a page was searched with; completing a page stores the pictures the step found, and

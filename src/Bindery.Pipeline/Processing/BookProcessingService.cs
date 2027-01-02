@@ -12,6 +12,14 @@ internal sealed class BookProcessingService(IPageProcessingRepository queue, Pro
         remove => signal.ProgressChanged -= value;
     }
 
+    public event EventHandler? WorkingChanged
+    {
+        add => signal.WorkingChanged += value;
+        remove => signal.WorkingChanged -= value;
+    }
+
+    public bool IsWorking => signal.IsWorking;
+
     public Task<BookProcessingProgress> GetProgressAsync(Guid bookId, CancellationToken cancellationToken = default)
     {
         return queue.GetProgressAsync(bookId, cancellationToken);
