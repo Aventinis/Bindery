@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Bindery.Core.Imaging;
 using Bindery.Core.Models;
 using Bindery.Core.Scanning;
@@ -32,7 +33,7 @@ internal sealed partial class CaptureService(
 
     public Task<CaptureThumbnail> CaptureAsync(Guid bookId, CaptureMode mode, CancellationToken cancellationToken = default)
     {
-        return TakeAndStoreAsync(StoreAppended, cancellationToken);
+        return TakeAndStoreAsync(StoreAppended, SplitTiming.Later, cancellationToken);
 
         Task<ScanCapture> StoreAppended(Stream image)
         {
@@ -48,7 +49,7 @@ internal sealed partial class CaptureService(
     {
         ArgumentOutOfRangeException.ThrowIfNegative(position);
 
-        return TakeAndStoreAsync(StoreInserted, cancellationToken);
+        return TakeAndStoreAsync(StoreInserted, SplitTiming.Later, cancellationToken);
 
         Task<ScanCapture> StoreInserted(Stream image)
         {
@@ -65,7 +66,8 @@ internal sealed partial class CaptureService(
         // deleted, so no moment exists without a photo of this page. The user's chapters, cover and roles move
         // to the new pages first.
         var decided = await decisions.ReadAsync(old, cancellationToken);
-        var replacement = await TakeAndStoreAsync(StoreAtOldPosition, cancellationToken);
+        // Split at once: the decisions move to the new pages, which must exist for that.
+        var replacement = await TakeAndStoreAsync(StoreAtOldPosition, SplitTiming.Now, cancellationToken);
         await decisions.ApplyAsync(decided, replacement.Capture.Id, CancellationToken.None);
         await captures.DeleteAsync(old.Id, CancellationToken.None);
 
@@ -178,10 +180,15 @@ internal sealed partial class CaptureService(
     }
 
     /// <summary>
-    /// Lets the camera write a photo to a staging file, stores it with <paramref name="store"/> and creates
-    /// its preview. The staging file is always removed.
+    /// Lets the camera write a photo to a staging file, stores it with <paramref name="store"/> and creates its preview,
+    /// so the shutter is free again. The pages are created at once only when <paramref name="split"/> asks for it;
+    /// otherwise the processing worker splits the capture (it splits captures without pages, also after an app kill).
+    /// The staging file is always removed.
     /// </summary>
-    private async Task<CaptureThumbnail> TakeAndStoreAsync(Func<Stream, Task<ScanCapture>> store, CancellationToken cancellationToken)
+    private async Task<CaptureThumbnail> TakeAndStoreAsync(
+        Func<Stream, Task<ScanCapture>> store,
+        SplitTiming split,
+        CancellationToken cancellationToken)
     {
         RemoveStaleStagingFiles();
 
@@ -189,10 +196,29 @@ internal sealed partial class CaptureService(
 
         try
         {
+            var started = Stopwatch.GetTimestamp();
             await camera.CaptureToFileAsync(stagingPath, cancellationToken);
+            var taken = Stopwatch.GetTimestamp();
             var capture = await StoreAsync(stagingPath, store);
+            var stored = Stopwatch.GetTimestamp();
             var thumbnailPath = await EnsureThumbnailAsync(capture, cancellationToken);
-            await SplitAsync(capture, cancellationToken);
+            var previewed = Stopwatch.GetTimestamp();
+
+            if (split == SplitTiming.Now)
+            {
+                await SplitAsync(capture, cancellationToken);
+            }
+            else
+            {
+                signal.Wake();
+            }
+
+            LogStored(
+                capture.Id,
+                Milliseconds(started, taken),
+                Milliseconds(taken, stored),
+                Milliseconds(stored, previewed),
+                split == SplitTiming.Now ? $"{Milliseconds(previewed, Stopwatch.GetTimestamp())} ms" : "left to the worker");
 
             return new CaptureThumbnail(capture, thumbnailPath);
         }
@@ -261,10 +287,20 @@ internal sealed partial class CaptureService(
         }
     }
 
+    private static long Milliseconds(long from, long to)
+    {
+        return (long)Stopwatch.GetElapsedTime(from, to).TotalMilliseconds;
+    }
+
     private static int CountPages(ScanCapture capture)
     {
         return capture.Mode == CaptureMode.DoublePage ? 2 : 1;
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Capture {CaptureId} stored: camera {CameraMs} ms, storing {StoreMs} ms, preview {PreviewMs} ms, split {Split}.")]
+    private partial void LogStored(Guid captureId, long cameraMs, long storeMs, long previewMs, string split);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The image of capture {CaptureId} is missing.")]
     private partial void LogImageMissing(Guid captureId);

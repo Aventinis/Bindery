@@ -169,7 +169,8 @@ src/
                          (container → OPF: title, language, spine, nav) → NavigationReader (toc → spine index, depth) →
                          SectionCounter (streams each section: p/h1/h2 and their characters)
   Bindery.Pipeline/      processing of captures
-    Capturing/           CaptureService: camera → capture row + image → thumbnail → split; append, insert, replace;
+    Capturing/           CaptureService: camera → capture row + image → thumbnail (the worker splits new and inserted
+                         captures; a retake splits at once, SplitTiming); append, insert, replace;
                          PageDecisionTransfer carries the user's chapters, cover and roles to the new pages on
                          retake and on a mode change; CaptureSharpnessCheck (capture → pages along the split line →
                          ISharpnessMeter); ScanSessionRecovery (offers an interrupted scan session once per start, at

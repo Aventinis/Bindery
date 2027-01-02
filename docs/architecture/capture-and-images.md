@@ -29,6 +29,12 @@ that alters what is described here updates this file in the same branch.
   the line that runs from top to bottom of the photo.
   A book lying sideways in the photo needs a rotation (#30).
   A manual line is never replaced by detection unless the user asks for it.
+- **The shutter does not wait for the split** (#43). A new or inserted photo is free for the next one as soon as it
+  and its preview are stored; the processing worker splits captures without pages (a few per round, before the next
+  page, also after an app kill). Only a retake and a mode change split at once, because the user's chapters, cover
+  and roles move onto the new pages. Measured on the Redmi Note 9 (median of 20 photos): the shutter was locked
+  for 1942 ms before and 1486 ms after in a debug build, and for 1520 ms in a release build; the camera itself
+  takes about 1340 ms of it, the gutter detection about 460–520 ms. Each stored photo logs its phases (`Capture … stored: camera …`, Debug level).
 - **Prepared page images are transient.** `IPageImageService` creates them (cut, crop, deskew, grayscale,
   ≤ 2048 px for ML Kit) right before OCR and they are thrown away afterwards; the pipeline (#9) decides where
   the temporary file lives. The size limit applies to the prepared page, not to the photo: preparation

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Bindery.App.Resources.Strings;
 using Bindery.App.Resources.Styles;
 using Bindery.Core.Models;
@@ -425,6 +426,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     /// <summary>Runs one capture operation at a time and refreshes the progress afterwards.</summary>
     private async Task RunBusyAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
     {
+        var started = Stopwatch.GetTimestamp();
         IsBusy = true;
         ErrorMessage = null;
 
@@ -441,6 +443,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         {
             await LoadAsync(cancellationToken);
             IsBusy = false;
+            _logger.LogDebug("The shutter was locked for {Milliseconds} ms.", (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
     }
 
