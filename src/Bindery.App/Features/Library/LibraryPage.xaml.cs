@@ -32,6 +32,35 @@ public partial class LibraryPage : ContentPage
 
         // The view model handles its own errors; awaiting here only keeps the load in sequence.
         await _viewModel.LoadCommand.ExecuteAsync(null);
+        await OfferInterruptedScanAsync();
+    }
+
+    /// <summary>
+    /// Asks whether to go on scanning the book whose scan screen was open when the app was ended (#27). The library
+    /// stays the start screen; the camera only opens when the user says so.
+    /// </summary>
+    private async Task OfferInterruptedScanAsync()
+    {
+        if (await _viewModel.TakeInterruptedScanAsync() is not { } session)
+        {
+            return;
+        }
+
+        var message = session.InsertPosition is { } position
+            ? string.Format(AppResources.Culture, AppResources.ScanResumeInsertMessage, session.Title, position + 1)
+            : string.Format(AppResources.Culture, AppResources.ScanResumeMessage, session.Title);
+        var resume = await DisplayAlertAsync(AppResources.ScanResumeTitle, message, AppResources.ScanResumeAccept, AppResources.ScanResumeDecline);
+
+        if (!resume)
+        {
+            return;
+        }
+
+        var route = session.InsertPosition is { } insertAt
+            ? ScanFeatureServiceCollectionExtensions.GetInsertRoute(session.BookId, insertAt)
+            : ScanFeatureServiceCollectionExtensions.GetRoute(session.BookId);
+
+        await Shell.Current.GoToAsync(route);
     }
 
     protected override void OnDisappearing()

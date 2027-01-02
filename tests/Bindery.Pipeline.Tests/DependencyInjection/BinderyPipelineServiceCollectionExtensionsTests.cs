@@ -39,6 +39,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
 
         Assert.NotNull(provider.GetService<ICaptureService>());
         Assert.NotNull(provider.GetService<ICaptureSharpnessCheck>());
+        Assert.NotNull(provider.GetService<IScanSessionRecovery>());
         Assert.NotNull(provider.GetService<IPageSplitService>());
         Assert.NotNull(provider.GetService<IPageImageService>());
         Assert.NotNull(provider.GetService<IPageProcessingWorker>());
@@ -81,6 +82,7 @@ public sealed class BinderyPipelineServiceCollectionExtensionsTests
         var files = new DirectoryBookFileStore();
 
         services.AddSingleton<IScanCamera, FakeScanCamera>();
+        services.AddSingleton<IScanSessionStore, InMemoryScanSessionStore>();
         services.AddSingleton<IBookFileStore>(files);
         services.AddSingleton<ICaptureRepository>(new InMemoryCaptureRepository(files));
         services.AddSingleton<ICaptureSplitRepository, InMemoryCaptureSplitRepository>();

@@ -781,4 +781,19 @@
   <data name="ProcessingNotificationStop" xml:space="preserve">
     <value>Stop</value>
   </data>
+  <data name="ScanResumeTitle" xml:space="preserve">
+    <value>Continue scanning?</value>
+  </data>
+  <data name="ScanResumeMessage" xml:space="preserve">
+    <value>Bindery was closed while you were scanning “{0}”.</value>
+  </data>
+  <data name="ScanResumeInsertMessage" xml:space="preserve">
+    <value>Bindery was closed while you were inserting photos into “{0}”. New photos are inserted at position {1}.</value>
+  </data>
+  <data name="ScanResumeAccept" xml:space="preserve">
+    <value>Continue scanning</value>
+  </data>
+  <data name="ScanResumeDecline" xml:space="preserve">
+    <value>Not now</value>
+  </data>
 </root>

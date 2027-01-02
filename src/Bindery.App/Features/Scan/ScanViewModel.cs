@@ -24,6 +24,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     private readonly ICaptureRepository _captureRepository;
     private readonly IBookProcessingService _processing;
     private readonly ICaptureSharpnessCheck _sharpnessCheck;
+    private readonly IScanSessionRecovery _sessionRecovery;
     private readonly ILogger<ScanViewModel> _logger;
     private ScanTarget _target = ScanTarget.FromQuery(new Dictionary<string, object>());
     private bool _targetModeApplied;
@@ -37,6 +38,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         ICaptureRepository captureRepository,
         IBookProcessingService processing,
         ICaptureSharpnessCheck sharpnessCheck,
+        IScanSessionRecovery sessionRecovery,
         ILogger<ScanViewModel> logger)
     {
         _camera = camera;
@@ -45,6 +47,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         _captureRepository = captureRepository;
         _processing = processing;
         _sharpnessCheck = sharpnessCheck;
+        _sessionRecovery = sessionRecovery;
         _logger = logger;
     }
 
@@ -180,6 +183,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
     private async Task AppearAsync(CancellationToken cancellationToken)
     {
         ErrorMessage = null;
+        RememberSession();
 
         // Subscribed only while the screen is shown: the camera is a singleton and would otherwise keep
         // every view model alive.
@@ -218,15 +222,38 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
         }
     }
 
-    /// <summary>Releases the camera when the screen is left.</summary>
+    /// <summary>Releases the camera when the screen is left; a session left on purpose is not offered again.</summary>
     public void Disappear()
     {
+        _sessionRecovery.Forget();
         _camera.ReadyChanged -= OnCameraReadyChanged;
         _camera.OrientationChanged -= OnCameraOrientationChanged;
         _camera.Stop();
         IsCameraReady = false;
         IsTorchOn = false;
         DismissBlurryHint();
+    }
+
+    /// <summary>
+    /// Remembers this screen, so it is offered again if the app is ended while it is open (#27). A retake is a single
+    /// photo and is not offered again.
+    /// </summary>
+    private void RememberSession()
+    {
+        switch (_target.Kind)
+        {
+            case ScanTargetKind.Append:
+                _sessionRecovery.Remember(_target.BookId, insertPosition: null);
+                break;
+
+            case ScanTargetKind.Insert:
+                _sessionRecovery.Remember(_target.BookId, _target.InsertPosition);
+                break;
+
+            default:
+                _sessionRecovery.Forget();
+                break;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanCapture))]
@@ -325,6 +352,7 @@ public sealed partial class ScanViewModel : ObservableObject, IQueryAttributable
             case ScanTargetKind.Insert:
                 var inserted = await _captureService.InsertCaptureAsync(_target.BookId, _target.InsertPosition, Mode, cancellationToken);
                 _target.AdvanceInsertPosition();
+                RememberSession();
                 StartSharpnessCheck(inserted.Capture);
                 break;
 

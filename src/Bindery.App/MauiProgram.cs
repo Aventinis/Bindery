@@ -15,6 +15,7 @@ using Bindery.App.Ocr;
 using Bindery.App.Processing;
 using Bindery.App.Resources.Styles;
 using Bindery.App.Services;
+using Bindery.Core.Scanning;
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
 
@@ -52,6 +53,8 @@ public static class MauiProgram
             .AddExportFeature()
             .AddReaderFeature()
             .AddSingleton<StartupMaintenance>()
+            .AddSingleton(Preferences.Default)
+            .AddSingleton<IScanSessionStore, PreferencesScanSessionStore>()
             .AddTransient<AppShell>();
 
 #if DEBUG

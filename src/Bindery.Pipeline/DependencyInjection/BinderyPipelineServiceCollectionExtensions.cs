@@ -28,7 +28,7 @@ public static class BinderyPipelineServiceCollectionExtensions
     /// <summary>
     /// Adds all services of <c>Bindery.Pipeline</c> to the service collection. They rely on the storage
     /// (<c>AddBinderyStorage</c>), imaging (<c>AddBinderyImaging</c>), text (<c>AddBinderyText</c>), EPUB
-    /// (<c>AddBinderyEpub</c>), a platform <c>IScanCamera</c> and a platform <c>IOcrEngine</c>.
+    /// (<c>AddBinderyEpub</c>), a platform <c>IScanCamera</c>, <c>IScanSessionStore</c> and <c>IOcrEngine</c>.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <param name="workDirectory">
@@ -49,6 +49,7 @@ public static class BinderyPipelineServiceCollectionExtensions
         services.AddSingleton<IPageDecisionTransfer, PageDecisionTransfer>();
         services.AddSingleton<ICaptureService, CaptureService>();
         services.AddSingleton<ICaptureSharpnessCheck, CaptureSharpnessCheck>();
+        services.AddSingleton<IScanSessionRecovery, ScanSessionRecovery>();
         services.AddSingleton<IPageImageService, PageImageService>();
 
         // Steps run in this order.
